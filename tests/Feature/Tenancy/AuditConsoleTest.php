@@ -479,6 +479,17 @@ it('names in Spanish every state, plan, kind and tool the detail stores by its c
         ]));
 });
 
+it('says in Spanish where a looked-up invoice was', function (string $found, string $label): void {
+    auditRow('expenses.invoice_looked_up', ['metadata' => ['folio_ending' => '5A6B', 'found' => $found]]);
+
+    $this->actingAs(superadmin())->get(route('audit.index'))->assertInertia(fn (Assert $page) => $page
+        ->where('entries.data.0.context', ['Folio que termina en' => '5A6B', 'Encontrada en' => $label]));
+})->with([
+    'in a request' => ['request', 'Solicitud'],
+    'in someone\'s «Por enviar»' => ['draft', 'Borrador'],
+    'nowhere' => ['none', 'Ningún lado'],
+]);
+
 it('labels the keys of the detail that the code builds outside the call that audits', function (): void {
     auditRow('employee.updated', ['metadata' => [
         'mark_id' => 'x', 'replaced_id' => 'x', 'corrected' => 'x', 'previous_terminated_on' => 'x', 'previous_reason' => 'x',
