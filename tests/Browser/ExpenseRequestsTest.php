@@ -109,6 +109,18 @@ it('looks an invoice up by its folio: in a request, in someone\'s «Por enviar»
         ->assertScript(cspViolations(), '[]');
 })->with($looks);
 
+// A phone reads the whole folio (36 characters) in its field, and the notice's icon stays beside its sentence, down to 320 px.
+it('keeps the folio inside its field and the answer\'s icon beside its sentence on a narrow phone', function (int $width): void {
+    $panel = expenseRequestsPanel();
+    $page = visitPage('expenses/requests', $panel['url'])->resize($width, 900)->click('Buscar factura por folio')->assertSee('Escribe el folio fiscal (UUID) de la factura');
+    $page->clear('#invoice-folio')->type('#invoice-folio', ' 6f0c6a40-1b7e-4b47-9a52-3d1e2f9a8c11 ')->click('[role=dialog] button[type=submit]')
+        ->assertSee('Está en la solicitud de Ana Solís.')
+        ->assertScript('() => { const field = document.querySelector("#invoice-folio"); return field.scrollWidth <= field.clientWidth; }', true)
+        ->assertScript('() => { const icon = document.querySelector("[role=dialog] [data-slot=notice] svg").getBoundingClientRect(); const text = document.querySelector("[role=dialog] [data-slot=notice-text]").getBoundingClientRect(); return icon.right <= text.left && icon.top < text.bottom && icon.bottom > text.top; }', true)
+        ->assertScript('() => document.documentElement.scrollWidth <= window.innerWidth', true)
+        ->assertNoJavaScriptErrors();
+})->with([375, 320]);
+
 it('tells an empty tab that nothing waits', function (): void {
     $panel = expenseRequestsPanel();
 
