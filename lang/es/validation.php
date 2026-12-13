@@ -732,5 +732,7 @@ return [
         'invoice' => 'factura',
         'receipt' => 'comprobante',
         'from_queue' => 'por subir',
+        // Gastos: the folio fiscal accounting looks an invoice up by.
+        'folio' => 'folio fiscal',
     ],
 ];

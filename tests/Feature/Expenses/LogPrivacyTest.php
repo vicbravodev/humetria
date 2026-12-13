@@ -212,3 +212,23 @@ it('logs no description, no amount, no name and no file along the nightly cleanu
         ->not->toContain('4321')
         ->not->toContain('receipts/');
 });
+
+it('logs only the end of the folio and what was found along accounting looking an invoice up: never the folio nor whose it is', function (): void {
+    workIn($tenant = Tenant::factory()->create());
+    $ana = Employee::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Ana Ramos']);
+    $request = ExpenseRequest::factory()->reimbursement()->status(RequestStatus::InReview)->create(['tenant_id' => $tenant->id, 'employee_id' => $ana->id]);
+    ExpenseLine::factory()->invoiced('5f8e2a1c-3b4d-4e6f-9a7b-1c2d3e4f5a6b')->create(['tenant_id' => $tenant->id, 'request_id' => $request->id]);
+    ExpenseDraft::factory()->invoiced('6f0c6a40-1b7e-4b47-9a52-3d1e2f9a8c11')->create(['tenant_id' => $tenant->id, 'employee_id' => $ana->id]);
+    $this->actingAs(accountantOf($tenant));
+
+    foreach (['5f8e2a1c-3b4d-4e6f-9a7b-1c2d3e4f5a6b', '6F0C6A40-1B7E-4B47-9A52-3D1E2F9A8C11'] as $folio) {
+        $this->postJson(route('tenant.expenses.invoices.lookup', $tenant), ['folio' => $folio])->assertOk();
+    }
+
+    expect(File::get($this->logPath))
+        ->toContain('"expenses.invoice_looked_up"')->toContain('"folio_ending":"5A6B","found":"request"')->toContain('"folio_ending":"8C11","found":"draft"')
+        ->not->toContain('5F8E2A1C')->not->toContain('5f8e2a1c')
+        ->not->toContain('6F0C6A40')->not->toContain('6f0c6a40')
+        ->not->toContain('Ana Ramos')
+        ->not->toContain($ana->id);
+});

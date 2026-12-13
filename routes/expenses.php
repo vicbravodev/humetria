@@ -28,6 +28,8 @@ Route::get('admin/{tenant:slug}/expenses/requests', [RequestsController::class, 
 Route::get('admin/{tenant:slug}/expenses/requests/{expenseRequest}', [RequestsController::class, 'show'])->where('tenant', $notReserved)->whereUuid('expenseRequest')->name('tenant.expenses.requests.show');
 Route::post('admin/{tenant:slug}/expenses/requests/{expenseRequest}/release', [RequestsController::class, 'release'])->where('tenant', $notReserved)->whereUuid('expenseRequest')->name('tenant.expenses.requests.release');
 Route::post('admin/{tenant:slug}/expenses/requests/{expenseRequest}/reject', [RequestsController::class, 'reject'])->where('tenant', $notReserved)->whereUuid('expenseRequest')->name('tenant.expenses.requests.reject');
+// Accounting, or the owner who holds it, looks up who has an invoice by its folio fiscal (C-08), a few a minute.
+Route::post('admin/{tenant:slug}/expenses/invoices/lookup', [RequestsController::class, 'lookup'])->where('tenant', $notReserved)->middleware('throttle:expenses-invoice-lookup')->name('tenant.expenses.invoices.lookup');
 // Accounting reviews what was spent receipt by receipt, confirms the return of what was left over of an advance, and
 // records that an approved reimbursement was paid.
 Route::post('admin/{tenant:slug}/expenses/requests/{expenseRequest}/lines/{line}/accept', [RequestsController::class, 'accept'])->where('tenant', $notReserved)->whereUuid(['expenseRequest', 'line'])->name('tenant.expenses.lines.accept');

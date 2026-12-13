@@ -81,6 +81,7 @@ it('refuses a viewer before validating what they sent', function (string $method
     'confirm the return of an advance' => ['post', 'tenant.expenses.requests.returned', ['expenseRequest' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c']],
     'mark a reimbursement paid' => ['post', 'tenant.expenses.requests.paid', ['expenseRequest' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c']],
     'resolve an overdue advance' => ['post', 'tenant.expenses.requests.overdue', ['expenseRequest' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c']],
+    'look an invoice up by its folio' => ['post', 'tenant.expenses.invoices.lookup', []],
     'change the recruitment settings' => ['patch', 'tenant.recruitment.settings.update', []],
     'change an email to the candidates' => ['put', 'tenant.recruitment.settings.emails.update', ['type' => 'received']],
     'add a rejection reason' => ['post', 'tenant.recruitment.settings.catalogs.store', ['catalog' => 'rejection-reasons']],

@@ -164,6 +164,7 @@ it('asks each route for the permission its line of the map decides', function (s
     ['tenant.expenses.requests.paid', 'approve-expenses-accounting'],
     ['tenant.expenses.requests.returned', 'approve-expenses-accounting'],
     ['tenant.expenses.requests.overdue', 'approve-expenses-accounting'],
+    ['tenant.expenses.invoices.lookup', 'approve-expenses-accounting'],
     ['tenant.expenses.settings.show', 'manage-expenses'],
     ['tenant.org-chart.index', 'view-org-chart'],
     ['tenant.org-chart.people.search', 'view-org-chart'],

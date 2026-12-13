@@ -7,6 +7,7 @@ namespace App\Modules\Expenses\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Modules\Expenses\Actions\AcceptUpToCap;
 use App\Modules\Expenses\Actions\ConfirmReturn;
+use App\Modules\Expenses\Actions\FindInvoice;
 use App\Modules\Expenses\Actions\MarkPaid;
 use App\Modules\Expenses\Actions\RejectRequest;
 use App\Modules\Expenses\Actions\ReleaseAdvance;
@@ -16,11 +17,13 @@ use App\Modules\Expenses\Data\Decider;
 use App\Modules\Expenses\Enums\OverdueResolution;
 use App\Modules\Expenses\Exceptions\AlreadyDecided;
 use App\Modules\Expenses\Http\Requests\AccountingDecisionRequest;
+use App\Modules\Expenses\Http\Requests\InvoiceLookupRequest;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Support\RequestPages;
 use App\Modules\Tenancy\Contracts\CurrentTenant;
 use App\Modules\Tenancy\Contracts\MemberLookup;
 use App\Support\Mxn;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -43,6 +46,12 @@ final class RequestsController extends Controller
     public function show(Request $request, mixed $tenant, string $expenseRequest, RequestPages $pages): Response
     {
         return Inertia::render('expenses/request', $pages->show($expenseRequest, $request->user()->id ?? abort(403), Gate::allows('approve-expenses-accounting')));
+    }
+
+    /** Who has an invoice of the company, by its folio fiscal (C-08): asked in the background, so the list keeps its place. */
+    public function lookup(InvoiceLookupRequest $request, FindInvoice $find): JsonResponse
+    {
+        return response()->json($find->handle($request->folioUuid()));
     }
 
     public function release(AccountingDecisionRequest $request, mixed $tenant, string $expenseRequest, ReleaseAdvance $release, CurrentTenant $company, MemberLookup $members): RedirectResponse
