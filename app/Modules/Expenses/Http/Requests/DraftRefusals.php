@@ -36,7 +36,7 @@ final class DraftRefusals
         'invoice_other_company' => ['invoice', 'La factura no está a nombre de la empresa.'],
         'invoice_used' => ['invoice', 'Esta factura ya se presentó en otro gasto.'],
         'invoice_pending' => ['invoice', 'Esta factura ya está en sus gastos por enviar.'],
-        'invoice_held' => ['invoice', 'Esta factura ya está en los gastos por enviar de otra persona. Si es un error, pida a contabilidad que la busque por su folio o UUID.'],
+        'invoice_held' => ['invoice', 'Esta factura ya está en los gastos por enviar de otra persona. Si es un error, pida a contabilidad que la busque por su folio o UUID. Solo esa persona puede quitarla.'],
         'receipt_used' => ['receipt', 'Este comprobante ya está en otro gasto.'],
         'receipt_unreadable' => ['receipt', 'El comprobante debe ser una foto JPG o PNG, o un PDF.'],
         'too_many_drafts' => ['request', 'Ya tiene '.ExpenseDraft::MOST_PENDING.' gastos por enviar. Pida el reembolso de algunos o borre los que ya no apliquen.'],

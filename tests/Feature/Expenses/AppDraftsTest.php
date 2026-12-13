@@ -165,7 +165,7 @@ it('says by field why it cannot keep it', function (Closure $before, array $with
         fn () => ExpenseDraft::factory()->invoiced('5f8e2a1c-3b4d-4e6f-9a7b-1c2d3e4f5a6b')->create(['tenant_id' => test()->tenant->id, 'category_id' => test()->hotel->id]),
         ['amount' => '100', 'invoice' => new UploadedFile(expenseInvoice(), 'factura.xml', 'text/xml', null, true)],
         'invoice',
-        'Esta factura ya está en los gastos por enviar de otra persona. Si es un error, pida a contabilidad que la busque por su folio o UUID.',
+        'Esta factura ya está en los gastos por enviar de otra persona. Si es un error, pida a contabilidad que la busque por su folio o UUID. Solo esa persona puede quitarla.',
     ],
     'an XML that is not an invoice' => [fn () => null, ['invoice' => UploadedFile::fake()->createWithContent('f.xml', '<nota/>')], 'invoice', 'El archivo no es un CFDI válido.'],
     'fifty kept already' => [

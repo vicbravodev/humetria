@@ -209,7 +209,7 @@ Por campo:
 | `category_id` | «Elija la categoría de este gasto.» · «No encontramos la categoría en la factura. Elíjala.» · «Esa categoría ya no está disponible. Elija otra.» |
 | `spent_on` | «Escriba el día del gasto.» · «El día del gasto no puede ser después de hoy.» · el de formato de fecha |
 | `description`, `overrun_reason` | «… no debe tener más de 500 caracteres.» |
-| `invoice` | «El archivo no es un CFDI válido.» · «La factura debe ser de ingreso.» · «La factura no está timbrada.» · «La factura debe estar en pesos (MXN).» · «El archivo pasa de 1 MB.» · «La factura no está a nombre de la empresa.» · «Esta factura ya se presentó en otro gasto.» · «Esta factura ya está en sus gastos por enviar.» · «Esta factura ya está en los gastos por enviar de otra persona. Si es un error, pida a contabilidad que la busque por su folio o UUID.» |
+| `invoice` | «El archivo no es un CFDI válido.» · «La factura debe ser de ingreso.» · «La factura no está timbrada.» · «La factura debe estar en pesos (MXN).» · «El archivo pasa de 1 MB.» · «La factura no está a nombre de la empresa.» · «Esta factura ya se presentó en otro gasto.» · «Esta factura ya está en sus gastos por enviar.» · «Esta factura ya está en los gastos por enviar de otra persona. Si es un error, pida a contabilidad que la busque por su folio o UUID. Solo esa persona puede quitarla.» |
 | `receipt` | «El comprobante debe ser una foto JPG o PNG, o un PDF.» · «El comprobante debe pesar menos de 8 MB si es foto, o de 20 MB si es PDF.» · «Este comprobante ya está en otro gasto.» |
 | `request` | «Ya tiene 50 gastos por enviar. Pida el reembolso de algunos o borre los que ya no apliquen.» |
 
