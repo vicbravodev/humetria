@@ -17,12 +17,14 @@ export default function ExpenseRequests({
     center,
     counts,
     requests,
+    canFindInvoice,
 }: {
     tab: ExpenseQueueTab;
     q: string;
     center: { value: string; label: string } | null;
     counts: Record<ExpenseQueueTab, number>;
     requests: Paginated<ExpenseQueueRow>;
+    canFindInvoice: boolean;
 }) {
     const tenantSlug = useTenantSlug();
 
@@ -48,6 +50,7 @@ export default function ExpenseRequests({
                     filters={{ tab, q, center: center?.value ?? '' }}
                     center={center}
                     counts={counts}
+                    canFindInvoice={canFindInvoice}
                 />
                 <RequestsTable
                     tab={tab}
