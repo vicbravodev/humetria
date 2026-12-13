@@ -429,7 +429,7 @@ it('lets a person prove their advance from the phone, the camera first, and send
 })->with(['light' => [false], 'dark' => [true]]);
 
 it('lets a person add to their advance an expense without its receipt, and keeps «Enviar comprobación» off until it has one', function (): void {
-    $portal = expensesPortal();
+    $portal = expensesPortal('Atrás');
     $advance = releasedAdvance($portal);
 
     visitPage('expenses/portal-request', "{$portal['url']}/requests/{$advance->id}", reach: $portal['enter'])
@@ -527,7 +527,7 @@ it('lets a person say the company wallet paid an expense, never asks why past th
 })->with(['light' => [false], 'dark' => [true]]);
 
 // C-17: past the policy, the person says why, asked as soon as the amount goes past the cap and never optional.
-it('asks why an expense goes past the policy as it is typed, and keeps it', function (bool $dark): void {
+it('adds an expense that goes past the policy without asking why, and asks it when the proof is sent', function (bool $dark): void {
     Storage::fake(config()->string('filesystems.expense_files'));
     $portal = expensesPortal('Atrás');
     $policy = ExpensePolicy::factory()->create(['tenant_id' => $portal['ana']->tenant_id]);
@@ -543,21 +543,24 @@ it('asks why an expense goes past the policy as it is typed, and keeps it', func
         ->assertDontSee('¿Por qué se pasó de su política?')
         ->type('[id="expense-line-0-lines[0][amount]"]', '3900')
         ->assertSeeIn('[role=dialog]', '¿Por qué se pasó de su política?')
-        ->assertSeeIn('[role=dialog]', 'Quien aprueba y contabilidad leerán su explicación.')
         ->click('#expense-line-0-spent-on')
         ->click('[data-state="open"] [data-day="2026-11-02"] button')
         ->assertScript(calendarClosed(), true)
-        ->click('[role=dialog] button[type=submit]')
-        ->assertSeeIn('[role=dialog]', 'Este gasto pasa de lo que permite su política. Cuéntenos por qué se pasó.')
-        ->type('#expense-line-0-overrun', 'Solo quedaba la suite del hotel.')
+        // Without saying why: the server adds it anyway, and never asks it here.
         ->click('[role=dialog] button[type=submit]')
         ->assertSee('Agregamos el gasto. Envíe la comprobación cuando tenga todos.')
-        ->click('section[aria-labelledby="expense-proof"] li button')
-        ->assertSeeIn('[role=dialog]', 'Por qué se pasó: Solo quedaba la suite del hotel.')
+        ->assertDontSee('Cuéntenos por qué se pasó')
+        // It is asked when the proof is sent, in a sheet of its own, for each expense that goes past.
+        ->press('Enviar comprobación')
+        ->assertSeeIn('[role=dialog]', 'Antes de enviarla, diga por qué estos gastos pasan su política.')
+        ->type('[role=dialog] textarea[name^="overrun_reasons"]', 'Solo quedaba la suite del hotel.')
+        ->click('[role=dialog] button[type=submit]')
+        ->assertSee('Enviamos su comprobación. Contabilidad revisará cada comprobante.')
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
 
-    expect(ExpenseLine::query()->where('phase', 'actual')->sole()->overrun_reason)->toBe('Solo quedaba la suite del hotel.');
+    expect(ExpenseLine::query()->where('phase', 'actual')->sole()->only(['exceeds_policy', 'overrun_reason']))->toBe(['exceeds_policy' => true, 'overrun_reason' => 'Solo quedaba la suite del hotel.'])
+        ->and($advance->refresh()->status)->toBe(RequestStatus::InReview);
 })->with(['light' => [false], 'dark' => [true]]);
 
 it('asks why a line of a new request goes past the policy, before sending it', function (): void {
