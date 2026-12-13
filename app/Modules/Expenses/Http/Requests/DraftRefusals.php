@@ -91,7 +91,7 @@ final class DraftRefusals
 
         $fields = [];
 
-        foreach (PortalExpenseRequest::refusal($refused)->errors() as $field => $messages) {
+        foreach (PortalExpenseRequest::refusal($refused)->validator->errors()->messages() as $field => $messages) {
             $fields[$field === 'kind' ? 'request' : $field] = $messages[0];
         }
 

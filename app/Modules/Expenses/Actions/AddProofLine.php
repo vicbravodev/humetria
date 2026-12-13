@@ -58,9 +58,9 @@ final readonly class AddProofLine
         $today = CarbonImmutable::now(config()->string('app.display_timezone'))->toDateString();
         $draft = $this->categorized($draft);
 
+        $spentOn = $draft->spentOn ?? throw new RequestRefused('spent_on_missing');
         $refusal = match (true) { // @pest-mutate-ignore: TrueToFalse
-            $draft->spentOn === null => 'spent_on_missing',
-            $draft->spentOn->toDateString() > $today => 'spent_on_future',
+            $spentOn->toDateString() > $today => 'spent_on_future',
             $draft->amountCents <= 0 => 'amount_not_positive',
             ! ExpenseCategory::query()->whereKey($draft->categoryId)->whereNull('archived_at')->exists() => 'category_unavailable',
             default => null,
@@ -73,12 +73,12 @@ final readonly class AddProofLine
         $added = false;
 
         try {
-            $line = DB::transaction(function () use ($requestId, $employeeId, $draft, $id, &$added): ExpenseLine {
-                return $this->added($requestId, $employeeId, $draft, $id, $added);
+            $line = DB::transaction(function () use ($requestId, $employeeId, $draft, $spentOn, $id, &$added): ExpenseLine {
+                return $this->added($requestId, $employeeId, $draft, $spentOn, $id, $added);
             });
         } catch (UniqueConstraintViolationException $violation) {
             // Someone else took the id between its look-up and the save: it is theirs, never this person's.
-            throw $violation->index === 'expense_lines_pkey' ? (new ModelNotFoundException)->setModel(ExpenseLine::class, [$id]) : $violation;
+            throw $id !== null && $violation->index === 'expense_lines_pkey' ? (new ModelNotFoundException)->setModel(ExpenseLine::class, [$id]) : $violation;
         }
 
         if ($added) {
@@ -93,7 +93,7 @@ final readonly class AddProofLine
      *
      * @throws RequestRefused line_closed, too_many_lines, or what AttachReceipt refuses
      */
-    private function added(string $requestId, string $employeeId, LineDraft $draft, ?string $id, bool &$added): ExpenseLine
+    private function added(string $requestId, string $employeeId, LineDraft $draft, CarbonImmutable $spentOn, ?string $id, bool &$added): ExpenseLine
     {
         // Held until the end, and taken before the id is looked up: two uploads of one id never both add it.
         RequestLock::of($requestId);
@@ -119,7 +119,7 @@ final readonly class AddProofLine
         $flags = LineTerms::flags(
             $terms,
             new LineFacts($draft->categoryId, $draft->amountCents, $draft->hasReceipt(), $draft->xml !== null, $draft->paidWith),
-            ExpenseLine::withoutInvoiceUpTo($requestId, $draft->spentOn),
+            ExpenseLine::withoutInvoiceUpTo($requestId, $spentOn),
         );
         $overrun = $flags['exceeds'] ? $draft->writtenOverrunReason() : null;
         $added = true;
@@ -131,7 +131,7 @@ final readonly class AddProofLine
             'category_id' => $draft->categoryId,
             'amount_cents' => $draft->amountCents,
             'paid_with' => $draft->paidWith,
-            'spent_on' => $draft->spentOn->toDateString(),
+            'spent_on' => $spentOn->toDateString(),
             'description' => $description === '' ? null : $description,
             'overrun_reason' => $overrun,
             'exceeds_policy' => $flags['exceeds'],
