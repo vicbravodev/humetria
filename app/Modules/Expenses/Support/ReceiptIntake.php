@@ -101,6 +101,17 @@ final readonly class ReceiptIntake
         }
     }
 
+    /**
+     * Who of the company holds the invoice of `$uuid`, by the rule `checkInvoice()` refuses with for someone who keeps none:
+     * a live line ('line'), an expense someone keeps to ask for later ('other'), or nobody (null). For whoever looks it up.
+     */
+    public function invoiceHolder(string $tenantId, string $uuid): ?string
+    {
+        $holder = $this->holder('cfdi_uuid', $tenantId, $uuid, null, []);
+
+        return is_string($holder) ? $holder : null;
+    }
+
     /** The SHA-256 of a receipt without invoice as it came, the photo's over the PDF's; an invoice or no file has none. */
     public function fingerprint(?CfdiFacts $invoice, ?string $pdf, ?string $photo): ?string
     {

@@ -122,6 +122,26 @@ it('says an invoice is the person\'s own before that someone else holds it', fun
         ->and(intakeRefusal(fn () => resolve(ReceiptIntake::class)->claimInvoice($this->tenant->id, '5F8E2A1C-3B4D-4E6F-9A7B-1C2D3E4F5A6B', (string) Str::uuid(), [])))->toBe('invoice_held');
 });
 
+// Whoever looks an invoice up (FindInvoice) is told who holds it by the same rule that refuses it: what the person keeping
+// none would be refused with.
+it('tells who of the company holds an invoice by the same rule that refuses it', function (Closure $holder, ?string $held, ?string $refusal): void {
+    $holder();
+    $intake = resolve(ReceiptIntake::class);
+
+    expect($intake->invoiceHolder($this->tenant->id, '5F8E2A1C-3B4D-4E6F-9A7B-1C2D3E4F5A6B'))->toBe($held)
+        ->and(intakeRefusal(fn () => $intake->checkInvoice($this->tenant->id, '5F8E2A1C-3B4D-4E6F-9A7B-1C2D3E4F5A6B', (string) Str::uuid(), [])))->toBe($refusal);
+})->with([
+    'a live line' => [fn () => ExpenseLine::factory()->invoiced('5f8e2a1c-3b4d-4e6f-9a7b-1c2d3e4f5a6b')->create(test()->in), 'line', 'invoice_used'],
+    'a voided line' => [fn () => ExpenseLine::factory()->invoiced('5f8e2a1c-3b4d-4e6f-9a7b-1c2d3e4f5a6b')->create([...test()->in, 'voided_at' => '2026-11-01 12:00:00']), null, null],
+    'an expense someone keeps' => [fn () => ExpenseDraft::factory()->invoiced('5f8e2a1c-3b4d-4e6f-9a7b-1c2d3e4f5a6b')->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id, 'category_id' => test()->taxi->id]), 'other', 'invoice_held'],
+    'a line before an expense kept' => [function (): void {
+        ExpenseDraft::factory()->invoiced('5f8e2a1c-3b4d-4e6f-9a7b-1c2d3e4f5a6b')->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id, 'category_id' => test()->taxi->id]);
+        ExpenseLine::factory()->invoiced('5f8e2a1c-3b4d-4e6f-9a7b-1c2d3e4f5a6b')->create(test()->in);
+    }, 'line', 'invoice_used'],
+    'another company' => [fn () => ExpenseDraft::factory()->invoiced('5f8e2a1c-3b4d-4e6f-9a7b-1c2d3e4f5a6b')->create(), null, null],
+    'nobody' => [fn () => null, null, null],
+]);
+
 it('spares every expense it is given, in a line or kept to ask for later: the one being changed or moved', function (): void {
     $draft = ExpenseDraft::factory()->invoiced('5f8e2a1c-3b4d-4e6f-9a7b-1c2d3e4f5a6b')->ticket(str_repeat('a', 64))->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'category_id' => $this->taxi->id]);
     $line = ExpenseLine::factory()->invoiced('5f8e2a1c-3b4d-4e6f-9a7b-1c2d3e4f5a6b')->create([...$this->in, 'receipt_sha256' => str_repeat('a', 64)]);
