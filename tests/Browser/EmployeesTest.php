@@ -69,7 +69,7 @@ it('opens the requests by link from the header, with how many wait', function (b
         ->assertSee('Enlaces de alta')
         ->assertSee('Solicitudes de alta')
         ->assertSee('3')
-        ->click('Solicitudes de alta')
+        ->click('a[href="/admin/acme/employees/signup-requests"]')
         ->assertPathIs('/admin/acme/employees/signup-requests');
 })->with($looks);
 
