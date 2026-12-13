@@ -94,6 +94,7 @@ it('looks an invoice up by its folio: in a request, in someone\'s «Por enviar»
     $find($page, 'A-1234')->assertSee('Escribe el folio fiscal (UUID) completo, como 5F8E2A1C-3B4D-4E6F-9A7B-1C2D3E4F5A6B.');
     $find($page, ' 6f0c6a40-1b7e-4b47-9a52-3d1e2f9a8c11 ')
         ->assertSee('Está en la solicitud de Ana Solís.')
+        ->assertDontSee('Escribe el folio fiscal (UUID) completo')
         ->assertSee('Anticipo · Con contabilidad · Partida 1')
         ->assertAttribute('[role=dialog] [role=status] a', 'href', "/admin/acme/expenses/requests/{$panel['request']->id}")
         ->assertScript('() => document.querySelector("[role=dialog] [role=status] strong").classList.contains("ph-mask")', true);
