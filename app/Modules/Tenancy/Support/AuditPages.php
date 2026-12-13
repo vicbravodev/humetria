@@ -376,6 +376,8 @@ final class AuditPages
         'approved' => 'Aprobada', // @pest-mutate-ignore: RemoveArrayItem
         'released' => 'Liberado', // @pest-mutate-ignore: RemoveArrayItem
         'line_id' => 'Gasto', // @pest-mutate-ignore: RemoveArrayItem
+        'folio_ending' => 'Folio que termina en', // @pest-mutate-ignore: RemoveArrayItem
+        'found' => 'Dónde estaba', // @pest-mutate-ignore: RemoveArrayItem
         'accepted' => 'Aceptado', // @pest-mutate-ignore: RemoveArrayItem
         'paid' => 'Pagado', // @pest-mutate-ignore: RemoveArrayItem
         'returned' => 'Devuelto', // @pest-mutate-ignore: RemoveArrayItem
