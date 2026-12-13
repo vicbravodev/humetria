@@ -47,7 +47,7 @@ final class SignupFormController extends Controller
             'asksKeyword' => $opened->link->keyword !== null,
             'emailRequired' => ! $invites->byWhatsApp($opened->link->tenant_id),
             'genders' => array_map(fn (Gender $gender): array => ['value' => $gender->value, 'label' => $gender->label()], Gender::cases()),
-            'notice' => SignupNotice::text($opened->company),
+            'notice' => SignupNotice::text($opened->company, $opened->legalName, $opened->address),
             'noticeVersion' => SignupNotice::VERSION,
             'ticket' => $tickets->issue($opened->link->id),
         ])->toResponse($request);

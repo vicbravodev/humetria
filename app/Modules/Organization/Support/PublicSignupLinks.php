@@ -30,6 +30,8 @@ final readonly class PublicSignupLinks
             return null;
         }
 
-        return new OpenedSignupLink($link, $company->tradeName, $this->workCenters->findActive($link->work_center_id)?->name, $link->area?->name);
+        $profile = $this->workCenters->findActive($link->work_center_id) === null ? null : $this->workCenters->profile($link->work_center_id);
+
+        return new OpenedSignupLink($link, $company->tradeName, $profile?->name, $link->area?->name, $profile->legalName ?? '', $profile->address ?? '');
     }
 }

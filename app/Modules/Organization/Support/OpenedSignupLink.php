@@ -13,7 +13,7 @@ use App\Modules\Organization\Models\SignupLink;
  */
 final readonly class OpenedSignupLink
 {
-    public function __construct(public SignupLink $link, public string $company, public ?string $center, public ?string $area) {}
+    public function __construct(public SignupLink $link, public string $company, public ?string $center, public ?string $area, public string $legalName = '', public string $address = '') {}
 
     /** open takes requests; paused will again; closed (or expired, or of an archived center) will not until RH acts. */
     public function state(): string

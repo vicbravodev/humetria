@@ -32,7 +32,7 @@ Empleados. Un sindicato no tiene enlaces.
 - **El formulario** (`/alta/{token}`, `routes/organization-signup-public.php`): sin cuenta, sesión ni cookies, como el canal
   de denuncias. Un boleto firmado hace de token contra falsificación (`SignupTicket`), con throttle por dirección y por
   enlace (`config/organization.php`, `signup`). Habla de «usted» y nunca nombra a Humetría. La persona acepta el aviso de
-  privacidad de su empresa (`SignupNotice`, con versión; TODO-LEGAL: el texto espera revisión).
+  privacidad de su empresa (`SignupNotice`, con versión; TODO-LEGAL: el texto, versión 2, espera revisión de un abogado).
 - **Duplicados** (`SignupDuplicates`, una sola vez al llegar, nunca se recalcula): `repeated`, otra solicitud que espera
   tiene ese correo o celular; `exists`, alguien de la empresa, activo o dado de baja, tiene ese correo; `possible`, alguien
   tiene ese celular o ese mismo nombre en el mismo centro. Una repetida no cuenta como por revisar.

@@ -49,7 +49,9 @@ it('asks the keyword of the poster when the link has one, without showing it', f
 it('opens the privacy notice in place from its link', function (): void {
     visitPage('organization-signup/form', signupPageLink())
         ->click('aviso de privacidad')
-        ->assertSee('Aceros del Norte es responsable');
+        ->assertSee('es responsable de los datos')
+        ->assertSee('derechos ARCO')
+        ->assertSee('Secretaría Anticorrupción y Buen Gobierno');
 });
 
 it('says a paused link takes no requests for now', function (bool $dark, bool $mobile): void {

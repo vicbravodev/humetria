@@ -41,7 +41,7 @@ const SIGNUP_TOKEN = 'Ab12Cd34Ef56Gh78Ij90Kl12Mn34Op56';
 
 beforeEach(function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-12-12 10:00:00'));
-    $this->tenant = Tenant::factory()->create(['slug' => 'aceros', 'trade_name' => 'Aceros del Norte']);
+    $this->tenant = Tenant::factory()->create(['slug' => 'aceros', 'trade_name' => 'Aceros del Norte', 'legal_name' => 'Aceros del Norte SA de CV']);
     $this->plant = WorkCenter::factory()->for($this->tenant)->create(['name' => 'Planta Apodaca']);
     $this->link = SignupLink::factory()->withToken(SIGNUP_TOKEN)->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id]);
 });
@@ -114,6 +114,26 @@ it('opens the form of an open link with the company, its center and what the for
         ->where('notice', fn (string $notice): bool => str_contains($notice, 'Aceros del Norte'))
         ->where('ticket', fn (string $ticket): bool => resolve(SignupTicket::class)->signedFor($ticket, $this->link->id))
         ->missing('auth')->missing('tenant')->missing('errors'));
+});
+
+it('gives the notice the company that answers for the data, where to reach it, how to use the rights and who to complain to', function (): void {
+    config(['organization.signup.retention_days' => 45]);
+
+    $notice = SignupNotice::text('Aceros del Norte', 'Aceros del Norte SA de CV', 'Reforma 222, col. Juárez, C.P. 06600, Cuauhtémoc, Ciudad de México');
+
+    expect(SignupNotice::VERSION)->toBe(2)
+        ->and($notice)->toContain('Aceros del Norte (Aceros del Norte SA de CV), con domicilio en Reforma 222, col. Juárez, C.P. 06600, Cuauhtémoc, Ciudad de México, es responsable')
+        ->and($notice)->toContain('se borran a los 45 días de que Recursos Humanos decide su solicitud, sea que la apruebe o la rechace')
+        ->and($notice)->toContain('derechos ARCO')
+        ->and($notice)->toContain('por escrito a Recursos Humanos de Aceros del Norte, en Reforma 222')
+        ->and($notice)->toContain('Secretaría Anticorrupción y Buen Gobierno')
+        ->and($notice)->not->toContain('No los comparte con nadie')
+        ->and(SignupNotice::text('Acme', 'Acme', 'Calle 1'))->toContain('Acme, con domicilio en Calle 1, es responsable');
+});
+
+it('shows the notice of the form with the legal name and the address of the center', function (): void {
+    openSignupPage()->assertInertia(fn (Assert $page) => $page
+        ->where('notice', fn (string $notice): bool => str_contains($notice, 'Aceros del Norte SA de CV') && str_contains($notice, $this->plant->address())));
 });
 
 it('asks the keyword when RH set one, never showing it, and makes the email optional when the company invites by WhatsApp', function (): void {
