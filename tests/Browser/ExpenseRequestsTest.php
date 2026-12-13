@@ -121,6 +121,15 @@ it('keeps the folio inside its field and the answer\'s icon beside its sentence 
         ->assertNoJavaScriptErrors();
 })->with([375, 320]);
 
+// Narrower than any phone sold: the notice has no room for its sentence at 12rem beside the icon, and the icon still goes with it.
+it('never leaves the answer\'s icon alone on its row', function (): void {
+    $panel = expenseRequestsPanel();
+    $page = visitPage('expenses/requests', $panel['url'])->resize(280, 900)->click('Buscar factura por folio');
+    $page->type('#invoice-folio', '6F0C6A40-1B7E-4B47-9A52-3D1E2F9A8C11')->click('[role=dialog] button[type=submit]')
+        ->assertSee('Está en la solicitud de Ana Solís.')
+        ->assertScript('() => { const icon = document.querySelector("[role=dialog] [data-slot=notice] svg").getBoundingClientRect(); const text = document.querySelector("[role=dialog] [data-slot=notice-text]").getBoundingClientRect(); return icon.right <= text.left && icon.top < text.bottom && icon.bottom > text.top; }', true);
+});
+
 it('tells an empty tab that nothing waits', function (): void {
     $panel = expenseRequestsPanel();
 
