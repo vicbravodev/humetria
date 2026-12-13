@@ -21,7 +21,8 @@ reglas y los mismos textos de rechazo que el portal. Reembolsos y anticipos sale
 |---|---|---|
 | Ver (`GET /`, una solicitud, el archivo de un gasto) | solo la sesión | nada |
 | Guardar un gasto, ponerle su comprobante (§3.1, §3.4) | solo la sesión | Face ID antes de mandarlo, cada vez |
-| Leer una factura, corregir o borrar un gasto (§3.2, §3.3, §3.6) | solo la sesión | nada |
+| Leer una factura, borrar un gasto (§3.2, §3.6) | solo la sesión | nada |
+| Corregir un gasto (§3.3) | solo la sesión | Face ID (confirmación local) antes de guardar la corrección |
 | Pedir el reembolso, pasar un gasto al anticipo (§3.7, §3.8) | **prueba reciente** | Face ID siempre (`withFreshProof`) |
 | Cancelar, cambiar el comprobante de una partida o quitarla (§4) | **prueba reciente** | Face ID siempre (`withFreshProof`) |
 | Agregar un gasto al anticipo (§4b) | solo la sesión | Face ID antes de mandarlo, cada vez |
