@@ -111,3 +111,16 @@ it('does not read or change the requests, lines and approvals of another company
         ->and(App\Modules\Expenses\Models\ExpenseLine::query()->count())->toBe(1)
         ->and(App\Modules\Expenses\Models\ExpenseApproval::query()->count())->toBe(1);
 });
+
+it('does not read or change the expenses a person of another company keeps to ask for later, with a query', function (): void {
+    $a = Tenant::factory()->create();
+    $draftOfB = App\Modules\Expenses\Models\ExpenseDraft::factory()->create();
+
+    workIn($a);
+    expect(App\Modules\Expenses\Models\ExpenseDraft::query()->find($draftOfB->id))->toBeNull()
+        ->and(App\Modules\Expenses\Models\ExpenseDraft::query()->whereKey($draftOfB->id)->update(['amount_cents' => 1]))->toBe(0)
+        ->and(App\Modules\Expenses\Models\ExpenseDraft::query()->whereKey($draftOfB->id)->delete())->toBe(0);
+
+    workIn(Tenant::query()->findOrFail($draftOfB->tenant_id));
+    expect(App\Modules\Expenses\Models\ExpenseDraft::query()->sole()->amount_cents)->toBe(350_00);
+});

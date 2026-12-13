@@ -297,6 +297,7 @@ final class RoutePermissions
         'tenant.expenses.requests.paid' => 'approve-expenses-accounting', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.expenses.requests.returned' => 'approve-expenses-accounting', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.expenses.requests.overdue' => 'approve-expenses-accounting', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.expenses.invoices.lookup' => 'approve-expenses-accounting', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.expenses.*' => 'manage-expenses', // @pest-mutate-ignore: RemoveArrayItem
     ];
 

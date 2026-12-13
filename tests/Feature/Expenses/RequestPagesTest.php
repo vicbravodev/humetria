@@ -92,6 +92,17 @@ it('opens on what waits to be released, the oldest first, with how many each tab
             ->where('requests.data.1.id', $newer->id));
 });
 
+it('offers looking an invoice up by its folio only to accounting and the owner', function (TenantRole $role, bool $offered): void {
+    $this->actingAs($role === TenantRole::Accounting ? $this->carla : memberOf($this->tenant, $role))
+        ->get(route('tenant.expenses.requests.index', $this->tenant))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('canFindInvoice', $offered));
+})->with([
+    'accounting' => [TenantRole::Accounting, true],
+    'the owner' => [TenantRole::Owner, true],
+    'whoever only views' => [TenantRole::Viewer, false],
+]);
+
 // Whether an overdue advance in review waits on the person is read with the page, never one query per row.
 it('reads «Vencido» of many overdue advances in review waiting on the person in the same queries', function (string $tab, int $total): void {
     foreach ([$this->ana, $this->caro, $this->ana] as $person) {

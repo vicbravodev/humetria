@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import {
     attentionTitle,
+    cancelNote,
     dueLabel,
     linesTotal,
     portalScreen,
@@ -217,5 +218,19 @@ describe('the total of what a request asks for, as it is written', () => {
             860_100,
         );
         expect(linesTotal([])).toBe(0);
+    });
+});
+
+describe('what cancelling a request means for the person', () => {
+    it('says what was given and not proven is returned, that a reimbursement leaves its expenses out of «Por enviar», or only that it stops', () => {
+        expect(cancelNote('advance', true)).toBe(
+            'Lo que no comprobó del anticipo tendrá que devolverlo.',
+        );
+        expect(cancelNote('reimbursement', false)).toBe(
+            'Ya no lo revisará nadie. Sus gastos no regresan a «Por enviar» y sus facturas quedan libres para usarlas otra vez.',
+        );
+        expect(cancelNote('advance', false)).toBe(
+            'Ya no seguirá su camino. Puede pedir otra cuando la necesite.',
+        );
     });
 });

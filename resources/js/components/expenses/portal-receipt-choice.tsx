@@ -2,20 +2,22 @@ import { Camera, FileCode, FileText } from 'lucide-react';
 import FileDropZone from '@/components/humetria/file-drop-zone';
 import InputError from '@/components/humetria/input-error';
 import SegmentedControl from '@/components/humetria/segmented-control';
-import type { PortalReceipt } from '@/hooks/use-portal-receipt';
+import type { PortalReceipt, ReceiptNames } from '@/hooks/use-portal-receipt';
 
 type Errors = Partial<Record<string, string>>;
 
 /**
  * What proves a receipt: with its invoice, the XML (deductible) and its PDF if the person has it; without one, the photo of
- * the ticket, big, from the camera or the phone's photos and files, not deductible. The flat names of the first line
- * (`invoice_0`, `receipt_0`), as the server expects them.
+ * the ticket, big, from the camera or the phone's photos and files, not deductible. The flat names the server expects
+ * (`names`: those of the first line, `invoice_0` and `receipt_0`, or of an expense kept to ask for later).
  */
 export default function PortalReceiptChoice({
     receipt,
+    names,
     errors,
 }: {
     receipt: PortalReceipt;
+    names: ReceiptNames;
     errors: Errors;
 }) {
     return (
@@ -54,17 +56,17 @@ export default function PortalReceiptChoice({
                     />
                     <InputError
                         id="expense-line-0-invoice-error"
-                        message={errors['invoice_0']}
+                        message={errors[names.invoice]}
                     />
                     <FileDropZone
                         id="expense-line-0-receipt"
-                        name="receipt_0"
+                        name={names.receipt}
                         accept="application/pdf"
                         icon={FileText}
                         title="Agregar el PDF de la factura"
                         optional
                         hint="Si también lo tiene, ayuda a revisarla."
-                        invalid={errors['receipt_0'] !== undefined}
+                        invalid={errors[names.receipt] !== undefined}
                         describedBy="expense-line-0-receipt-error"
                     />
                 </div>
@@ -99,7 +101,7 @@ export default function PortalReceiptChoice({
             )}
             <InputError
                 id="expense-line-0-receipt-error"
-                message={errors['receipt_0']}
+                message={errors[names.receipt]}
             />
         </>
     );

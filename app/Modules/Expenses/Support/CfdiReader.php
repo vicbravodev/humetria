@@ -23,7 +23,7 @@ final class CfdiReader
     private const string STAMP_NAMESPACE = 'http://www.sat.gob.mx/TimbreFiscalDigital';
 
     /** The UUID goes to the SAT and is the key a company never uses twice: only the canonical 8-4-4-4-12 form. */
-    private const string UUID = '/^[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}$/';
+    public const string UUID = '/^[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}$/';
 
     /** A company (3 letters) or a person (4), the date it was registered, and its 3 characters of homoclave. */
     private const string RFC = '/^[A-ZÑ&]{3,4}[0-9]{6}[A-Z0-9]{3}$/u';

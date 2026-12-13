@@ -5,25 +5,23 @@ declare(strict_types=1);
 namespace App\Modules\Expenses\Actions;
 
 use App\Modules\Expenses\Data\CfdiFacts;
+use App\Modules\Expenses\Data\LineFacts;
 use App\Modules\Expenses\Enums\LinePhase;
 use App\Modules\Expenses\Enums\LineStatus;
-use App\Modules\Expenses\Enums\PaidWith;
 use App\Modules\Expenses\Enums\RequestKind;
 use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Enums\SatStatus;
 use App\Modules\Expenses\Exceptions\RequestRefused;
-use App\Modules\Expenses\Exceptions\UnreadableCfdi;
 use App\Modules\Expenses\Jobs\VerifyCfdi;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseRequest;
-use App\Modules\Expenses\Support\CfdiReader;
 use App\Modules\Expenses\Support\ExpenseNotifier;
+use App\Modules\Expenses\Support\LineTerms;
 use App\Modules\Expenses\Support\PolicyResolver;
 use App\Modules\Expenses\Support\PolicyTerms;
 use App\Modules\Expenses\Support\ReceiptFiles;
+use App\Modules\Expenses\Support\ReceiptIntake;
 use App\Modules\Expenses\Support\RequestLock;
-use App\Modules\Organization\Contracts\Roster;
-use App\Modules\Tenancy\Contracts\WorkCenters;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -35,7 +33,7 @@ use Throwable;
  * The receipt of what was spent (diseño §5.3). With an invoice, its CFDI (and its PDF when it comes) is read and must be to
  * the company (the RFC of the person's work center), never used by another line of the company, and at least the amount of
  * the line: then the line is deductible and, where the SAT is switched on, waits for it. Without one, a photo or a PDF is required and the line is not
- * deductible; above the no-invoice cap of the person's policy it is marked, never refused. The files arrive as the paths of
+ * deductible. Past the policy the line is marked, never refused: the mark is read again with each receipt (LineTerms). The files arrive as the paths of
  * the uploads the request already received (Actions never touch HTTP), and nothing stays on the disk when the line is not
  * saved. Only what was spent takes a receipt, never an estimate. From the portal (`replace()`) the person gives the receipt
  * of a line of their own advance still being proven, or of one accounting rejected; the old files go once the new are kept.
@@ -44,28 +42,29 @@ final readonly class AttachReceipt
 {
     public function __construct(
         private ReceiptFiles $files,
+        private ReceiptIntake $intake,
         private PolicyResolver $policies,
-        private Roster $roster,
-        private WorkCenters $workCenters,
         private ExpenseNotifier $notifier,
     ) {}
 
     /**
      * The receipt the person gives from their portal for a line of theirs: one of their released advance, or one accounting
      * rejected while it reviews. The line waits for accounting again, who is told so; the files of the receipt it had go,
-     * with their room.
+     * with their room. A rejected one no longer goes through the proof: past the policy with its new receipt, it is never
+     * reviewed again without why (C-17; the one written now over the one it had). Of an advance still being proven, the why
+     * is asked as its proof is sent (P14).
      *
      * @throws ModelNotFoundException<ExpenseLine|ExpenseRequest> when the line is not of a request of this person
-     * @throws RequestRefused line_closed, or what `handle()` refuses
+     * @throws RequestRefused line_closed, overrun_reason_missing, or what `handle()` refuses
      */
-    public function replace(string $lineId, string $employeeId, ?string $xml, ?string $pdf, ?string $photo): ExpenseLine
+    public function replace(string $lineId, string $employeeId, ?string $xml, ?string $pdf, ?string $photo, ?string $overrunReason = null): ExpenseLine
     {
         $requestId = ExpenseLine::query()->findOrFail($lineId, ['request_id'])->request_id;
         ExpenseRequest::query()->where('employee_id', $employeeId)->findOrFail($requestId, ['id']);
         $old = [];
         $review = null;
 
-        $saved = DB::transaction(function () use ($lineId, $requestId, $xml, $pdf, $photo, &$old, &$review): ExpenseLine {
+        $saved = DB::transaction(function () use ($lineId, $requestId, $employeeId, $xml, $pdf, $photo, $overrunReason, &$old, &$review): ExpenseLine {
             // Held until the end: accounting never reviews a receipt while it is being replaced.
             RequestLock::of($requestId);
             $request = ExpenseRequest::query()->lockForUpdate()->findOrFail($requestId);
@@ -79,6 +78,8 @@ final readonly class AttachReceipt
             $old = array_values(array_filter([$line->xml_path, $line->pdf_path, $line->photo_path]));
 
             if (! $proving) {
+                // Asked before anything is stored, as its new receipt will be read (handle()).
+                $this->explained($line, $employeeId, $xml !== null, $overrunReason);
                 // Accounting has something to review again: its business days count from today, and the owner may be told.
                 $request->update(['step_started_on' => CarbonImmutable::now(config()->string('app.display_timezone'))->toDateString(), 'owner_alerted_at' => null]);
                 $review = $request;
@@ -116,8 +117,8 @@ final readonly class AttachReceipt
         $employeeId = ExpenseRequest::query()->findOrFail($line->request_id)->employee_id;
         // Read once: what is stored is exactly what the reader checked.
         $xml = $xml === null ? null : ReceiptFiles::bytesOf($xml);
-        $invoice = $xml === null ? null : $this->checkedInvoice($line, $employeeId, $xml);
-        $fingerprint = $invoice === null ? hash('sha256', ReceiptFiles::bytesOf($photo ?? $pdf ?? '')) : null;
+        $invoice = $xml === null ? null : $this->intake->invoice($xml, $employeeId);
+        $fingerprint = $this->intake->fingerprint($invoice, $pdf, $photo);
         $stored = [];
         // Where the SAT is switched off it is never asked: the invoice stays «no consultado» (null), never pending forever.
         $asksSat = config()->boolean('expenses.sat_enabled');
@@ -125,21 +126,26 @@ final readonly class AttachReceipt
         try {
             // Stored inside the transaction: a rollback gives the quota back, and the files are deleted after it.
             $saved = DB::transaction(function () use ($line, $employeeId, $invoice, $fingerprint, $asksSat, $xml, $pdf, $photo, &$stored): ExpenseLine {
-                $xmlPath = $xml === null ? null : $stored[] = $this->files->keepXml($xml, $line->tenant_id);
-                $pdfPath = $pdf === null ? null : $stored[] = $this->files->keepPdf($pdf, $line->tenant_id);
-                $photoPath = $photo === null ? null : $stored[] = $this->files->keepPhoto($photo, $line->tenant_id);
+                // Held until the end, its lock taken first: nobody else keeps the invoice while it is checked and kept.
+                $invoice === null ?: $this->claimInvoice($line, $employeeId, $invoice);
+                $paths = $this->intake->store($line->tenant_id, $xml, $pdf, $photo, $stored);
                 // Once its content proved it is a receipt: what it is wins over whether it was used.
-                $fingerprint === null ?: $this->refuseUsed($line, $fingerprint);
+                $fingerprint === null ?: $this->intake->claimReceipt($line->tenant_id, $fingerprint, [$line->id]);
 
                 $line->forceFill([
-                    'xml_path' => $xmlPath,
-                    'pdf_path' => $pdfPath,
-                    'photo_path' => $photoPath,
+                    'xml_path' => $paths['xml'],
+                    'pdf_path' => $paths['pdf'],
+                    'photo_path' => $paths['photo'],
                     'deductible' => $invoice !== null,
                     'status' => LineStatus::Pending,
                     'rejection_reason' => null,
-                    // An invoice keeps only the mark of the category's cap; the no-invoice cap is for what has none.
-                    'exceeds_policy' => $line->exceeds_policy || ($invoice === null && $this->aboveNoInvoiceCap($line, $employeeId)),
+                    // Read again with each receipt: an invoice is held only to the cap of its category, a ticket also to the caps
+                    // without invoice, counting what its request has without one before it (C-17, C-27).
+                    'exceeds_policy' => LineTerms::flags(
+                        $this->policies->for([$employeeId])[$employeeId] ?? new PolicyTerms,
+                        new LineFacts($line->category_id, $line->amount_cents, true, $invoice !== null, $line->paid_with),
+                        ExpenseLine::withoutInvoiceBefore($line),
+                    )['exceeds'],
                     // A receipt that replaces an invoice keeps nothing of it.
                     'cfdi_uuid' => $invoice?->uuid,
                     'receipt_sha256' => $fingerprint,
@@ -180,55 +186,30 @@ final readonly class AttachReceipt
         return $saved;
     }
 
-    /** What the invoice (its bytes) says, once it is to the company, unused and enough for the line; nothing is stored before. */
-    private function checkedInvoice(ExpenseLine $line, string $employeeId, string $xml): CfdiFacts
+    /**
+     * Why a rejected line goes past the policy with the receipt that replaces it, kept on it.
+     *
+     * @throws RequestRefused overrun_reason_missing
+     */
+    private function explained(ExpenseLine $line, string $employeeId, bool $invoiced, ?string $overrunReason): void
     {
-        try {
-            $invoice = CfdiReader::read($xml);
-        } catch (UnreadableCfdi $unreadable) {
-            throw new RequestRefused('invoice_unreadable', previous: $unreadable);
+        $facts = new LineFacts($line->category_id, $line->amount_cents, true, $invoiced, $line->paid_with);
+
+        if (! LineTerms::flags($this->policies->for([$employeeId])[$employeeId] ?? new PolicyTerms, $facts, ExpenseLine::withoutInvoiceBefore($line))['needsWhy']) {
+            return;
         }
 
-        $workCenterId = $this->roster->find($employeeId)?->workCenterId;
-        $company = $workCenterId === null ? null : $this->workCenters->profile($workCenterId)?->rfc;
+        $written = trim($overrunReason ?? '');
+        $line->forceFill(['overrun_reason' => $written === '' ? ($line->overrun_reason ?? throw new RequestRefused('overrun_reason_missing')) : $written])->save();
+    }
 
-        // The company's RFC is kept as the SAT writes it (tenants_rfc_format), as the reader gives the receiver's.
-        if ($company === null || $company !== $invoice->receiverRfc) {
-            throw new RequestRefused('invoice_other_company');
-        }
-
-        // The line's own invoice, sent again (with the PDF it lacked), is still its own; a voided line holds none.
-        if (ExpenseLine::query()->where('cfdi_uuid', $invoice->uuid)->whereNull('voided_at')->whereKeyNot($line->id)->exists()) {
-            throw new RequestRefused('invoice_used');
-        }
+    /** The invoice, once nobody else holds it and it is enough for the line: checked before anything is stored. */
+    private function claimInvoice(ExpenseLine $line, string $employeeId, CfdiFacts $invoice): void
+    {
+        $this->intake->claimInvoice($line->tenant_id, $invoice->uuid, $employeeId, [$line->id]);
 
         if ($line->amount_cents > $invoice->totalCents) {
             throw new RequestRefused('invoice_short');
         }
-
-        return $invoice;
-    }
-
-    /**
-     * The same receipt without invoice (its SHA-256 as it came; a photo is re-encoded after) never proves two live lines of
-     * the company: the same ticket never pays twice (money M6). The photo speaks for the line when both come.
-     * ponytail: exact bytes only; another photo of the same ticket is a new file, left to whoever reviews it.
-     *
-     * @throws RequestRefused receipt_used
-     */
-    private function refuseUsed(ExpenseLine $line, string $fingerprint): void
-    {
-        if (ExpenseLine::query()->where('receipt_sha256', $fingerprint)->whereNull('voided_at')->whereKeyNot($line->id)->exists()) {
-            throw new RequestRefused('receipt_used');
-        }
-    }
-
-    /**
-     * Past the cap of one receipt without invoice, or taking its request past what it may add up without invoice (C-17);
-     * never what the company wallet paid (C-27).
-     */
-    private function aboveNoInvoiceCap(ExpenseLine $line, string $employeeId): bool
-    {
-        return $line->paid_with !== PaidWith::CompanyWallet && ($this->policies->for([$employeeId])[$employeeId] ?? new PolicyTerms)->overWithoutInvoice($line->amount_cents, ExpenseLine::withoutInvoiceIn($line->request_id, $line->id));
     }
 }

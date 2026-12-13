@@ -111,6 +111,8 @@ function inventory(): array
         'expense proof reminder' => [fn () => new App\Modules\Expenses\Notifications\ExpenseProofReminder($url, $company, 'Ana', 4_200_00, CarbonImmutable::parse('2026-11-25'), false), true],
         'expense overdue alert' => [fn () => new App\Modules\Expenses\Notifications\ExpenseOverdueAlert($url, $company, 'Carla', 'Ana', 4_200_00, CarbonImmutable::parse('2026-11-25')), true],
         'expense receipt rejected' => [fn () => new App\Modules\Expenses\Notifications\ExpenseReceiptRejected($url, $company, 'Ana', 'Hospedaje', 3_000_00, 'La foto no se lee.'), true],
+        'expense drafts prune warning' => [fn () => new App\Modules\Expenses\Notifications\ExpenseDraftsPruneWarning($url, $company, 'Ana', 2, 1, CarbonImmutable::parse('2026-11-27')), true],
+        'expense drafts on leave' => [fn () => new App\Modules\Expenses\Notifications\ExpenseDraftsOnLeave($url, $company, 'Carla', 'Ana', 2, 1_550_50, CarbonImmutable::parse('2026-12-19')), true],
         'leave request escalated' => [fn () => new App\Modules\Leave\Notifications\RequestEscalated($url, $company, 'Ana', App\Modules\Leave\Enums\EscalationReason::Timeout, new App\Modules\Leave\Support\RequestSummary(false, CarbonImmutable::parse('2026-11-09'), CarbonImmutable::parse('2026-11-20'), 9, null)), true],
         'leave request cancelled' => [fn () => new App\Modules\Leave\Notifications\RequestCancelled($url, $company, 'Beto', 'Ana', new App\Modules\Leave\Support\RequestSummary(true, CarbonImmutable::parse('2026-11-09'), CarbonImmutable::parse('2026-11-20'), 9, true)), true],
         'leave request withdrawn' => [fn () => new App\Modules\Leave\Notifications\RequestWithdrawn($url, $company, 'Ana', new App\Modules\Leave\Support\RequestSummary(true, CarbonImmutable::parse('2026-11-09'), CarbonImmutable::parse('2026-11-20'), 9, true)), true],
@@ -165,7 +167,7 @@ it('speaks to the worker as usted under the button too', function (Closure $make
 
     expect($html)->toContain('copie este enlace en su navegador')->not->toContain('en tu navegador');
 })->with(array_map(fn (array $row): array => [$row[0]], array_intersect_key(inventory(), array_flip([
-    'vacations portal link', 'leave request decided', 'leave request to decide', 'expense to approve', 'expense decided', 'expense proof reminder', 'expense receipt rejected',
+    'vacations portal link', 'leave request decided', 'leave request to decide', 'expense to approve', 'expense decided', 'expense proof reminder', 'expense receipt rejected', 'expense drafts prune warning',
     'policy to confirm', 'support waiting', 'risks to confirm', 'standing questions', 'portal invitation', 'portal link', 'portal reminder',
     'notice answered', 'attendance correction answered', 'attendance mark corrected', 'attendance dispute answered', 'attendance missing exit', 'attendance week to confirm', 'vacation days granted', 'vacation days expiring', 'climate feedback published', 'worker access link requested', 'worker access key registered', 'worker access invitation', 'worker access invitation with its code and QR', 'worker access proof code',
     'onboarding document rejected',

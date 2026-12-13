@@ -51,6 +51,7 @@ const ACTIONS_WITHOUT_OWN_LOG = [
     'app/Modules/Telework/Actions/OpenPortal.php' => 'reads the portal of a person known by id; each action on it logs what changes',
     'app/Modules/Sso/Actions/OpenSsoSignIn.php' => 'reads whether a company can use single sign-on now; the sign-in itself logs',
     'app/Modules/Sso/Actions/FindSsoCompany.php' => 'reads the company a work email belongs to; the sign-in itself logs',
+    'app/Modules/Expenses/Actions/ReadInvoice.php' => 'reads an invoice before an expense is kept with it; keeps nothing, and CaptureExpense logs what it keeps',
     // Steps of a logged action: the action that calls them writes the line, with the counts.
     'app/Modules/Complaints/Actions/AssignComplaint.php' => 'at receipt the system assigns with no line (a line with the case would tie it to the hour it came); RouteUnassignedComplaints logs the assignments made by a person',
     'app/Modules/Campaigns/Actions/CloseExpiredCampaigns.php' => 'each close is logged by CloseCampaign',

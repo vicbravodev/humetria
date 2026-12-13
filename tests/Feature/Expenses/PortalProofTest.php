@@ -10,6 +10,7 @@ use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Http\Controllers\PortalProofController;
 use App\Modules\Expenses\Models\ExpenseCategory;
 use App\Modules\Expenses\Models\ExpenseCenter;
+use App\Modules\Expenses\Models\ExpenseDraft;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpensePolicy;
 use App\Modules\Expenses\Models\ExpensePolicyCap;
@@ -120,6 +121,15 @@ it('offers sending the proof once it has what was spent, and nothing more once s
         ->assertInertia(fn (Assert $page) => $page->where('canAddProof', false)->where('canSubmitProof', false)->where('categories', []));
 });
 
+it('does not offer sending the proof while a line still waits for its receipt, and says how many do', function (): void {
+    $advance = anaAdvance();
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'category_id' => $this->hotel->id, 'photo_path' => 'receipts/hotel.jpg']);
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'category_id' => $this->hotel->id]);
+
+    $this->get(route('portal.expenses.requests.show', [$this->slug, $advance->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('canSubmitProof', false)->where('missingReceipts', 1));
+});
+
 it('offers cancelling while it waits, or with a rejected receipt, and says what is to be returned', function (): void {
     $this->get(route('portal.expenses.requests.show', [$this->slug, anaAdvance(RequestStatus::AwaitingAccounting)->id]))->assertInertia(fn (Assert $page) => $page->where('canCancel', true));
     $this->get(route('portal.expenses.requests.show', [$this->slug, anaRejected()->id]))->assertInertia(fn (Assert $page) => $page->where('canCancel', true));
@@ -185,6 +195,14 @@ it('keeps the company card of what was spent whose category its invoice says', f
     expect(ExpenseLine::query()->where('phase', LinePhase::Actual)->sole()->only(['category_id', 'paid_with']))->toBe(['category_id' => $this->hotel->id, 'paid_with' => PaidWith::CompanyCard]);
 });
 
+it('keeps what was spent without its receipt yet: it is asked for once the proof is sent (P14)', function (): void {
+    $advance = anaAdvance();
+
+    $this->post(route('portal.expenses.lines.store', [$this->slug, $advance->id]), proofForm(['receipt_0' => null]))->assertSessionHasNoErrors();
+
+    expect(ExpenseLine::query()->where('phase', LinePhase::Actual)->sole()->only(['amount_cents', 'photo_path', 'pdf_path', 'xml_path']))->toBe(['amount_cents' => 4_000_00, 'photo_path' => null, 'pdf_path' => null, 'xml_path' => null]);
+});
+
 it('says in usted what is wrong with what was spent, and keeps nothing', function (Closure $with, string $field, string $message): void {
     $advance = anaAdvance();
 
@@ -193,26 +211,36 @@ it('says in usted what is wrong with what was spent, and keeps nothing', functio
     expect(ExpenseLine::query()->where('phase', LinePhase::Actual)->count())->toBe(0)
         ->and(Storage::disk(config()->string('filesystems.expense_files'))->allFiles())->toBe([]);
 })->with([
-    'no receipt' => [fn (): array => ['receipt_0' => null], 'receipt_0', 'Cada gasto necesita su comprobante.'],
     'after today' => [fn (): array => ['lines' => [['category_id' => test()->hotel->id, 'amount' => '4000', 'spent_on' => '2026-11-21']]], 'lines.0.spent_on', 'El día del gasto no puede ser después de hoy.'],
     'no amount' => [fn (): array => ['lines' => [['category_id' => test()->hotel->id, 'amount' => '0', 'spent_on' => '2026-11-10']]], 'lines.0.amount', 'Escriba un monto mayor a cero, en pesos, como 1500.50.'],
     'no category without an invoice' => [fn (): array => ['lines' => [['category_id' => '', 'amount' => '4000', 'spent_on' => '2026-11-10']]], 'lines.0.category_id', 'Elija la categoría de este concepto.'],
     'two at once' => [fn (): array => ['lines' => [proofForm()['lines'][0], proofForm()['lines'][0]]], 'lines', 'Agregue un gasto a la vez.'],
     'paid some other way' => [fn (): array => ['lines' => [[...proofForm()['lines'][0], 'paid_with' => 'cash']]], 'lines.0.paid_with', 'Elija cómo lo pagó.'],
+    'an invoice the person keeps to ask for later' => [function (): array {
+        ExpenseDraft::factory()->invoiced('5f8e2a1c-3b4d-4e6f-9a7b-1c2d3e4f5a6b')->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id, 'category_id' => test()->hotel->id]);
+
+        return ['receipt_0' => null, 'invoice_0' => new UploadedFile(expenseInvoice(), 'factura.xml', 'text/xml', null, true)];
+    }, 'invoice_0', 'Esta factura ya está en sus gastos por enviar.'],
 ]);
 
-// Past its policy (a cap of its category, of one without invoice or of the request without invoice), an expense says why:
-// asked always, never optional, and kept with it for whoever approves and accounting.
-it('asks why an expense goes past the policy, and keeps nothing without it', function (array $policy, string $amount): void {
+// Past its policy (a cap of its category, of one without invoice or of the request without invoice), an expense is added
+// with its receipt even without why: it is asked on its own line once the proof is sent (P14), never optional there, and
+// kept with it for whoever approves and accounting.
+it('adds an expense past the policy without why, and asks it on its line when the proof is sent', function (array $policy, string $amount): void {
     $caps = ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, ...$policy]);
     ExpensePolicyCap::factory()->create(['tenant_id' => $this->tenant->id, 'policy_id' => $caps->id, 'category_id' => $this->hotel->id, 'max_cents' => 5_000_00]);
     $advance = anaAdvance();
 
     $this->post(route('portal.expenses.lines.store', [$this->slug, $advance->id]), proofForm(['lines' => [['category_id' => $this->hotel->id, 'amount' => $amount, 'spent_on' => '2026-11-10', 'overrun_reason' => '  ']]]))
-        ->assertSessionHasErrors(['lines.0.overrun_reason' => 'Este gasto pasa de lo que permite su política. Cuéntenos por qué se pasó.']);
+        ->assertSessionHasNoErrors();
 
-    expect(ExpenseLine::query()->where('phase', LinePhase::Actual)->count())->toBe(0)
-        ->and(Storage::disk(config()->string('filesystems.expense_files'))->allFiles())->toBe([]);
+    $line = ExpenseLine::query()->where('phase', LinePhase::Actual)->sole();
+    expect($line->only(['exceeds_policy', 'overrun_reason']))->toBe(['exceeds_policy' => true, 'overrun_reason' => null])
+        ->and($line->photo_path)->not->toBeNull();
+
+    $this->post(route('portal.expenses.requests.proof', [$this->slug, $advance->id]))
+        ->assertSessionHasErrors(["lines.{$line->id}.overrun_reason" => 'Este gasto pasa de lo que permite su política. Cuéntenos por qué se pasó.']);
+    expect($advance->refresh()->status)->toBe(RequestStatus::Released);
 })->with([
     'the cap of its category' => [[], '5000.01'],
     'the cap of one without invoice' => [['no_invoice_cap_cents' => 1_000_00], '1000.01'],
@@ -261,7 +289,9 @@ it('still holds what the company wallet paid to the cap of its category', functi
     ExpensePolicyCap::factory()->create(['tenant_id' => $this->tenant->id, 'policy_id' => $caps->id, 'category_id' => $this->hotel->id, 'max_cents' => 1_000_00]);
 
     $this->post(route('portal.expenses.lines.store', [$this->slug, anaAdvance()->id]), proofForm(['lines' => [['category_id' => $this->hotel->id, 'amount' => '1000.01', 'spent_on' => '2026-11-10', 'paid_with' => 'company_wallet']]]))
-        ->assertSessionHasErrors(['lines.0.overrun_reason' => 'Este gasto pasa de lo que permite su política. Cuéntenos por qué se pasó.']);
+        ->assertSessionHasNoErrors();
+
+    expect(ExpenseLine::query()->where('phase', LinePhase::Actual)->sole()->only(['exceeds_policy', 'overrun_reason']))->toBe(['exceeds_policy' => true, 'overrun_reason' => null]);
 });
 
 it('keeps a new ticket of what the company wallet paid within the caps without invoice', function (): void {
@@ -298,6 +328,38 @@ it('sends the proof to accounting and says so', function (): void {
     expect($advance->refresh()->status)->toBe(RequestStatus::InReview);
 });
 
+it('says on its line each one still without its receipt or past the policy without why, all at once, and sends nothing', function (): void {
+    ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_cap_cents' => 300_00]);
+    $advance = anaAdvance();
+    $waiting = ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'category_id' => $this->hotel->id, 'amount_cents' => 100_00, 'spent_on' => '2026-11-10']);
+    $past = ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'category_id' => $this->hotel->id, 'amount_cents' => 300_01, 'spent_on' => '2026-11-09', 'photo_path' => 'receipts/t.jpg']);
+
+    $this->post(route('portal.expenses.requests.proof', [$this->slug, $advance->id]))->assertSessionHasErrors([
+        "lines.{$past->id}.overrun_reason" => 'Este gasto pasa de lo que permite su política. Cuéntenos por qué se pasó.',
+        "lines.{$waiting->id}.receipt" => 'Este gasto aún no tiene comprobante. Agréguelo para enviar la comprobación.',
+    ]);
+
+    expect($advance->refresh()->status)->toBe(RequestStatus::Released);
+});
+
+it('keeps why each line goes past the policy, written as the proof is sent', function (): void {
+    ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_cap_cents' => 300_00]);
+    $advance = anaAdvance();
+    $past = ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'category_id' => $this->hotel->id, 'amount_cents' => 300_01, 'photo_path' => 'receipts/t.jpg']);
+
+    $this->post(route('portal.expenses.requests.proof', [$this->slug, $advance->id]), ['overrun_reasons' => [$past->id => 'Era la única']])->assertSessionHasNoErrors();
+
+    expect($past->refresh()->overrun_reason)->toBe('Era la única')
+        ->and($advance->refresh()->status)->toBe(RequestStatus::InReview);
+});
+
+it('takes a why of at most 500 characters', function (): void {
+    $advance = anaAdvance();
+
+    $this->post(route('portal.expenses.requests.proof', [$this->slug, $advance->id]), ['overrun_reasons' => ['x' => str_repeat('a', 501)]])
+        ->assertSessionHasErrors(['overrun_reasons.x' => 'Escriba por qué se pasó en a lo más 500 caracteres.']);
+});
+
 it('answers 422 to a proof without what was spent, even after taking it all out', function (): void {
     $advance = anaAdvance();
     $this->post(route('portal.expenses.lines.store', [$this->slug, $advance->id]), proofForm())->assertSessionHasNoErrors();
@@ -322,6 +384,29 @@ it('replaces a rejected receipt, for accounting to review it again', function ()
 
     expect($line->refresh()->only(['status', 'photo_path']))->toBe(['status' => LineStatus::Pending, 'photo_path' => null])
         ->and($line->pdf_path)->not->toBeNull();
+});
+
+it('asks why of a rejected receipt replaced past the policy, and keeps the one written', function (array $with, ?string $kept): void {
+    ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_cap_cents' => 1_000_00]);
+    $request = anaRejected();
+    $line = rejectedOf($request);
+
+    $response = $this->post(route('portal.expenses.lines.receipt', [$this->slug, $request->id, $line->id]), ['receipt_0' => new UploadedFile(__DIR__.'/../../Fixtures/policy.pdf', 'hotel.pdf', null, null, true), ...$with]);
+
+    $kept === null
+        ? $response->assertSessionHasErrors(['overrun_reason' => 'Este gasto pasa de lo que permite su política. Cuéntenos por qué se pasó.'])
+        : $response->assertSessionHasNoErrors();
+    expect($line->refresh()->overrun_reason)->toBe($kept);
+})->with([
+    'without why' => [[], null],
+    'with why' => [['overrun_reason' => 'Era el único'], 'Era el único'],
+]);
+
+it('takes a why of at most 500 characters with a receipt', function (): void {
+    $request = anaRejected();
+
+    $this->post(route('portal.expenses.lines.receipt', [$this->slug, $request->id, rejectedOf($request)->id]), ['receipt_0' => new UploadedFile(__DIR__.'/../../Fixtures/policy.pdf', 'hotel.pdf', null, null, true), 'overrun_reason' => str_repeat('a', 501)])
+        ->assertSessionHasErrors('overrun_reason');
 });
 
 it('says an XML heavier than its limit is too heavy an invoice', function (): void {

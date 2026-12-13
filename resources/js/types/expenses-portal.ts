@@ -62,3 +62,31 @@ export type TeamExpenseRequest = {
     levels: number;
     lines: PortalExpenseLine[];
 };
+
+/**
+ * An expense the person keeps to ask for later («Por enviar»), in their portal as in the app: its amount in pesos as the form
+ * writes it, its day, what its receipt is (the XML of an invoice, a PDF, a photo, or none yet: «Falta comprobante») and, with
+ * an invoice, who issued it and its total.
+ */
+export type PortalPendingExpense = {
+    id: string;
+    category: string;
+    categoryId: string;
+    amount: string;
+    spentOn: string;
+    description: string | null;
+    exceedsPolicy: boolean;
+    /** Why it went past the policy, in the person's words; asked when it is sent at the latest. */
+    overrunReason: string | null;
+    receipt: 'xml' | 'pdf' | 'photo' | null;
+    invoice: { issuer: string | null; total: string } | null;
+};
+
+/** An advance of the person whose money was given, being proven: where an expense kept may go («Pasar al anticipo»). */
+export type PortalOpenAdvance = {
+    id: string;
+    reason: string;
+    released: string;
+    left: string;
+    proofDueOn: string | null;
+};

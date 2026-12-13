@@ -17,8 +17,8 @@ export default function PortalRequests({
             <GroupHeading id="expense-requests">Sus solicitudes</GroupHeading>
             {requests.data.length === 0 ? (
                 <p className="text-base text-muted-foreground">
-                    Aún no ha pedido nada. Pida un anticipo antes de su viaje
-                    con «Nueva solicitud»; aquí verá en qué paso va.
+                    Aún no ha pedido nada. Aquí verá en qué paso va cada
+                    reembolso o anticipo que pida.
                 </p>
             ) : (
                 <GroupedList>

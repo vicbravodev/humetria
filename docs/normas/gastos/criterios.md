@@ -140,6 +140,22 @@ misma solicitud o en otra, de la misma persona o de otra, se rechaza con «Esta 
 personas la suben al mismo tiempo. Una factura es una partida. La factura de una solicitud rechazada o cancelada queda
 libre: ya no comprueba nada, así que se puede usar en otra.
 
+Un gasto por enviar (lo que la persona guarda antes de pedirlo) también aparta su factura para toda la empresa, desde que
+la tiene: ninguna partida ni otro gasto por enviar la puede usar mientras espera. Si está en los gastos por enviar de la
+misma persona, se le dice que ya está ahí; si está en los de otra, se le dice sin decir de quién: «Esta factura ya está en
+los gastos por enviar de otra persona», que si es un error pida a contabilidad que la busque por su folio o UUID, y que solo
+esa persona puede quitarla. Lo mismo vale para una foto o un PDF sin factura: el mismo archivo no está en dos gastos de la
+empresa, sean partidas o gastos por enviar. Al borrarse el gasto por enviar, su factura queda libre.
+
+**Buscar una factura por su folio.** En Solicitudes, contabilidad (y el dueño, que también aprueba como contabilidad) busca
+una factura por su folio fiscal (UUID), escrito con o sin espacios y en mayúsculas o minúsculas; uno que no es un UUID se
+rechaza sin buscar nada. La búsqueda dice, con la misma regla que rechaza la factura, solo dónde está: en una solicitud (de
+quién, qué tipo es, cómo va y cuál partida, contada como en la revisión, con el enlace a la solicitud), en los gastos por
+enviar de una persona (su nombre y desde qué día), o que nadie la tiene y queda libre. Nunca el monto, el emisor, el RFC, la
+descripción ni el porqué de pasarse de la política; una factura de otra empresa se contesta igual que una que nadie tiene.
+Cada búsqueda queda en la bitácora (`expenses.invoice_looked_up`) con los últimos 4 caracteres del folio y qué encontró
+(solicitud, gasto por enviar o nada), nunca el folio completo ni de quién es; cada persona hace hasta 30 por minuto.
+
 **Por qué.** Es la forma más común de cobrar dos veces el mismo gasto.
 
 ### C-09. La partida no supera el total de la factura · Humetría
@@ -171,7 +187,8 @@ por algo que no controla. Una factura cancelada sí es una señal que contabilid
 territorio nacional deben estar amparados con un comprobante fiscal [LISR, art. 28, fracc. V].
 
 **Qué hacemos.** Un gasto sin factura (una propina, un taxi) se comprueba con una foto o un PDF del recibo, obligatorio, y la
-partida queda marcada **no deducible**. La política puede fijar un tope de gasto sin factura por partida y otro por
+partida queda marcada **no deducible**. Un gasto por enviar puede guardarse sin comprobante y completarse después: el
+comprobante se exige al pedir el reembolso (C-28). La política puede fijar un tope de gasto sin factura por partida y otro por
 solicitud (C-17). El tablero
 muestra qué parte de lo comprobado no es deducible.
 
@@ -203,7 +220,11 @@ gasto para comprobar su anticipo; si el dinero se entregó después de esa fecha
 WhatsApp cuando la empresa y la persona lo tienen encendido (el aviso de la rutina de la madrugada sale a las 8:00). La fecha
 de cada comprobante se toma en la hora de la Ciudad de México y no puede ser futura.
 
-Si la persona no gastó nada del anticipo, lo dice en su portal («No gasté nada», con confirmación) antes de agregar
+Mientras comprueba, en su portal o en la app, cada gasto entra a la lista del anticipo al guardarlo, con su comprobante o
+sin él («Falta comprobante»). «Enviar comprobación» se apaga mientras a algún gasto le falte el suyo, y se dice cuántos
+faltan; al enviarla se pide el porqué de cada gasto que pase de la política y no lo tenga, todos a la vez (C-17).
+
+Si la persona no gastó nada del anticipo, lo dice en su portal o en la app («No gasté nada», con confirmación) antes de agregar
 gastos: queda **«por devolver»** completo hasta que contabilidad confirma la devolución (C-15), y se le avisa por correo.
 
 **Por qué.** Un anticipo sin comprobar es dinero de la empresa en el aire, y con el tiempo cuesta más reunir los recibos.
@@ -271,10 +292,13 @@ y en la revisión contabilidad ve cuánto suma la solicitud sin factura contra s
 específica. Cuando un gasto pasa de la política (el tope de su categoría, el de un gasto sin factura o el de la
 solicitud sin factura), el portal le pide a la persona **por qué se pasó**, siempre y como dato obligatorio: en cuanto el
 monto escrito pasa del tope, o cuando el servidor lo detecta (una categoría que solo la factura dice); sin el motivo no se
-guarda. También vale para lo que se estima en un anticipo. El motivo se guarda en la partida, lo ven quien aprueba (el jefe
+guarda. También vale para lo que se estima en un anticipo. En la comprobación de un anticipo, ningún gasto pide el motivo al
+agregarse, con comprobante o sin él (sin él se mide solo contra el tope de su categoría): se marca, guarda el motivo si la
+persona lo escribió, y el que falte se pide al enviar la comprobación, el de todos los gastos que pasen de la política a la
+vez (C-13). Así lo que el teléfono guardó sin señal siempre llega. El motivo se guarda en la partida, lo ven quien aprueba (el jefe
 en su portal y el panel), contabilidad en la revisión y en el caso «Faltó dinero» (donde, sin motivo, se muestra la
-descripción) y sale en el CSV; nunca va a los registros del sistema. Reemplazar un comprobante rechazado no lo pide: la
-partida conserva el que tenía. Una política de grupo o de nivel se puede borrar (su gente vuelve a la de la empresa); la de la empresa nunca
+descripción) y sale en el CSV; nunca va a los registros del sistema. Reemplazar un comprobante rechazado lo pide si con el nuevo
+la partida pasa de la política y no tiene motivo; si ya tenía uno, lo conserva, salvo que se escriba otro. Una política de grupo o de nivel se puede borrar (su gente vuelve a la de la empresa); la de la empresa nunca
 se borra, porque es la regla de quien no tiene otra. Pasarse **no bloquea**: la partida se marca «excede la política» y quien aprueba lo ve. Los niveles, el umbral,
 los días del plan B, el plazo de comprobación y el bloqueo de anticipos son uno solo por empresa (C-02, C-03, C-13, C-16).
 
@@ -314,7 +338,8 @@ cambiarlos.
 la gente de esos centros lo ve en su portal. Un centro nuevo no lo trae activo. Un centro con solicitudes abiertas no se
 apaga (C-22). Si la persona cambia a un centro sin Gastos, solo se bloquea pedir algo nuevo: sigue viendo, comprobando,
 corrigiendo y cancelando en su portal lo que ya pidió. Si se apaga para la empresa, las solicitudes abiertas se terminan
-desde el panel.
+desde el panel. Con Gastos apagado en su centro, los gastos por enviar de la persona se congelan (C-28): no se agregan,
+cambian, borran ni piden hasta que lo vuelvan a prender, y nada se pierde.
 
 **Por qué.** No toda la plantilla viaja o gasta por la empresa (oficinas sí, operación no, por ejemplo).
 
@@ -363,7 +388,8 @@ conteos, **nunca** el motivo, la descripción, por qué se pasó de la política
 marcar pagado, resolver un vencido, exportar y descargar un comprobante desde el panel quedan en la bitácora. **Humi** solo sabe conteos y montos totales (qué espera,
 qué está vencido, lo comprobado del mes por categoría por lo reconocido de cada comprobante, facturas canceladas o no encontradas,
 y de las facturas aceptadas del mes cuántas son, el IVA que desglosan, las retenciones por enterar y el impuesto sobre
-hospedaje, C-26; de lo comprobado del mes, cuánto pagó la empresa con su tarjeta y con su monedero, C-27), y solo se lo dice a quien puede ver gastos: nunca nombres, motivos, RFC ni folios.
+hospedaje, C-26; de lo comprobado del mes, cuánto pagó la empresa con su tarjeta y con su monedero, C-27), y solo se lo dice a quien puede ver gastos: nunca nombres, motivos, RFC ni folios. Tampoco busca facturas por su folio
+(C-08): eso es solo de contabilidad y el dueño, en el panel.
 
 **Por qué.** Lo que una persona gastó y por qué es información personal: la ve quien la necesita para decidir.
 
@@ -513,6 +539,38 @@ monedero: lo marca para que contabilidad lo haga.
 (sin factura por carga, la empresa recibe el estado de cuenta); en las dos, contar ese dinero en el anticipo le haría deber
 a la persona lo que no recibió (decisión de Victor, 2026-11-29).
 
+## H. Gastos por enviar
+
+### C-28. Gastos por enviar: se guardan en el servidor y solo los ve la persona · Humetría
+
+**Qué hacemos.** La persona guarda lo que gastó antes de pedirlo, en «Por enviar»: categoría (si no la elige, la que dice su
+factura), monto, día (nunca después de hoy) y una descripción opcional, **con o sin comprobante**; uno sin comprobante se
+completa después. Desde que lo guarda con su factura o su ticket, lo aparta para toda la empresa (C-08). Si pasa del tope
+de su categoría, o un ticket pasa del tope sin factura, se marca y puede decir por qué; nunca se rechaza por eso (C-17).
+Guarda hasta 50. Solo los ve ella: ni su jefe, ni contabilidad, ni Humi, ni el CSV; contabilidad sabe de quién es un gasto
+por enviar solo cuando busca el folio de su factura (C-08), y queda en la bitácora. Con Gastos apagado en su centro se
+congelan (C-19). Cada gasto lleva el identificador que le dio su teléfono: si lo manda dos veces (se perdió la respuesta), se
+guarda una sola vez, y si ya lo había pedido, se le dice en qué solicitud está. Al borrarlo, su factura y su ticket quedan
+libres. Pide el reembolso de 1 a 20 a la vez, en una solicitud: cada gasto se revisa otra vez al enviarlo (que tenga su
+comprobante, que su categoría siga en uso, que su factura sea de la empresa de su centro de hoy, C-07, y que nadie más la
+tenga) y con la política vigente, contando el tope sin factura de la solicitud del día más viejo al más nuevo; el que pase
+pide su porqué (C-17). Si alguno no puede ir, se le dicen todos a la vez y no se envía ninguno. Un gasto también se puede
+pasar a su anticipo entregado, con sus mismos archivos y su factura; si pasa de la política, con comprobante o sin él, no
+se le pide el porqué al pasarlo: guarda el que la persona escribió, y el que falte se pide al enviar la comprobación (C-17).
+
+**Cuánto se guardan.** Un gasto que la persona no cambia en 90 días se borra con sus archivos, y su factura y su ticket
+quedan libres. Se le avisa una sola vez, 7 días antes, por correo y por WhatsApp (cuando la empresa la alcanza ahí; el aviso
+sale a las 8:00 y no dice qué gastos son); si lo pide o lo cambia, se queda. Si la persona se da de baja, quien administra la
+organización (RH) y contabilidad reciben un correo con su nombre, cuántos gastos tenía, el total y el día en que se borran,
+sin descripciones ni comprobantes; se borran 30 días después del día de la baja, nunca antes de 7 días después de ese
+correo, y si la reactivan antes, se quedan. Mientras Gastos esté apagado en la empresa o en el centro de la persona no se
+avisa ni se borra nada; al volver a prenderlo, el aviso sale otra vez y nada se borra sin sus 7 días.
+
+**Por qué.** Lo que se captura en el momento (el taxi del aeropuerto) no se pierde al cerrar la página o al quedarse sin
+señal, y la persona lo pide cuando junta lo del viaje (decisiones de Victor, 2026-12-11). Lo que nadie va a pedir no se
+guarda para siempre: el aviso le da tiempo a la persona de pedirlo, y el de la baja, a la empresa de tomarlo en cuenta en el
+finiquito (decisiones de Victor, 2026-12-11).
+
 ## Historial
 
 - Versión 1 (2026-11-27): primera versión, con el módulo.
@@ -533,3 +591,19 @@ a la persona lo que no recibió (decisión de Victor, 2026-11-29).
 - Versión 8 (2026-11-30): C-15, la persona recibe aviso, por correo y por WhatsApp, cuando debe devolver (también al
   cancelar debiendo), cuando su anticipo se liquida (con la forma: comprobación completa, devolución, descuento por nómina o
   registro como ingreso) y cuando su reembolso se marca pagado.
+- Versión 9 (2026-12-12): C-08, un gasto por enviar aparta su factura y su foto o PDF para toda la empresa, y el aviso no
+  dice de quién; C-28, los gastos por enviar (con o sin comprobante, solo los ve la persona; se piden de 1 a 20, revisados otra vez al enviarlos, o se pasan al anticipo entregado); C-11, el comprobante se exige
+  al pedir el reembolso; C-19, con Gastos apagado en su centro se congelan; C-13, en la comprobación un gasto se agrega sin
+  comprobante y «Enviar comprobación» lo exige, con el porqué del tope; C-17, ese porqué se pide al enviar la comprobación,
+  y también al reemplazar un comprobante rechazado (decisiones de Victor).
+- Versión 10 (2026-12-12): C-28, cuánto se guardan los gastos por enviar: 90 días sin cambios, con aviso a la persona 7
+  días antes; de quien se da de baja, aviso a RH y a contabilidad (nombre, cuántos, total y día) y borrado a los 30 días de
+  la baja; nada se borra mientras Gastos esté apagado (decisiones de Victor).
+- Versión 11 (2026-12-12): C-17, en la comprobación de un anticipo ningún gasto pide su porqué al agregarse, tenga o no
+  comprobante: se pide al enviar la comprobación (decisión P14 de Victor).
+- Versión 12 (2026-12-12): C-28, pasar un gasto de «Por enviar» al anticipo tampoco pide su porqué, tenga o no
+  comprobante: se pide al enviar la comprobación (decisión P14 de Victor).
+- Versión 13 (2026-12-12): C-08, contabilidad y el dueño buscan una factura por su folio y saben en qué solicitud y
+  partida está, en los gastos por enviar de quién y desde cuándo, o que nadie la tiene, con la búsqueda en la bitácora; el
+  aviso a quien la quiere usar dice que solo esa persona puede quitarla. C-28, contabilidad sabe de quién es un gasto por
+  enviar solo cuando busca su folio, y queda en la bitácora. C-20, Humi no ve folios ni nombres (decisiones de Victor).

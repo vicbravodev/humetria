@@ -58,7 +58,8 @@ final class ReceiptsController extends Controller
         return is_string($kind) ? $kind : '';
     }
 
-    private static function serve(ExpenseLine $line, string $kind, ReceiptFiles $files, bool $inline = false): StreamedResponse
+    /** A file of the receipt of a line: the XML of its invoice, its PDF or its photo; a kind it does not have is a 404. */
+    public static function serve(ExpenseLine $line, string $kind, ReceiptFiles $files, bool $inline = false): StreamedResponse
     {
         $path = match ($kind) {
             'xml' => $line->xml_path,

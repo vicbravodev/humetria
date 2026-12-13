@@ -82,9 +82,11 @@ final readonly class PortalPages
      * One request of the person, with its lines and who has it; one that is not theirs does not exist. A line says what
      * proves it (a PDF, a photo), never where its files are. It says what the person may do with it now: prove the advance
      * whose money was given (with the categories to choose and today, the last day what was spent can say), send that
-     * proof once it has something, and cancel it while it waits or once a receipt was rejected; and what is to be returned.
+     * proof once it has something and every receipt of it (and how many still wait for theirs) or say nothing was spent
+     * before adding anything, and cancel it while it waits or once a receipt was rejected; and what is to be returned. Of
+     * an advance given, its balance (AdvanceBalance).
      *
-     * @return array{request: array{id: string, kind: string, kindLabel: string, status: string, statusLabel: string, reason: string, project: string|null, startsOn: string, endsOn: string, amount: string, approver: string|null, returned: string|null, released: string|null, proofDueOn: string|null, overdue: bool, askedOn: string, escalationDays: int|null}, lines: list<array{id: string, phase: string, status: string, rejectionReason: string|null, category: string, amount: string, accepted: string|null, exceedsPolicy: bool, spentOn: string|null, description: string|null, overrunReason: string|null, receipts: list<string>, deductible: bool, paidWith: string, sat: string|null, invoiceTotal: string|null, invoice?: array{issuer: string|null, rfc: string, uuid: string, total: string}|null}>, canAddProof: bool, canSubmitProof: bool, canCancel: bool, today: string, categories: list<array{id: string, name: string}>, noInvoice: array{perExpense: string|null, perRequest: string|null, left: string|null}|null, caps: array<string, string>}
+     * @return array{request: array{id: string, kind: string, kindLabel: string, status: string, statusLabel: string, reason: string, project: string|null, startsOn: string, endsOn: string, amount: string, approver: string|null, returned: string|null, released: string|null, proofDueOn: string|null, overdue: bool, askedOn: string, escalationDays: int|null}, lines: list<array{id: string, phase: string, status: string, rejectionReason: string|null, category: string, amount: string, accepted: string|null, exceedsPolicy: bool, spentOn: string|null, description: string|null, overrunReason: string|null, receipts: list<string>, deductible: bool, paidWith: string, sat: string|null, invoiceTotal: string|null, invoice?: array{issuer: string|null, rfc: string, uuid: string, total: string}|null}>, balance: array{released: string, proven: string, left: string, outcome: 'return'|'pay'|'exact'|null, outcomeAmount: string|null, shortfallId: string|null}|null, canAddProof: bool, canSubmitProof: bool, missingReceipts: int, canDeclareNothing: bool, canCancel: bool, today: string, categories: list<array{id: string, name: string}>, noInvoice: array{perExpense: string|null, perRequest: string|null, left: string|null}|null, caps: array<string, string>}
      */
     public function request(string $employeeId, string $requestId): array
     {
@@ -96,6 +98,9 @@ final readonly class PortalPages
         $rejected = $request->status === RequestStatus::InReview && array_any($lines, fn (array $line): bool => $line['status'] === LineStatus::Rejected->value);
         // While proving: the person's policy, to say what it takes without invoice and to ask why past a cap.
         $terms = $proving ? $this->policies->for([$employeeId])[$employeeId] ?? new PolicyTerms : null;
+        $spent = array_values(array_filter($lines, fn (array $line): bool => $line['phase'] === LinePhase::Actual->value));
+        // What was spent and still waits for its receipt: the proof does not go without it (P14).
+        $missing = count(array_filter($spent, fn (array $line): bool => $line['receipts'] === []));
 
         return [
             'request' => [
@@ -120,8 +125,13 @@ final readonly class PortalPages
                 'escalationDays' => $request->status === RequestStatus::AwaitingManager ? ExpenseSetting::forCurrent()->escalation_business_days : null,
             ],
             'lines' => $lines,
+            // Of an advance given: its money, what was proven of it and what is left, and how it ended.
+            'balance' => AdvanceBalance::of($request, $lines),
             'canAddProof' => $proving,
-            'canSubmitProof' => $proving && array_any($lines, fn (array $line): bool => $line['phase'] === LinePhase::Actual->value),
+            'canSubmitProof' => $proving && $spent !== [] && $missing === 0,
+            'missingReceipts' => $missing,
+            // «No gasté nada»: only before anything spent was added to it (DeclareNothingSpent).
+            'canDeclareNothing' => $proving && $spent === [],
             'canCancel' => $rejected || in_array($request->status, [RequestStatus::AwaitingManager, RequestStatus::AwaitingAccounting], true),
             'today' => CarbonImmutable::now(config()->string('app.display_timezone'))->toDateString(),
             'categories' => $proving ? self::categories() : [],
@@ -133,10 +143,10 @@ final readonly class PortalPages
 
     /**
      * The caps without invoice of the person's policy (C-17): of each receipt, of the request, and what is left of the
-     * request's counting what it has without invoice still claimed, the company wallet aside (C-27; never below zero); null
-     * without either cap.
+     * request's counting what it has without invoice still claimed, the company wallet (C-27) and what waits for its receipt
+     * aside (never below zero); null without either cap.
      *
-     * @param  list<array{phase: string, status: string, amount: string, deductible: bool, paidWith: string}>  $lines
+     * @param  list<array{phase: string, status: string, amount: string, deductible: bool, paidWith: string, receipts: list<string>}>  $lines
      * @return array{perExpense: string|null, perRequest: string|null, left: string|null}|null
      */
     private static function noInvoice(PolicyTerms $terms, array $lines): ?array
@@ -149,7 +159,7 @@ final readonly class PortalPages
         }
 
         $used = array_sum(array_map(
-            fn (array $line): int => $line['phase'] === LinePhase::Actual->value && ! $line['deductible'] && $line['status'] !== LineStatus::Rejected->value && $line['paidWith'] !== PaidWith::CompanyWallet->value ? Pesos::toCents($line['amount']) ?? 0 : 0,
+            fn (array $line): int => $line['phase'] === LinePhase::Actual->value && ! $line['deductible'] && $line['receipts'] !== [] && $line['status'] !== LineStatus::Rejected->value && $line['paidWith'] !== PaidWith::CompanyWallet->value ? Pesos::toCents($line['amount']) ?? 0 : 0,
             $lines,
         ));
 
@@ -214,6 +224,32 @@ final readonly class PortalPages
         }
 
         return $attention;
+    }
+
+    /**
+     * The person's advances being proven (their money given), the nearest day to prove first, in two queries: what was
+     * given and what is left of it to prove, counting what was spent with their own money or the advance's and not
+     * rejected, with or without its receipt yet (never below zero). Where «Agregar gasto» asks whether it is of one (P11).
+     *
+     * @return list<array{id: string, reason: string, released: string, left: string, proofDueOn: string|null}>
+     */
+    public static function openAdvances(string $employeeId): array
+    {
+        $advances = ExpenseRequest::query()->where('employee_id', $employeeId)->where('kind', RequestKind::Advance)->where('status', RequestStatus::Released)
+            ->orderBy('proof_due_on')->orderBy('created_at')->orderBy('id')->get(['id', 'reason', 'released_cents', 'proof_due_on']);
+        $spent = [];
+
+        foreach ($advances->isEmpty() ? [] : ExpenseLine::query()->whereIn('request_id', $advances->modelKeys())->where('phase', LinePhase::Actual)->where('paid_with', PaidWith::Own)->where('status', '!=', LineStatus::Rejected)->get(['request_id', 'amount_cents']) as $line) {
+            $spent[$line->request_id] = ($spent[$line->request_id] ?? 0) + $line->amount_cents;
+        }
+
+        return array_values($advances->map(fn (ExpenseRequest $advance): array => [
+            'id' => $advance->id,
+            'reason' => $advance->reason,
+            'released' => Mxn::plain($advance->released_cents ?? 0),
+            'left' => Mxn::plain(max(0, ($advance->released_cents ?? 0) - ($spent[$advance->id] ?? 0))),
+            'proofDueOn' => $advance->proof_due_on?->toDateString(),
+        ])->all());
     }
 
     /** Whether the person has a request not resolved yet: one to see through after their center switched Gastos off. */

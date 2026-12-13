@@ -48,9 +48,19 @@ final readonly class HomeController
         ];
     }
 
-    /** @return array<string, mixed> a tool on the web goes with its address; one the app has a screen for, by its key alone */
+    /**
+     * @return array<string, mixed> a tool on the web goes with its address; one the app has a screen for, by its key alone;
+     *                              the detail of what waits in it only where the tool gives one
+     */
     private static function section(WorkerSectionLink $link): array
     {
-        return ['key' => $link->key, 'label' => $link->label, 'description' => $link->description, 'pending' => $link->pending ?? 0, 'externalUrl' => $link->external ? $link->href : null];
+        return [
+            'key' => $link->key,
+            'label' => $link->label,
+            'description' => $link->description,
+            'pending' => $link->pending ?? 0,
+            'externalUrl' => $link->external ? $link->href : null,
+            ...($link->detail === null ? [] : ['detail' => $link->detail]),
+        ];
     }
 }
