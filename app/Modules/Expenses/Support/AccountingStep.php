@@ -64,6 +64,25 @@ final readonly class AccountingStep
         return $this->locked($requestId, ...$statuses);
     }
 
+    /**
+     * The request, locked until the transaction ends, still in one of `$statuses`, for accounting to undo one of its decisions
+     * (C-29): never of what the user may have asked for, not even the owner alone, since nobody undoes what is theirs.
+     *
+     * @throws ModelNotFoundException<ExpenseRequest> when the company has no such request
+     * @throws AuthorizationException when whoever undoes has no account, or may have asked for it
+     * @throws AlreadyDecided when someone moved it on first
+     */
+    public function holdToUndo(string $requestId, Decider $by, RequestStatus ...$statuses): ExpenseRequest
+    {
+        $found = ExpenseRequest::query()->findOrFail($requestId, ['id', 'employee_id']);
+
+        if ($by->userId === null || $this->askedBy($by->userId, $found->employee_id)) {
+            throw new AuthorizationException;
+        }
+
+        return $this->locked($requestId, ...$statuses);
+    }
+
     /** Keeps what was decided: a row without level nor manager, and the audit trail, never with the reason. */
     public function record(ExpenseRequest $request, Decider $by, bool $released, ?string $reason = null): void
     {

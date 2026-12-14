@@ -1,0 +1,80 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Expenses\Support;
+
+use App\Actions\RecordAudit;
+use App\Modules\Expenses\Data\Decider;
+use App\Modules\Expenses\Enums\ReversalKind;
+use App\Modules\Expenses\Models\ExpenseApproval;
+use App\Modules\Expenses\Models\ExpenseLine;
+use App\Modules\Expenses\Models\ExpenseRequest;
+use App\Modules\Expenses\Models\ExpenseReversal;
+use App\Modules\Expenses\Models\ExpenseSetting;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * What every undo of accounting shares (C-29): it is within the term of the company, and it stays as a reversal with its
+ * reason, who and when, read by accounting alone, and in the audit trail and the logs by its ids only, never the reason.
+ * It is internal: the person is never told, and nothing here closes or settles the request again.
+ */
+final readonly class UndoStep
+{
+    public function __construct(private RecordAudit $audit) {}
+
+    /** @throws ValidationException when the term of the company to undo it ran out */
+    public function within(CarbonImmutable $decidedAt): void
+    {
+        if (! UndoWindow::open($decidedAt, ExpenseSetting::forCurrent()->undo_days)) {
+            throw ValidationException::withMessages(['request' => 'Ya pasó el plazo para deshacer esta decisión.']);
+        }
+    }
+
+    /** The day of Mexico City a request reopened starts waiting again: its reminders count from it. */
+    public static function today(): string
+    {
+        return CarbonImmutable::now(config()->string('app.display_timezone'))->toDateString();
+    }
+
+    /** Keeps the reversal, and the audit trail by its ids. */
+    public function record(ExpenseRequest $request, Decider $by, ReversalKind $kind, CarbonImmutable $decidedAt, string $reason, ?ExpenseLine $line = null, ?ExpenseApproval $approval = null): ExpenseReversal
+    {
+        $reversal = ExpenseReversal::query()->create([
+            'tenant_id' => $request->tenant_id,
+            'request_id' => $request->id,
+            'kind' => $kind,
+            'line_id' => $line?->id,
+            'line_status' => $line?->status,
+            'approval_id' => $approval?->id,
+            'reason' => $reason,
+            'undone_by_user_id' => $by->userId,
+            'decided_at' => $decidedAt,
+            'undone_at' => now(),
+        ]);
+        $this->audit->handle('expenses.decision_undone', $request, [...$this->ids($request, $reversal), 'by_owner' => $by->isOwner]);
+
+        return $reversal;
+    }
+
+    /** The log of a reversal, once its transaction committed: ids only. */
+    public function log(ExpenseRequest $request, ExpenseReversal $reversal, Decider $by): void
+    {
+        Log::info('expenses.decision_undone', [...$this->ids($request, $reversal), 'request_id' => $request->id, 'by_user_id' => $by->userId, 'by_owner' => $by->isOwner]);
+    }
+
+    /**
+     * @return array{employee_id: string, kind: string, reversal_id: string, line_id?: string}
+     */
+    private function ids(ExpenseRequest $request, ExpenseReversal $reversal): array
+    {
+        return [
+            'employee_id' => $request->employee_id,
+            'kind' => $reversal->kind->value,
+            'reversal_id' => $reversal->id,
+            ...($reversal->line_id !== null ? ['line_id' => $reversal->line_id] : []),
+        ];
+    }
+}

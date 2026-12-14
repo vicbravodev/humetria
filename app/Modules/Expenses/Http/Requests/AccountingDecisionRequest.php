@@ -16,9 +16,14 @@ use Illuminate\Validation\Rule;
  * Someone of accounting, or the owner in its place, releases an advance (all of it, or the amount typed) or rejects it whole, reviews a receipt of what was spent,
  * records how an overdue advance was resolved or marks a reimbursement paid, never of what they asked for themself (refused
  * before reading what was sent; the action refuses it again), save the owner with nobody else approving as accounting. Rejecting needs its reason, since the person reads it. A request the company does not have is left to the action: a 404.
+ *
+ * Undoing one of those decisions (C-29) needs its reason too, which only accounting reads, and is never of what the user may
+ * have asked for, not even the owner alone.
  */
 final class AccountingDecisionRequest extends FormRequest
 {
+    private const array UNDO = ['tenant.expenses.requests.undo-paid'];
+
     public function authorize(AccountingStep $step): bool
     {
         $user = $this->user();
@@ -29,7 +34,11 @@ final class AccountingDecisionRequest extends FormRequest
 
         $employeeId = ExpenseRequest::query()->whereKey($this->route('expenseRequest'))->value('employee_id');
 
-        return ! is_string($employeeId) || $step->mayDecide($user->id, $employeeId);
+        if (! is_string($employeeId)) {
+            return true;
+        }
+
+        return $this->routeIs(...self::UNDO) ? ! $step->askedBy($user->id, $employeeId) : $step->mayDecide($user->id, $employeeId);
     }
 
     /**
@@ -38,7 +47,7 @@ final class AccountingDecisionRequest extends FormRequest
     public function rules(): array
     {
         return match (true) {
-            $this->routeIs('tenant.expenses.requests.reject', 'tenant.expenses.lines.reject') => ['reason' => ['required', 'string', 'min:5', 'max:500']],
+            $this->routeIs('tenant.expenses.requests.reject', 'tenant.expenses.lines.reject', ...self::UNDO) => ['reason' => ['required', 'string', 'min:5', 'max:500']],
             $this->routeIs('tenant.expenses.requests.overdue') => ['resolution' => ['required', Rule::enum(OverdueResolution::class)]],
             // What is given of an advance, all that was approved when left empty; the action holds it to that amount.
             $this->routeIs('tenant.expenses.requests.release') => ['amount' => ['nullable', 'string', function (string $attribute, mixed $value, Closure $fail): void {
