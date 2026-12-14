@@ -164,6 +164,12 @@ tiene que pasar con **cualquier** dato que Faker pueda dar, no solo con el de ho
     sin importar el timeout de la suite, y una página con el hilo principal ocupado (los videos de la landing en un runner sin
     GPU) se quedaba sin ellos aunque axe tarda una décima de segundo. `accessible()` revisa lo mismo con el tiempo de la prueba.
     `tests/Unit/FlakyPatternsTest.php` lo hace cumplir.
+16. **Una hoja que cierra sigue en la página mientras sale.** Radix la deja con `data-state="closed"` durante la animación y
+    la página ya recibe clics: la hoja siguiente abierta antes da dos `[role=dialog]`, y el selector o el `querySelector` lee
+    la que se va (dos botones de enviar en modo estricto, un enlace `null`). Tras cerrar una hoja y antes de abrir otra,
+    `->assertScript(noDialogLeft(), true)`; un `querySelector` sobre un diálogo recién abierto va en `eventually()` y con
+    `[data-state=open]`. Un correo que una aserción de privacidad busca por dominio tampoco sale de Faker: cada página comparte
+    el usuario con sesión, y `memberOf()` le da un `safeEmail()` al azar.
 
 ## Cómo se estresa
 
