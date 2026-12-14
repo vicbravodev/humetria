@@ -22,6 +22,7 @@ script o a mano) y deja:
 - Postgres en 5433 (cluster `humetria`, rol `sail`/`password` superusuario, el mismo tuning que el CI).
 - `.env` desde `.env.example` sin hosts de Sail: base en `127.0.0.1:5433`, caché y sesión en archivo, colas `sync`.
 - `composer install`, la llave de la app, `npm ci` y `npm run build`.
+- `COMPOSER_ALLOW_SUPERUSER=1` en la sesión: el contenedor corre como root y, sin eso, Composer apaga sus plugins (Pest entre ellos).
 
 Requisitos del entorno: PHP 8.4 o más (el CI usa 8.5; con 8.3 `composer install` falla por el lock) y red a
 `fonts.bunny.net`. El build (y `npm run test:js`) corre `php artisan wayfinder:generate`, así que también necesita `vendor/`;

@@ -35,6 +35,12 @@ if [ -n "$pg_version" ] && [ -n "${CLAUDE_ENV_FILE:-}" ]; then
     echo "export PATH=\"/usr/lib/postgresql/$pg_version/bin:\$PATH\"" >> "$CLAUDE_ENV_FILE"
 fi
 
+# The cloud container runs as root; without this Composer disables its plugins (Pest among them) and warns on every run.
+if [ "$(id -u)" = 0 ]; then
+    export COMPOSER_ALLOW_SUPERUSER=1
+    [ -n "${CLAUDE_ENV_FILE:-}" ] && echo "export COMPOSER_ALLOW_SUPERUSER=1" >> "$CLAUDE_ENV_FILE"
+fi
+
 # set_env KEY VALUE: writes the key in .env, replacing its line or adding it.
 set_env() {
     local tmp
