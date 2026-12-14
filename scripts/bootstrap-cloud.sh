@@ -48,6 +48,31 @@ set_env() {
     awk -v k="$1" -v v="$2" 'BEGIN { done = 0 } $0 ~ "^" k "=" { print k "=" v; done = 1; next } { print } END { if (!done) print k "=" v }' .env > "$tmp" && mv "$tmp" .env
 }
 
+# restore_vendor: vendor/ from refs/cloud-cache/vendor (.github/workflows/cloud-vendor.yml builds it from main's
+# composer.lock). The session's network lets git fetch this repository but not GitHub's downloads of the packages, so
+# composer install alone fails here. A temporary bare repository keeps the ~200 MB out of the checkout's .git, and its
+# info/attributes turns off every conversion a package's .gitattributes would ask for.
+restore_vendor() {
+    local tmp cached local_sha
+    tmp=$(mktemp -d)
+    git init -q --bare "$tmp"
+    echo '* -text !eol -filter -ident -working-tree-encoding' > "$tmp/info/attributes"
+    if ! git --git-dir="$tmp" fetch -q --depth=1 --no-tags "$(git remote get-url origin)" refs/cloud-cache/vendor; then
+        echo "bootstrap-cloud: no se pudo bajar refs/cloud-cache/vendor (¿ya corrió el workflow cloud-vendor en main?)."
+        rm -rf "$tmp"
+        return 1
+    fi
+    rm -rf vendor
+    GIT_DIR="$tmp" GIT_INDEX_FILE="$tmp/index" GIT_WORK_TREE=. git read-tree FETCH_HEAD \
+        && GIT_DIR="$tmp" GIT_INDEX_FILE="$tmp/index" GIT_WORK_TREE=. git checkout-index -a -f
+    rm -rf "$tmp"
+    cached=$(cat vendor/.cloud-cache-lock.sha256 2>/dev/null)
+    local_sha=$(sha256sum composer.lock | cut -d' ' -f1)
+    if [ "$cached" != "$local_sha" ]; then
+        echo "bootstrap-cloud: el vendor/ de la caché es del composer.lock de main y esta rama lo cambió; composer install baja solo la diferencia, y lo que venga de GitHub puede fallar."
+    fi
+}
+
 setup() {
     if [ -z "$pg_version" ]; then
         echo "bootstrap-cloud: no hay Postgres instalado (/usr/lib/postgresql); instálalo en el setup del entorno."
@@ -77,7 +102,9 @@ setup() {
     fi
 
     if php_ok; then
-        composer install --no-interaction --no-progress
+        [ -x vendor/bin/pest ] || restore_vendor
+        composer install --no-interaction --no-progress \
+            || { [ -d vendor ] && composer dump-autoload --no-interaction && echo "bootstrap-cloud: composer install falló; vendor/ es el de la caché, con el autoload regenerado."; }
         grep -q '^APP_KEY=.\+' .env || php artisan key:generate --no-interaction
     else
         echo "bootstrap-cloud: PHP $(php -r 'echo PHP_VERSION;' 2>/dev/null || echo 'no encontrado') es menor que 8.4; composer.lock pide 8.4+ y el CI usa 8.5. Sin composer install."

@@ -1,0 +1,97 @@
+name: cloud-vendor
+
+# vendor/ for the cloud Claude Code sessions. Their network lets them fetch this repository with git but not the GitHub
+# downloads of other repositories, which is where nearly every Composer package comes from, so `composer install` fails
+# there. This builds vendor/ from main's composer.lock with PHP 8.5 and keeps it at refs/cloud-cache/vendor: a ref outside
+# refs/heads, so a clone or a `git fetch` never downloads it. scripts/bootstrap-cloud.sh --setup restores it.
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - composer.lock
+      - .github/workflows/cloud-vendor.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Only the newest composer.lock matters: a newer merge cancels the run still going.
+concurrency:
+  group: cloud-vendor
+  cancel-in-progress: true
+
+jobs:
+  # Runs the packages' code (Composer installs them), so it gets no write access: a package cannot touch the ref.
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # composer.json and composer.lock sit at the root, which a sparse checkout always brings.
+          sparse-checkout: scripts
+          filter: blob:none
+
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.5'
+          tools: composer:v2
+          coverage: none
+
+      # No scripts and no plugins: the app is not here, and the session's own `composer install` dumps the autoloader
+      # again with both.
+      - name: Install
+        run: composer install --no-interaction --no-progress --no-scripts --no-plugins
+
+      # A nested .git would be stored as an empty gitlink. The tarball keeps symlinks and the executable bits, which an
+      # artifact alone loses.
+      - name: Pack
+        run: |
+          if [ -n "$(find vendor -name .git -print -quit)" ]; then echo "vendor/ holds a .git directory"; exit 1; fi
+          sha256sum composer.lock | cut -d' ' -f1 > vendor/.cloud-cache-lock.sha256
+          tar -cf vendor.tar vendor
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vendor
+          path: vendor.tar
+          retention-days: 1
+
+  # Only git: nothing from the packages runs with the token that writes.
+  push:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: vendor
+
+      # One commit with no history: the ref always holds only the vendor/ of the newest composer.lock. Fetching the old
+      # one first lets the push send only the files that changed. info/attributes turns off every conversion, so a
+      # package's own .gitattributes cannot change its files (scripts/bootstrap-cloud.sh does the same when it restores).
+      - name: Push refs/cloud-cache/vendor
+        env:
+          TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          tar -xf vendor.tar
+          rm vendor.tar
+          git init -q
+          echo '* -text !eol -filter -ident -working-tree-encoding' > .git/info/attributes
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          remote="https://github.com/$REPOSITORY.git"
+          header="http.https://github.com/.extraheader=AUTHORIZATION: basic $auth"
+          git -c "$header" fetch -q --depth=1 --no-tags "$remote" refs/cloud-cache/vendor || true
+          # -f: the packages ship .gitignore files that would leave parts of them out.
+          git add -A -f vendor
+          git commit -q -m "vendor/ for composer.lock of $SHA"
+          git -c "$header" push -q -f "$remote" HEAD:refs/cloud-cache/vendor
