@@ -93,14 +93,14 @@ final class SecurityHeaders
      * use the camera (Marcar reads the QR of the center's screen) and the position (Marcar checks the zone). The policy only
      * allows: the browser still asks the person, and a page that never calls either asks nothing. Setting it on every GET
      * document under `/me` (not on Marcar alone) is what lets Inertia move from the start to Marcar without a full load. The
-     * screen of a center (`/a/{slug}/kiosk`) may use the camera alone, to read a badge: a mark there takes no position.
+     * screen of a center (`/a/{slug}/kiosk`) may use both too: the camera reads a badge, and a mark there carries where the
+     * tablet is (criterio 3.4, Victor, 2026-12-10).
      */
     private function permissions(Request $request): string
     {
-        $own = $request->isMethod('GET') && $request->is('me/*');
-        $camera = $own || ($request->isMethod('GET') && $request->is('a/*/kiosk'));
+        $open = $request->isMethod('GET') && ($request->is('me/*') || $request->is('a/*/kiosk'));
 
-        return 'camera='.($camera ? '(self)' : '()').', microphone=(), geolocation='.($own ? '(self)' : '()').', payment=(), usb=()';
+        return 'camera='.($open ? '(self)' : '()').', microphone=(), geolocation='.($open ? '(self)' : '()').', payment=(), usb=()';
     }
 
     /**

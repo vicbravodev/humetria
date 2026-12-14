@@ -68,7 +68,8 @@ function opkItem(array $o = []): array
     $ticket = $o['ticket'] ?? resolve(OfflineTicket::class)->batch($who['employee']->id)[0]['ticket'];
     test()->travelTo($now);
     $seq = $o['seq'] ?? 0;
-    $position = $o['position'] ?? [null, null, null];
+    // A position by default: none is a rejection (Victor, 2026-12-10).
+    $position = array_key_exists('position', $o) ? ($o['position'] ?? [null, null, null]) : [1943271, -9913320, 10];
     $challenge = OfflineChallenge::hash(OfflineChallenge::canonical(test()->tenant->id, $who['employee']->id, test()->plant->id, $type, null, $declared, $position[0], $position[1], $position[2], 1, $seq, null, $ticket));
 
     return [
@@ -110,11 +111,12 @@ it('never opens the person\'s session nor leaves the phone remembering them', fu
     expect(session()->has('worker'))->toBeFalse();
 });
 
-it('delivers a position from a center with no zones flagged zones_not_configured, and one with no position flagged no_position', function (): void {
-    opkDeliver(['items' => [opkItem(['position' => [1943271, -9913320, 10]]), opkItem(['seq' => 1, 'type' => MarkType::End, 'declared' => '14:30:00'])]])->assertOk();
+it('delivers a position from a center with no zones flagged zones_not_configured, and answers one with no position rejected', function (): void {
+    $response = opkDeliver(['items' => [opkItem(), opkItem(['seq' => 1, 'type' => MarkType::End, 'declared' => '14:30:00', 'position' => null])]])->assertOk();
 
-    expect(AttendanceOfflineMark::query()->orderBy('seq')->get()->map(fn (AttendanceOfflineMark $mark): array => $mark->review_flags->map->value->all())->all())
-        ->toBe([['zones_not_configured'], ['no_position']]);
+    expect($response->json('results'))->toBe([['seq' => 0, 'status' => 'received'], ['seq' => 1, 'status' => 'rejected', 'reason' => 'no_position']])
+        ->and(AttendanceOfflineMark::query()->orderBy('seq')->get()->map(fn (AttendanceOfflineMark $mark): array => [$mark->outcome, $mark->review_flags->map->value->all()])->all())
+        ->toBe([['accepted', ['zones_not_configured']], ['rejected', []]]);
 });
 
 it('does not hand out tickets nor context when no signature verified', function (): void {

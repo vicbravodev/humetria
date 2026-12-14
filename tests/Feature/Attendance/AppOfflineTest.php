@@ -53,7 +53,7 @@ function appOfflineItem(array $o = []): array
     test()->travelTo(CarbonImmutable::parse('2026-11-09 13:00:00', 'UTC'));
     $ticket = resolve(OfflineTicket::class)->batch($person->id)[0]['ticket'];
     test()->travelTo($now);
-    $challenge = OfflineChallenge::hash(OfflineChallenge::canonical(test()->tenant->id, $person->id, test()->plant->id, MarkType::Start, null, $declared, null, null, null, 1, 0, null, $ticket));
+    $challenge = OfflineChallenge::hash(OfflineChallenge::canonical(test()->tenant->id, $person->id, test()->plant->id, MarkType::Start, null, $declared, 1943271, -9913320, 10, 1, 0, null, $ticket));
 
     return [
         'seq' => 0,
@@ -61,6 +61,10 @@ function appOfflineItem(array $o = []): array
         'ticket' => $ticket,
         'center_id' => test()->plant->id,
         'declared_at' => $declared,
+        // A position, as the app always sends one: none is a rejection (Victor, 2026-12-10).
+        'lat_e5' => 1943271,
+        'lng_e5' => -9913320,
+        'accuracy_m' => 10,
         'agreement_version' => 1,
         'signer' => 'app_key',
         'device_key_id' => $o['deviceKeyId'] ?? test()->deviceKeyId,

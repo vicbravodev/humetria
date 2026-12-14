@@ -16,4 +16,6 @@ enum OfflineRejection: string
     case SequenceConflict = 'sequence_conflict';
     case WrongCenter = 'wrong_center';
     case PassExpired = 'pass_expired';
+    /** Made with no position where one is asked (not remote work, not trusted staff by the browser): no mark goes without it (Victor, 2026-12-10). */
+    case NoPosition = 'no_position';
 }
