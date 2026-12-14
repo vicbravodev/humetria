@@ -1041,6 +1041,18 @@ function calendarClosed(): string
 }
 
 /**
+ * A script that resolves once no dialog, sheet or alert dialog is left in the page. A sheet that closes stays in the page,
+ * `data-state="closed"`, while it slides out, and the page takes clicks again at once: the next sheet opened before it is
+ * gone makes two `[role=dialog]`, and a selector or a `querySelector` reads the one that is leaving. Wait for it after a
+ * sheet closes and before opening the next one. It waits for none to be left, not for none to be closing, so it does not
+ * answer before the sheet has even started to close.
+ */
+function noDialogLeft(): string
+{
+    return eventually('() => document.querySelector(\'[role=dialog], [role=alertdialog]\') === null');
+}
+
+/**
  * Resizes the window and waits until React has re-rendered for the new width (the sidebar becomes a sheet below
  * 768 px) and its transitions have settled, so the next assertion measures the layout at that width.
  */

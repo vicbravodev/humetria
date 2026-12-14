@@ -400,7 +400,7 @@ it('lets a person prove their advance from the phone, the camera first, and send
         ->assertScript(calendarClosed(), true)
         ->type('[id="expense-line-0-lines[0][amount]"]', '3900')
         ->click('#expense-line-0-spent-on')
-        ->assertScript('() => document.querySelector(\'[data-day="2026-11-03"] button\')?.disabled ?? true', true)
+        ->assertScript(eventually('() => document.querySelector(\'[data-day="2026-11-03"] button\').disabled === true'), true)
         ->click('[data-state="open"] [data-day="2026-11-02"] button')
         ->assertScript(calendarClosed(), true)
         ->click('[role=dialog] button[type=submit]')
@@ -409,11 +409,14 @@ it('lets a person prove their advance from the phone, the camera first, and send
         ->assertSeeIn('section[aria-labelledby="expense-proof"]', 'Gastos del anticipo · 1')
         ->assertSee('Comprobado')
         ->assertSee('Le quedan por comprobar')
+        // The sheet that added it slides out while the page takes clicks again: the next one waits for it to be gone.
+        ->assertScript(noDialogLeft(), true)
         // A row opens all of the expense, with its receipt to download.
         ->click('section[aria-labelledby="expense-proof"] li button')
-        ->assertScript("/^\\/me\\/acme\\/expenses\\/requests\\/{$advance->id}\\/lines\\/[0-9a-f-]{36}\\/file\\?kind=pdf$/.test(document.querySelector('[role=dialog] a[aria-label=\"Descargar PDF\"]').getAttribute('href'))", true)
+        ->assertScript(eventually("() => /^\\/me\\/acme\\/expenses\\/requests\\/{$advance->id}\\/lines\\/[0-9a-f-]{36}\\/file\\?kind=pdf$/.test(document.querySelector('[role=dialog][data-state=open] a[aria-label=\"Descargar PDF\"]').getAttribute('href'))"), true)
         ->assertSeeIn('[role=dialog]', 'Quitar este gasto')
         ->press('Cerrar')
+        ->assertScript(noDialogLeft(), true)
         ->press('Enviar comprobación')
         ->click('[role=alertdialog] button[type=submit], [role=dialog] button[type=submit]')
         ->assertSee('Enviamos su comprobación. Contabilidad revisará cada comprobante.')
@@ -444,11 +447,36 @@ it('lets a person add to their advance an expense without its receipt, and keeps
         ->assertSeeIn('section[aria-labelledby="expense-proof"]', 'Falta comprobante')
         ->assertSee('Falta el comprobante de Hospedaje.')
         ->assertButtonDisabled('Enviar comprobación')
+        ->assertScript(noDialogLeft(), true)
         ->click('section[aria-labelledby="expense-proof"] li button')
         ->assertSeeIn('[role=dialog]', 'Tomar foto del comprobante')
         ->assertNoJavaScriptErrors();
 
     expect(ExpenseLine::query()->where('phase', 'actual')->sole()->pdf_path)->toBeNull();
+});
+
+// noDialogLeft() is what the tests wait on before opening the next sheet: the sheet that closes stays in the page while it
+// slides out, and a selector run then reads it instead of the next one (two submit buttons, a link that is null).
+it('waits for the sheet that closes to be gone, not only closed, in noDialogLeft()', function (): void {
+    $portal = expensesPortal('Atrás');
+    $advance = releasedAdvance($portal);
+
+    $page = visitPage('expenses/portal-request', "{$portal['url']}/requests/{$advance->id}", reach: $portal['enter'])
+        ->press('Agregar sin comprobante')
+        ->click('#expense-line-0-category')
+        ->click('[role="option"]:has-text("Hospedaje")')
+        ->type('[id="expense-line-0-lines[0][amount]"]', '250')
+        ->click('#expense-line-0-spent-on')
+        ->click('[data-state="open"] [data-day="2026-11-02"] button')
+        ->assertScript(calendarClosed(), true)
+        // A slow runner, made certain: the sheet takes 1.5 s to slide out.
+        ->assertScript('() => { const slow = new CSSStyleSheet(); slow.replaceSync("[data-slot=sheet-content][data-state=closed] { animation-duration: 1500ms !important; }"); document.adoptedStyleSheets = [...document.adoptedStyleSheets, slow]; return true; }', true)
+        ->click('[role=dialog] button[type=submit]')
+        // The race the tests had: the sheet is closed and still in the page.
+        ->assertScript(eventually('() => document.querySelector(\'[role=dialog][data-state=closed]\') !== null'), true);
+
+    // `script()` answers once: where noDialogLeft() answers, no dialog may be left in the page.
+    expect($page->script('() => ('.noDialogLeft().')().then((none) => none && document.querySelector("[role=dialog]") === null)'))->toBeTrue();
 });
 
 it('takes the XML of an invoice from «Subir factura» and says what the policy takes without invoice', function (): void {
@@ -550,6 +578,7 @@ it('adds an expense that goes past the policy without asking why, and asks it wh
         ->click('[role=dialog] button[type=submit]')
         ->assertSee('Agregamos el gasto. Envíe la comprobación cuando tenga todos.')
         ->assertDontSee('Cuéntenos por qué se pasó')
+        ->assertScript(noDialogLeft(), true)
         // It is asked when the proof is sent, in a sheet of its own, for each expense that goes past.
         ->press('Enviar comprobación')
         ->assertSeeIn('[role=dialog]', 'Antes de enviarla, diga por qué estos gastos pasan su política.')
