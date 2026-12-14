@@ -28,6 +28,12 @@ script o a mano) y deja:
   pero no las descargas de GitHub de donde vienen casi todos los paquetes. `.github/workflows/cloud-vendor.yml` lo arma con
   PHP 8.5 cada vez que cambia el `composer.lock` de main. No es una rama, así que un clone o un `git fetch` no lo bajan.
   Si la rama cambió el `composer.lock`, `composer install` baja solo la diferencia y lo que venga de GitHub puede fallar.
+- Las skills de Laravel Boost (`.claude/skills`, ignorada por git) con `php artisan boost:install --skills --no-interaction`, que
+  no toca `CLAUDE.md` ni `AGENTS.md`. (Con un `boost.json` de agentes, `boost:update` sí escribiría las guías de Boost en
+  `CLAUDE.md`; por eso `boost.json` sigue ignorado.) `.mcp.json` va versionado: la sesión recibe el servidor `laravel-boost` y
+  el de WhatsApp Business, que es una URL pública sin token. WhatsApp se autoriza con OAuth desde `/mcp`, lo hace el dueño y
+  nada se guarda en archivos. Sin comprobar aún en la nube: que la red deje llegar a `mcp.facebook.com` y que el OAuth funcione
+  en una sesión remota.
 - `COMPOSER_ALLOW_SUPERUSER=1` en la sesión: el contenedor corre como root y, sin eso, Composer apaga sus plugins (Pest entre ellos).
 
 Requisitos del entorno: PHP 8.4 o más (el CI usa 8.5; con 8.3 `composer install` falla por el lock), PHP enlazado a
