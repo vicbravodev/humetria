@@ -34,7 +34,7 @@ use Illuminate\Support\Str;
  *
  * @phpstan-type PanelLine array{id: string, phase: string, status: string, rejectionReason: string|null, category: string, amount: string, accepted: string|null, exceedsPolicy: bool, spentOn: string|null, description: string|null, overrunReason: string|null, receipts: list<string>, deductible: bool, paidWith: string, sat: string|null, invoiceTotal: string|null, invoice?: array{issuer: string|null, rfc: string, uuid: string, total: string}|null, cap: string|null, upToCap: string|null, noInvoiceRequest: array{cap: string, total: string}|null, satCheckedAt: string|null, taxes: Taxes|null}
  * @phpstan-type Balance array{base: string, accepted: string, pending: string, rest: string, short: bool, company: string|null, reviewed: int, count: int}
- * @phpstan-type Row array{id: string, name: string, kindLabel: string, amount: string, status: string, statusLabel: string, startsOn: string, endsOn: string, askedOn: string, proofDueOn: string|null}
+ * @phpstan-type Row array{id: string, name: string, kindLabel: string, amount: string, status: string, statusLabel: string, startsOn: string, endsOn: string, askedOn: string, proofDueOn: string|null, toPay: string|null}
  */
 final readonly class RequestPages
 {
@@ -61,7 +61,7 @@ final readonly class RequestPages
             $people = $people === null ? $inCenter : array_values(array_intersect($people, $inCenter));
         }
 
-        $page = ExpenseRequest::withWaitingOnThePerson(self::inTab(self::among($people), $tab))->orderBy('id')->paginate(self::PER_PAGE)->withQueryString();
+        $page = self::withLeft(ExpenseRequest::withWaitingOnThePerson(self::inTab(self::among($people), $tab)))->orderBy('id')->paginate(self::PER_PAGE)->withQueryString();
         $names = $this->roster->findMany(array_values(array_unique(array_map(fn (ExpenseRequest $request): string => $request->employee_id, $page->items()))));
 
         return [
@@ -80,8 +80,33 @@ final readonly class RequestPages
                 'endsOn' => $request->ends_on->toDateString(),
                 'askedOn' => $request->created_at->setTimezone(config()->string('app.display_timezone'))->toDateString(),
                 'proofDueOn' => $request->proof_due_on?->toDateString(),
+                'toPay' => self::payable($request) ? Mxn::plain($request->amount_cents - (is_int($left = $request->getAttribute('left_cents')) ? $left : 0)) : null,
             ]),
         ];
+    }
+
+    /** A reimbursement approved, to be paid: what is paid of it is what was accepted (ProofClosing::toPay). */
+    private static function payable(ExpenseRequest $request): bool
+    {
+        return $request->kind === RequestKind::Reimbursement && $request->status === RequestStatus::Approved;
+    }
+
+    /**
+     * Reads with each request of a page what was left to the person of its receipts accepted up to their cap, as
+     * ProofClosing::toPay counts it, so a row says what is paid without one query per row.
+     *
+     * @param  Builder<ExpenseRequest>  $requests
+     * @return Builder<ExpenseRequest>
+     */
+    private static function withLeft(Builder $requests): Builder
+    {
+        $left = $requests->getQuery()->newQuery()->from('expense_lines')
+            ->selectRaw('coalesce(sum(amount_cents - '.ExpenseLine::RECOGNIZED.'), 0)::bigint')
+            ->whereColumn('expense_lines.request_id', 'expense_requests.id')
+            ->whereColumn('expense_lines.tenant_id', 'expense_requests.tenant_id')
+            ->whereNotNull('expense_lines.accepted_cents');
+
+        return $requests->selectSub($left, 'left_cents');
     }
 
     /**
@@ -92,7 +117,7 @@ final readonly class RequestPages
      * advance given says what was proven of it, what is owed, and once settled what was returned or the reimbursement of
      * what was missing.
      *
-     * @return array{request: array{id: string, name: string, kind: string, kindLabel: string, status: string, statusLabel: string, reason: string, project: string|null, startsOn: string, endsOn: string, askedOn: string, amount: string, released: string|null, releasedOn: string|null, proofDueOn: string|null, approver: string|null, level: int, levels: int, proven: string|null, owed: string|null, returned: string|null, overdue: bool, settledOn: string|null, shortfall: array{id: string, amount: string, status: string, statusLabel: string, approver: string|null, level: int, levels: int, createdOn: string, stepStartedOn: string, settledOn: string|null, escalationDays: int|null}|null, parentId: string|null, overdueResolution: string|null, center: string|null, area: string|null}, approvals: list<array{id: string, step: string, who: string, decision: string, decisionLabel: string, decidedOn: string, reason: string|null}>, lines: list<PanelLine>, balance: Balance|null, today: string, canDecide: bool, canReview: bool, canConfirmReturn: bool, canPay: bool, canResolveOverdue: bool, ownRequest: bool, unlinked: bool}
+     * @return array{request: array{id: string, name: string, kind: string, kindLabel: string, status: string, statusLabel: string, reason: string, project: string|null, startsOn: string, endsOn: string, askedOn: string, amount: string, released: string|null, releasedOn: string|null, proofDueOn: string|null, approver: string|null, level: int, levels: int, proven: string|null, owed: string|null, returned: string|null, overdue: bool, settledOn: string|null, shortfall: array{id: string, amount: string, status: string, statusLabel: string, approver: string|null, level: int, levels: int, createdOn: string, stepStartedOn: string, settledOn: string|null, escalationDays: int|null}|null, parentId: string|null, overdueResolution: string|null, toPay: string|null, center: string|null, area: string|null}, approvals: list<array{id: string, step: string, who: string, decision: string, decisionLabel: string, decidedOn: string, reason: string|null}>, lines: list<PanelLine>, balance: Balance|null, today: string, canDecide: bool, canReview: bool, canConfirmReturn: bool, canPay: bool, canResolveOverdue: bool, ownRequest: bool, unlinked: bool}
      */
     public function show(string $requestId, int $userId, bool $approves): array
     {
@@ -158,6 +183,8 @@ final readonly class RequestPages
                 ],
                 'parentId' => $request->parent_request_id,
                 'overdueResolution' => $request->overdue_resolution?->label(),
+                // What is paid of a reimbursement to be paid: what was accepted of it, never what it asked for.
+                'toPay' => self::payable($request) ? Mxn::plain(ProofClosing::toPay($request)) : null,
                 'center' => $person === null ? null : $this->workCenters->profile($person->workCenterId)?->name,
                 'area' => $person?->areaName,
             ],

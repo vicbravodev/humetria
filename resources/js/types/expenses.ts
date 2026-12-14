@@ -208,6 +208,8 @@ export type ExpenseQueueRow = {
     askedOn: string;
     /** The last day to prove a released advance; null for the rest. */
     proofDueOn: string | null;
+    /** What is paid of a reimbursement to be paid: what was accepted of it; null for the rest. */
+    toPay: string | null;
 };
 
 /** One request opened in the panel. */
@@ -252,6 +254,8 @@ export type ExpenseRequestDetail = {
     parentId: string | null;
     /** How an advance not proven by its day was resolved, as the panel says it; null for the rest. */
     overdueResolution: string | null;
+    /** What is paid of a reimbursement to be paid: what was accepted of it, never what it asked for; null for the rest. */
+    toPay: string | null;
 };
 
 /** The reimbursement of what an advance did not cover: who has it now and when it was asked, approved or paid. */
