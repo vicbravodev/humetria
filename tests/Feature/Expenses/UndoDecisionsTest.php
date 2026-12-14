@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 use App\Models\AuditEntry;
 use App\Modules\Expenses\Actions\ConfirmReturn;
+use App\Modules\Expenses\Actions\ReviewLine;
 use App\Modules\Expenses\Actions\UndoPayment;
+use App\Modules\Expenses\Actions\UndoReceiptReview;
 use App\Modules\Expenses\Actions\UndoReturn;
 use App\Modules\Expenses\Data\Decider;
 use App\Modules\Expenses\Enums\LineStatus;
@@ -31,7 +33,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Validation\ValidationException;
 
-mutates(UndoPayment::class, UndoReturn::class);
+mutates(UndoPayment::class, UndoReturn::class, UndoReceiptReview::class);
 mutates(UndoStep::class, AccountingStep::class);
 
 // Accounting undoes one of its decisions (C-29): with its reason, within the term of the company, and only accounting
@@ -312,5 +314,206 @@ it('undoes a return from the panel with its reason and says so, and never as the
         ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'Devolución deshecha.']);
 
     expect($advance->refresh()->status)->toBe(RequestStatus::Approved);
+    toldNobody();
+});
+
+// The review of a receipt.
+
+/** A reimbursement of Ana in review: a hotel of $3,000 and a taxi of $350, reviewed on Friday 20 November as `$statuses`. */
+function reviewed(RequestStatus $status = RequestStatus::InReview, LineStatus $hotel = LineStatus::Accepted, LineStatus $taxi = LineStatus::Pending, array $attributes = []): ExpenseRequest
+{
+    $request = ExpenseRequest::factory()->reimbursement()->status($status)->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id, 'amount_cents' => 3_350_00, 'step_started_on' => '2026-11-10', 'owner_alerted_at' => '2026-11-18 15:00:00', ...$attributes]);
+    receipt($request, 'Hospedaje', 3_000_00, $hotel);
+    receipt($request, 'Transporte', 350_00, $taxi);
+
+    return $request;
+}
+
+function receipt(ExpenseRequest $request, string $description, int $cents, LineStatus $status, array $attributes = []): ExpenseLine
+{
+    return ExpenseLine::factory()->actual()->create([
+        'tenant_id' => $request->tenant_id, 'request_id' => $request->id, 'description' => $description, 'amount_cents' => $cents, 'status' => $status,
+        'rejection_reason' => $status === LineStatus::Rejected ? 'La foto no se lee.' : null,
+        'reviewed_at' => $status === LineStatus::Pending ? null : '2026-11-20 18:00:00',
+        ...$attributes,
+    ]);
+}
+
+function hotelOf(ExpenseRequest $request): ExpenseLine
+{
+    return ExpenseLine::query()->where('request_id', $request->id)->where('description', 'Hospedaje')->sole();
+}
+
+function undoReceipt(ExpenseLine $line, ?Decider $by = null, string $reason = UNDO_REASON): ExpenseLine
+{
+    return resolve(UndoReceiptReview::class)->handle($line->id, $by ?? Decider::accountant(test()->carla->id), $reason);
+}
+
+it('undoes the review of a receipt, accepted or rejected: to be reviewed again, and the request stays in review', function (LineStatus $was): void {
+    $request = reviewed(hotel: $was);
+    $hotel = hotelOf($request);
+
+    undoReceipt($hotel);
+
+    expect($hotel->refresh()->only(['status', 'accepted_cents', 'rejection_reason', 'reviewed_at']))->toBe(['status' => LineStatus::Pending, 'accepted_cents' => null, 'rejection_reason' => null, 'reviewed_at' => null])
+        ->and($request->refresh()->status)->toBe(RequestStatus::InReview)
+        // Still in review: it waits as it did.
+        ->and($request->step_started_on->toDateString())->toBe('2026-11-10')
+        ->and($request->owner_alerted_at)->not->toBeNull();
+    $reversal = ExpenseReversal::query()->sole();
+    expect($reversal->only(['kind', 'line_id', 'line_status', 'reason']))->toBe(['kind' => ReversalKind::Receipt, 'line_id' => $hotel->id, 'line_status' => $was, 'reason' => UNDO_REASON])
+        ->and($reversal->decided_at->toIso8601String())->toBe('2026-11-20T18:00:00+00:00')
+        ->and(AuditEntry::query()->sole()->metadata)->toEqual(['employee_id' => $this->ana->id, 'kind' => 'receipt', 'reversal_id' => $reversal->id, 'line_id' => $hotel->id, 'by_owner' => false]);
+    toldNobody();
+})->with([LineStatus::Accepted, LineStatus::Rejected]);
+
+it('undoes a receipt accepted up to its cap: what was recognized is forgotten', function (): void {
+    $request = reviewed();
+    $hotel = hotelOf($request);
+    $hotel->forceFill(['accepted_cents' => 2_000_00])->save();
+
+    undoReceipt($hotel);
+
+    expect($hotel->refresh()->accepted_cents)->toBeNull();
+});
+
+it('takes a reimbursement ready to be paid back to review, waiting from today, and closes nothing on its own', function (): void {
+    $request = reviewed(RequestStatus::Approved, taxi: LineStatus::Accepted);
+
+    undoReceipt(hotelOf($request));
+
+    expect($request->refresh()->only(['status', 'owner_alerted_at']))->toBe(['status' => RequestStatus::InReview, 'owner_alerted_at' => null])
+        ->and($request->step_started_on->toDateString())->toBe('2026-11-23');
+
+    // Accepted again, it is ready to be paid again, as any review.
+    resolve(ReviewLine::class)->handle(hotelOf($request)->id, true, Decider::accountant($this->carla->id), null);
+    expect($request->refresh()->status)->toBe(RequestStatus::Approved);
+});
+
+/** An advance of Ana: $4,200 given, proven with a hotel of $3,000 and a taxi of `$taxi`, both accepted on Friday 20. */
+function provenAdvance(RequestStatus $status, int $taxi, array $attributes = []): ExpenseRequest
+{
+    $advance = ExpenseRequest::factory()->status($status)->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id, 'amount_cents' => 4_200_00, 'released_cents' => 4_200_00, 'settled_at' => $status === RequestStatus::Settled ? '2026-11-20 18:00:00' : null, ...$attributes]);
+    receipt($advance, 'Hospedaje', 3_000_00, LineStatus::Accepted);
+    receipt($advance, 'Transporte', $taxi, LineStatus::Accepted);
+
+    return $advance;
+}
+
+it('takes an advance waiting for its return back to review', function (): void {
+    $advance = provenAdvance(RequestStatus::Approved, 350_00);
+
+    undoReceipt(hotelOf($advance));
+
+    expect($advance->refresh()->status)->toBe(RequestStatus::InReview);
+});
+
+it('reopens an advance proven to the cent, with nothing returned nor missing', function (): void {
+    $advance = provenAdvance(RequestStatus::Settled, 1_200_00, ['settled_by' => SettledBy::Proven]);
+
+    undoReceipt(hotelOf($advance));
+
+    expect($advance->refresh()->only(['status', 'settled_at', 'settled_by', 'returned_cents']))->toBe(['status' => RequestStatus::InReview, 'settled_at' => null, 'settled_by' => null, 'returned_cents' => null])
+        ->and($advance->step_started_on->toDateString())->toBe('2026-11-23');
+    toldNobody();
+});
+
+it('undoes no receipt of a request paid or closed: what closed it is undone first, if it can be', function (Closure $request, string $message): void {
+    $request = $request();
+
+    expect(fn () => undoReceipt(hotelOf($request)))->toThrow(ValidationException::class, $message)
+        ->and(hotelOf($request)->status)->toBe(LineStatus::Accepted)
+        ->and(ExpenseReversal::query()->count())->toBe(0);
+})->with([
+    'a reimbursement paid' => [fn () => reviewed(RequestStatus::Settled, taxi: LineStatus::Accepted, attributes: ['settled_at' => '2026-11-20 18:00:00']), 'Primero deshaz el pago del reembolso.'],
+    'an advance returned' => [fn () => provenAdvance(RequestStatus::Settled, 350_00, ['settled_by' => SettledBy::Returned, 'returned_cents' => 850_00]), 'Primero deshaz la devolución del anticipo.'],
+    'an advance resolved as overdue' => [fn () => provenAdvance(RequestStatus::Settled, 350_00, ['settled_by' => SettledBy::Overdue, 'overdue_at' => '2026-11-19 06:50:00', 'overdue_resolution' => OverdueResolution::Payroll]), 'Este anticipo ya se cerró'],
+    'an advance cancelled by the person' => [fn () => provenAdvance(RequestStatus::Settled, 1_200_00, ['settled_by' => SettledBy::Cancelled, 'returned_cents' => 0]), 'Este anticipo ya se cerró'],
+    'an advance with a reimbursement of what was missing' => [function () {
+        $advance = provenAdvance(RequestStatus::Settled, 1_500_00, ['settled_by' => SettledBy::Proven]);
+        ExpenseRequest::factory()->reimbursement()->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id, 'parent_request_id' => $advance->id, 'amount_cents' => 300_00]);
+
+        return $advance;
+    }, 'Este anticipo ya se cerró'],
+    'an advance the person cancelled still owing' => [function () {
+        $advance = provenAdvance(RequestStatus::Approved, 350_00);
+        receipt($advance, 'Comida', 200_00, LineStatus::Rejected, ['voided_at' => '2026-11-21 18:00:00']);
+
+        return $advance;
+    }, 'Este anticipo ya se cerró'],
+]);
+
+it('undoes only a receipt decided, once: replaced by the person, or undone first, it is told so', function (): void {
+    $request = reviewed(hotel: LineStatus::Rejected);
+    $hotel = hotelOf($request);
+    undoReceipt($hotel);
+
+    expect(fn () => undoReceipt($hotel))->toThrow(AlreadyDecided::class)
+        ->and(fn () => undoReceipt(ExpenseLine::query()->where('description', 'Transporte')->sole()))->toThrow(AlreadyDecided::class)
+        ->and(ExpenseReversal::query()->count())->toBe(1);
+});
+
+it('undoes no review it cannot tell the day of: one decided before it was kept', function (): void {
+    $request = reviewed();
+    $hotel = hotelOf($request);
+    $hotel->forceFill(['reviewed_at' => null])->save();
+
+    expect(fn () => undoReceipt($hotel))->toThrow(AlreadyDecided::class);
+});
+
+it('undoes no receipt of a request still with the person, nor of one rejected whole', function (): void {
+    $released = provenAdvance(RequestStatus::Released, 350_00);
+    $rejected = reviewed(RequestStatus::Rejected);
+
+    expect(fn () => undoReceipt(hotelOf($released)))->toThrow(AlreadyDecided::class)
+        ->and(fn () => undoReceipt(hotelOf($rejected)))->toThrow(AlreadyDecided::class);
+});
+
+it('undoes no line of what was asked for ahead: only a receipt of what was spent', function (): void {
+    $request = reviewed();
+    $estimate = ExpenseLine::factory()->create(['tenant_id' => $this->tenant->id, 'request_id' => $request->id, 'status' => LineStatus::Accepted]);
+
+    expect(fn () => undoReceipt($estimate))->toThrow(ModelNotFoundException::class);
+});
+
+it('undoes the review of a receipt within the term only, counted from when it was reviewed', function (): void {
+    undoDays(1);
+    $request = reviewed();
+    hotelOf($request)->forceFill(['reviewed_at' => '2026-11-23 15:00:00'])->save();
+    receipt($request, 'Comida', 200_00, LineStatus::Accepted);
+    $this->travelTo('2026-11-24 17:00:00');
+
+    undoReceipt(hotelOf($request));
+    expect(fn () => undoReceipt(ExpenseLine::query()->where('description', 'Comida')->sole()))->toThrow(ValidationException::class, 'Ya pasó el plazo para deshacer esta decisión.');
+});
+
+it('never lets an accountant undo the review of a receipt of their own', function (): void {
+    $request = reviewed();
+    $this->carla->forceFill(['email' => 'ana@acme.test'])->save();
+
+    expect(fn () => undoReceipt(hotelOf($request)))->toThrow(AuthorizationException::class);
+});
+
+it('lets nobody of another company undo the review of a receipt', function (): void {
+    $hotel = hotelOf(reviewed());
+
+    workIn(Tenant::factory()->create());
+
+    expect(fn () => undoReceipt($hotel))->toThrow(ModelNotFoundException::class);
+});
+
+it('undoes the review of a receipt from the panel and says so, never of another request, nor as the manager', function (): void {
+    $request = reviewed();
+    $other = reviewed();
+
+    $this->actingAs(memberOf($this->tenant, TenantRole::Viewer))->post(route('tenant.expenses.lines.undo', [$this->tenant, $request, hotelOf($request)]), ['reason' => UNDO_REASON])->assertForbidden();
+    $this->actingAs($this->carla)->post(route('tenant.expenses.lines.undo', [$this->tenant, $request, hotelOf($other)]), ['reason' => UNDO_REASON])->assertNotFound();
+    $this->post(route('tenant.expenses.lines.undo', [$this->tenant, $request, hotelOf($request)]), ['reason' => ''])->assertSessionHasErrors('reason');
+    $this->post(route('tenant.expenses.lines.undo', [$this->tenant, $request, hotelOf($request)]), ['reason' => UNDO_REASON])
+        ->assertRedirect(route('tenant.expenses.requests.show', [$this->tenant, $request]))
+        ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'Revisión deshecha: el comprobante vuelve a «Por revisar».']);
+
+    expect(hotelOf($request)->status)->toBe(LineStatus::Pending)
+        ->and(hotelOf($other)->status)->toBe(LineStatus::Accepted);
     toldNobody();
 });

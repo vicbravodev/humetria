@@ -22,7 +22,7 @@ use Illuminate\Validation\Rule;
  */
 final class AccountingDecisionRequest extends FormRequest
 {
-    private const array UNDO = ['tenant.expenses.requests.undo-paid', 'tenant.expenses.requests.undo-returned'];
+    private const array UNDO = ['tenant.expenses.requests.undo-paid', 'tenant.expenses.requests.undo-returned', 'tenant.expenses.lines.undo'];
 
     public function authorize(AccountingStep $step): bool
     {

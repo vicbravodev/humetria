@@ -14,6 +14,7 @@ use App\Modules\Expenses\Actions\ReleaseAdvance;
 use App\Modules\Expenses\Actions\ResolveOverdue;
 use App\Modules\Expenses\Actions\ReviewLine;
 use App\Modules\Expenses\Actions\UndoPayment;
+use App\Modules\Expenses\Actions\UndoReceiptReview;
 use App\Modules\Expenses\Actions\UndoReturn;
 use App\Modules\Expenses\Data\Decider;
 use App\Modules\Expenses\Enums\OverdueResolution;
@@ -99,6 +100,13 @@ final class RequestsController extends Controller
         self::lineOf($expenseRequest, $line);
 
         return $this->answer($expenseRequest, 'Comprobante rechazado.', fn (Decider $by) => $review->handle($line, false, $by, $request->string('reason')->toString()), $request, $tenant, $company, $members);
+    }
+
+    public function undoLine(AccountingDecisionRequest $request, mixed $tenant, string $expenseRequest, string $line, UndoReceiptReview $undo, CurrentTenant $company, MemberLookup $members): RedirectResponse
+    {
+        self::lineOf($expenseRequest, $line);
+
+        return $this->answer($expenseRequest, 'Revisión deshecha: el comprobante vuelve a «Por revisar».', fn (Decider $by) => $undo->handle($line, $by, $request->string('reason')->toString()), $request, $tenant, $company, $members);
     }
 
     public function paid(AccountingDecisionRequest $request, mixed $tenant, string $expenseRequest, MarkPaid $pay, CurrentTenant $company, MemberLookup $members): RedirectResponse
