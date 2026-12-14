@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Models\User;
 use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Enums\SatStatus;
 use App\Modules\Expenses\Models\ExpenseApproval;
@@ -555,6 +556,17 @@ it('lays every case on the page without spilling out of it nor splitting an amou
         ->assertScript('() => [...document.querySelectorAll("main section.card")].every((card) => card.scrollWidth <= card.clientWidth)', true);
 })->with(['a phone' => [375], 'a tablet' => [768], 'a laptop' => [1024], 'a desktop' => [1350], 'a wide screen' => [2000]]);
 
+/**
+ * The one signed in to the panel as someone of the company on its roster (C-29): accounting undoes only what it did not
+ * ask for, and whom the roster cannot tell apart may have asked for anything.
+ */
+function onTheRoster(ExpenseRequest $request): void
+{
+    $user = auth()->user();
+    assert($user instanceof User);
+    Employee::factory()->create(['tenant_id' => $request->tenant_id, 'name' => 'Carla Contreras', 'email' => $user->email]);
+}
+
 // Accounting undoes its decision on a receipt with a reason (lienzo AjDeshacer, C-29): it goes back to «Por revisar» and stays
 // in the history of the panel; the person is not told.
 it('undoes the acceptance of a receipt with its reason and keeps it in the history', function (bool $dark, bool $mobile): void {
@@ -562,6 +574,7 @@ it('undoes the acceptance of a receipt with its reason and keeps it in the histo
     $panel['request']->forceFill(['status' => RequestStatus::Approved])->save();
     ExpenseLine::query()->where('request_id', $panel['request']->id)->update(['status' => 'accepted', 'reviewed_at' => now()]);
     $open = 'aside[aria-label="Comprobante abierto"]';
+    onTheRoster($panel['request']);
 
     visitPage('expenses/request', "{$panel['url']}/{$panel['request']->id}", $dark, $mobile)
         ->click("{$open} button:has-text(\"Deshacer\")")
@@ -584,6 +597,7 @@ it('undoes a payment marked by mistake, and asks for a reason before anything ch
     $panel = expenseReviewPanel();
     $panel['request']->forceFill(['status' => RequestStatus::Settled, 'settled_by' => 'paid', 'settled_at' => now()])->save();
     ExpenseLine::query()->where('request_id', $panel['request']->id)->update(['status' => 'accepted', 'reviewed_at' => now()]);
+    onTheRoster($panel['request']);
 
     visitPage('expenses/request', "{$panel['url']}/{$panel['request']->id}")
         ->click('Deshacer pago')
