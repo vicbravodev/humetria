@@ -112,13 +112,15 @@ status() {
         joined=$(printf '%s, ' "${missing[@]}")
         echo "Entorno de nube incompleto, falta: ${joined%, }."
         echo "Corre scripts/bootstrap-cloud.sh --setup (o arréglalo en el setup del entorno) antes de correr tests."
+        return 1
     fi
 }
 
+# --setup fails when something is still missing, so a setup script or a person sees it; the SessionStart check never blocks.
 if [ "$mode" = "--setup" ]; then
     setup
     status
 else
-    status
+    status || true
     exit 0
 fi
