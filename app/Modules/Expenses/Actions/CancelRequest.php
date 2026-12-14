@@ -7,6 +7,7 @@ namespace App\Modules\Expenses\Actions;
 use App\Modules\Expenses\Data\Decider;
 use App\Modules\Expenses\Enums\LineStatus;
 use App\Modules\Expenses\Enums\RequestStatus;
+use App\Modules\Expenses\Enums\SettledBy;
 use App\Modules\Expenses\Exceptions\RequestRefused;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseRequest;
@@ -58,8 +59,9 @@ final readonly class CancelRequest
                     return $request;
                 }
 
+                // Settled by the person giving it up, not by accounting closing it: never to be undone (C-29).
                 $this->closing->settle($request);
-                $request->update(['returned_cents' => 0]);
+                $request->update(['returned_cents' => 0, 'settled_by' => SettledBy::Cancelled]);
 
                 return $request;
             }

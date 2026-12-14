@@ -6,6 +6,7 @@ namespace Database\Factories\Expenses;
 
 use App\Modules\Expenses\Enums\RequestKind;
 use App\Modules\Expenses\Enums\RequestStatus;
+use App\Modules\Expenses\Enums\SettledBy;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use Database\Factories\Organization\EmployeeFactory;
 use Database\Factories\Tenancy\TenantFactory;
@@ -53,7 +54,7 @@ final class ExpenseRequestFactory extends Factory
 
     /**
      * In `$status`, with what that status needs: the manager who has it, or the money of an advance given on Thursday 5
-     * November and due to be proven by Wednesday 25, or the day it was settled or cancelled.
+     * November and due to be proven by Wednesday 25, or the day it was settled (paid, or proven to the cent) or cancelled.
      */
     public function status(RequestStatus $status): self
     {
@@ -68,6 +69,7 @@ final class ExpenseRequestFactory extends Factory
                 'released_at' => $released ? '2026-11-05 18:00:00' : null,
                 'proof_due_on' => $released ? '2026-11-25' : null,
                 'settled_at' => $status === RequestStatus::Settled ? '2026-11-20 18:00:00' : null,
+                'settled_by' => $status === RequestStatus::Settled ? ($advance ? SettledBy::Proven : SettledBy::Paid) : null,
                 'cancelled_at' => $status === RequestStatus::Cancelled ? '2026-11-03 18:00:00' : null,
             ];
         });

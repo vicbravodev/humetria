@@ -8,6 +8,7 @@ use App\Modules\Expenses\Data\Decider;
 use App\Modules\Expenses\Enums\LineStatus;
 use App\Modules\Expenses\Enums\RequestKind;
 use App\Modules\Expenses\Enums\RequestStatus;
+use App\Modules\Expenses\Enums\SettledBy;
 use App\Modules\Expenses\Exceptions\RequestRefused;
 use App\Modules\Expenses\Jobs\ExpenseDecided;
 use App\Modules\Expenses\Jobs\ExpenseToAccounting;
@@ -129,7 +130,8 @@ it('settles a given advance with a rejected receipt when nothing is owed, keepin
 
     $advance = cancel($advance)->refresh();
 
-    expect($advance->only(['status', 'returned_cents', 'cancelled_at']))->toBe(['status' => RequestStatus::Settled, 'returned_cents' => 0, 'cancelled_at' => null])
+    // Settled as the person cancelled it, not as accounting closed it: never to be undone (C-29).
+    expect($advance->only(['status', 'returned_cents', 'cancelled_at', 'settled_by']))->toBe(['status' => RequestStatus::Settled, 'returned_cents' => 0, 'cancelled_at' => null, 'settled_by' => SettledBy::Cancelled])
         ->and($advance->settled_at?->toIso8601String())->toBe(now()->toIso8601String())
         ->and($advance->statusLabel())->toBe('Liquidada')
         // The accepted invoice stays used, so no other request can prove with it; the rejected one is free again.
@@ -152,7 +154,7 @@ it('settles a given advance proven beyond what was given and opens the reimburse
     $advance = cancel($advance)->refresh();
     $shortfall = ExpenseRequest::query()->where('parent_request_id', $advance->id)->sole();
 
-    expect($advance->only(['status', 'cancelled_at']))->toBe(['status' => RequestStatus::Settled, 'cancelled_at' => null])
+    expect($advance->only(['status', 'cancelled_at', 'settled_by']))->toBe(['status' => RequestStatus::Settled, 'cancelled_at' => null, 'settled_by' => SettledBy::Cancelled])
         ->and($rejected->fresh()?->voided_at)->not->toBeNull()
         ->and($shortfall->only(['kind', 'amount_cents', 'employee_id']))->toBe(['kind' => RequestKind::Reimbursement, 'amount_cents' => 1_000_00, 'employee_id' => $this->ana->id]);
     Queue::assertPushed(ExpenseDecided::class, fn (ExpenseDecided $job): bool => $job->requestId === $advance->id && $job->status === RequestStatus::Settled);
