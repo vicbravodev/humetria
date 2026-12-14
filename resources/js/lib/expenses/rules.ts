@@ -11,6 +11,10 @@ export type ExpenseRulesDraft = {
     proof_business_days: string;
     block_open_advances: boolean;
     isr_cap_warnings: boolean;
+    /** Whether accounting has a limit to undo a decision (C-29): «Hasta» against «Sin límite». */
+    undo_limited: boolean;
+    /** The business days of that limit as typed, kept while «Sin límite» is chosen so «Hasta» comes back with them. */
+    undo_days: string;
 };
 
 /** Sets one rule of the form, with the value of its kind. */
@@ -37,7 +41,17 @@ const NAMES: Record<keyof ExpenseRulesDraft, string> = {
     proof_business_days: 'Plazo para comprobar',
     block_open_advances: 'Un anticipo a la vez',
     isr_cap_warnings: 'Topes de la ley del ISR',
+    undo_limited: 'Plazo para deshacer una decisión',
+    undo_days: 'Plazo para deshacer una decisión',
 };
+
+/** The business days «Hasta» offers when the company had no limit. */
+const UNDO_DAYS_OFFERED = '5';
+
+/** The term to undo as the server takes it: the business days with a limit, empty for none. */
+function undoDaysSent(rules: ExpenseRulesDraft): string {
+    return rules.undo_limited ? rules.undo_days : '';
+}
 
 /** A whole number as typed, at least one: what is not one reads as one. */
 function whole(typed: string): number {
@@ -126,10 +140,18 @@ export function rulesDraftOf(setting: ExpenseSettingData): ExpenseRulesDraft {
         proof_business_days: String(setting.proofBusinessDays),
         block_open_advances: setting.blockOpenAdvances,
         isr_cap_warnings: setting.isrCapWarnings,
+        undo_limited: setting.undoDays !== null,
+        undo_days:
+            setting.undoDays === null
+                ? UNDO_DAYS_OFFERED
+                : String(setting.undoDays),
     };
 }
 
-/** The rules that differ from the ones saved, in the order of the form. */
+/**
+ * The rules that differ from the ones saved, in the order of the form; the term to undo by what would be saved of it, so
+ * the days «Hasta» would offer are no change while «Sin límite» is chosen.
+ */
 export function changedRules(
     draft: ExpenseRulesDraft,
     saved: ExpenseRulesDraft,
@@ -142,8 +164,11 @@ export function changedRules(
         'block_open_advances',
         'isr_cap_warnings',
     ];
+    const changed = keys.filter((key) => draft[key] !== saved[key]);
 
-    return keys.filter((key) => draft[key] !== saved[key]);
+    return undoDaysSent(draft) === undoDaysSent(saved)
+        ? changed
+        : [...changed, 'undo_days'];
 }
 
 /** The threshold as its field shows it: as typed while it has the focus, written as pesos («10,000.00») once left. */
@@ -151,7 +176,14 @@ export function thresholdShown(typed: string, focused: boolean): string {
     return focused ? typed : (formatPesos(rawPesos(typed)) ?? typed);
 }
 
-/** The rules as the server reads them: the threshold a plain number («10000.00»), never with commas nor its sign. */
+/**
+ * The rules as the server reads them: the threshold a plain number («10000.00»), never with commas nor its sign; the days
+ * to undo only with a limit, empty for «Sin límite».
+ */
 export function rulesToSend(rules: ExpenseRulesDraft): ExpenseRulesDraft {
-    return { ...rules, threshold: rawPesos(rules.threshold) };
+    return {
+        ...rules,
+        threshold: rawPesos(rules.threshold),
+        undo_days: undoDaysSent(rules),
+    };
 }

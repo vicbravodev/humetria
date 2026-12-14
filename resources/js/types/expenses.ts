@@ -10,6 +10,8 @@ export type ExpenseSettingData = {
     blockOpenAdvances: boolean;
     /** Whether accounting is told of the caps of the LISR beside each invoice (C-25). */
     isrCapWarnings: boolean;
+    /** The business days accounting has to undo one of its decisions (C-29); null, no limit. */
+    undoDays: number | null;
 };
 
 /** A work center in use: whether Gastos is on there, its active people and its requests still open. */

@@ -1,17 +1,23 @@
 import Switch from '@/components/humetria/switch';
 import SettingLine from '@/components/expenses/setting-line';
+import RulesUndo from '@/components/expenses/rules-undo';
 import SettingsSection from '@/components/expenses/settings-section';
 import type {
     ExpenseRulesDraft,
     ExpenseRulesSetter,
 } from '@/lib/expenses/rules';
 
-/** «Contabilidad»: whether the review warns of the caps of the LISR beside each invoice (C-25); it never blocks. */
+/**
+ * «Contabilidad»: whether the review warns of the caps of the LISR beside each invoice (C-25), which never blocks, and how
+ * long accounting has to undo one of its decisions (C-29).
+ */
 export default function RulesAccounting({
     rules,
+    error,
     set,
 }: {
     rules: ExpenseRulesDraft;
+    error: string | undefined;
     set: ExpenseRulesSetter;
 }) {
     return (
@@ -33,6 +39,7 @@ export default function RulesAccounting({
                     }
                 />
             </SettingLine>
+            <RulesUndo rules={rules} error={error} set={set} />
         </SettingsSection>
     );
 }
