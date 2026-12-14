@@ -1,7 +1,7 @@
 {{-- A poster to hang (board V4-Carteles): one letter sheet with the company's brand, what it is for, the QR with the address to
-     type if it fails, and what it promises. A poster, not a record: no folio, no signatures, no running head; large type, to be read
+     type if it fails, and what it promises (or the steps to follow). A poster, not a record: no folio, no signatures, no running head; large type, to be read
      from a distance. A page of its own, apart from the screen. No style="" (CSP). --}}
-@props(['brand', 'caption', 'title', 'lead', 'qr', 'qrAlt', 'url', 'items', 'center' => null])
+@props(['brand', 'caption', 'title', 'lead', 'qr', 'qrAlt', 'url', 'items', 'center' => null, 'credit' => true])
 @php($parts = explode('/', (string) preg_replace('#^https?://#', '', $url)))
 <!DOCTYPE html>
 <html lang="es-MX">
@@ -81,7 +81,10 @@
                     <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>{{ $item }}</li>
                 @endforeach
             </ul>
-            <footer>Hecho con Humetría</footer>
+            {{-- A poster for the people of one company (a signup link) names no platform: credit false. --}}
+            @if ($credit)
+                <footer>Hecho con Humetría</footer>
+            @endif
         </main>
         <script nonce="{{ Vite::cspNonce() }}">document.getElementById('print').addEventListener('click', () => window.print());</script>
     </body>

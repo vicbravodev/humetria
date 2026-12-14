@@ -241,6 +241,53 @@ function expenseInvoice(array $replace = [], string $fixture = 'cfdi40-income'):
     return $path;
 }
 
+/**
+ * Gastos por enviar (plan «Por enviar»): a company with room for its receipts, whose RFC is XAXX010101000 (the receiver of the
+ * CFDI of the hotel), with Gastos on in its office, where Ana works; Taxis (no SAT key) and Hospedaje (9011) are its
+ * categories. On Wednesday 18 November 2026, noon in Mexico City, with the disk of receipts faked. Sets `tenant`, `office`,
+ * `ana`, `taxi` and `hotel` on the test.
+ */
+function draftsCompany(): void
+{
+    $test = test();
+    $test->travelTo('2026-11-18 18:00:00');
+    config(['filesystems.expense_files' => 'fake-expense_files', 'billing.versions.v2.plans.cumplimiento.quotas.storage_bytes' => 100_000_000]);
+    Storage::fake('fake-expense_files');
+    [, $account] = paidCompany();
+    $test->tenant = planFor($account);
+    $test->tenant->forceFill(['rfc' => 'XAXX010101000'])->save();
+    workIn($test->tenant);
+    $test->office = WorkCenter::factory()->for($test->tenant)->create();
+    App\Modules\Expenses\Models\ExpenseCenter::factory()->create(['tenant_id' => $test->tenant->id, 'work_center_id' => $test->office->id]);
+    $test->ana = App\Modules\Organization\Models\Employee::factory()->create(['tenant_id' => $test->tenant->id, 'work_center_id' => $test->office->id]);
+    $test->taxi = App\Modules\Expenses\Models\ExpenseCategory::factory()->create(['tenant_id' => $test->tenant->id, 'name' => 'Taxis']);
+    $test->hotel = App\Modules\Expenses\Models\ExpenseCategory::factory()->create(['tenant_id' => $test->tenant->id, 'name' => 'Hospedaje', 'sat_prefixes' => ['9011']]);
+}
+
+/** The room the receipts of the company of the test take (draftsCompany). */
+function draftsRoomTaken(): int
+{
+    return (int) App\Modules\Billing\Models\UsageCounter::query()->where('tenant_id', test()->tenant->id)->where('meter', 'storage_bytes')->sum('used');
+}
+
+/** A file of tests/Fixtures by its name. */
+function draftsFixture(string $name): string
+{
+    return __DIR__."/Fixtures/{$name}";
+}
+
+/** Why `$act` was refused (RequestRefused), or null when it was not. */
+function draftsRefusal(Closure $act): ?string
+{
+    try {
+        $act();
+    } catch (App\Modules\Expenses\Exceptions\RequestRefused $refused) {
+        return $refused->reason;
+    }
+
+    return null;
+}
+
 function workIn(Tenant $tenant): void
 {
     resolve(TenantContext::class)->set($tenant);
@@ -583,7 +630,7 @@ function signInToPanel(?User $user = null): string
 }
 
 /**
- * Whether the toast on screen covers none of what `$selector` finds (the fixed «Nueva solicitud» on a phone, a table on a
+ * Whether the toast on screen covers none of what `$selector` finds (the fixed «Pedir reembolso» on a phone, a table on a
  * desktop): true only when there is a toast, there is something to cover, and their boxes do not meet.
  */
 function toastClearOf(string $selector): string

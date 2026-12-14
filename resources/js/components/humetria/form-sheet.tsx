@@ -3,13 +3,11 @@ import { closeOnAccept } from '@/lib/flash-toast';
 import { useRef } from 'react';
 import type { ReactNode } from 'react';
 import DiscardChangesDialog from '@/components/humetria/discard-changes-dialog';
-import { Button } from '@/components/ui/button';
+import FormSheetFooter from '@/components/humetria/form-sheet-footer';
 import {
     Sheet,
-    SheetClose,
     SheetContent,
     SheetDescription,
-    SheetFooter,
     SheetHeader,
     SheetTitle,
 } from '@/components/ui/sheet';
@@ -43,6 +41,7 @@ export default function FormSheet({
     tone = 'default',
     trigger,
     onSuccess,
+    secondary,
     children,
 }: {
     /** A form with what it would do beside its fields (the plan of a company, its transfer): 880 px from 1024 px. */
@@ -59,6 +58,8 @@ export default function FormSheet({
     trigger?: ReactNode;
     /** What else happens once the server accepts the form, after the panel closes (clearing a selection behind it). */
     onSuccess?: () => void;
+    /** A second way out of the form, at the start of the footer (the «Rechazar» of a request): it never sends the form. */
+    secondary?: ReactNode;
     /** The fields, with the errors of the last try and a way to clear one while it is being corrected. */
     children: (
         errors: Errors,
@@ -112,20 +113,12 @@ export default function FormSheet({
                                 <div className="grid flex-1 content-start gap-6 overflow-y-auto px-6 py-5 [&>section:first-child]:border-t-0 [&>section:first-child]:pt-0">
                                     {children(errors, clearErrors)}
                                 </div>
-                                <SheetFooter className="flex-row justify-end gap-2 border-t px-6 py-4">
-                                    <SheetClose asChild>
-                                        <Button variant="outline">
-                                            Cancelar
-                                        </Button>
-                                    </SheetClose>
-                                    <Button
-                                        loading={processing}
-                                        type="submit"
-                                        variant={tone}
-                                    >
-                                        {submit}
-                                    </Button>
-                                </SheetFooter>
+                                <FormSheetFooter
+                                    processing={processing}
+                                    submit={submit}
+                                    tone={tone}
+                                    secondary={secondary}
+                                />
                             </>
                         )}
                     </Form>

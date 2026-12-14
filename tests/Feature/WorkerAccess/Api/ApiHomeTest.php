@@ -69,6 +69,16 @@ it('answers the company, the person, no day without attendance, and their tools,
     ]);
 });
 
+it('answers the detail a tool gives of what waits in it, only for the tool that gives one', function (): void {
+    appSection('test.expenses', fn (): WorkerSectionLink => new WorkerSectionLink('expenses', 'Mis gastos', 'Lo que ha pedido.', 'https://humetria.test/me/aceros/expenses', 3, detail: ['missingReceipts' => 1, 'teamUrl' => 'https://humetria.test/me/aceros/expenses/team']));
+    appSection('test.vacations', fn (): WorkerSectionLink => new WorkerSectionLink('vacations', 'Mis vacaciones', 'Su saldo.', 'https://humetria.test/me/aceros/vacations', 2));
+
+    expect(appHome()->assertOk()->json('sections'))->toBe([
+        ['key' => 'vacations', 'label' => 'Mis vacaciones', 'description' => 'Su saldo.', 'pending' => 2, 'externalUrl' => null],
+        ['key' => 'expenses', 'label' => 'Mis gastos', 'description' => 'Lo que ha pedido.', 'pending' => 3, 'externalUrl' => null, 'detail' => ['missingReceipts' => 1, 'teamUrl' => 'https://humetria.test/me/aceros/expenses/team']],
+    ]);
+});
+
 it('answers their day where the company keeps the registro de jornada: the center, its clock, the schedule and their own marks', function (): void {
     resolve(CompanyModules::class)->syncPlan($this->tenant->id, ['attendance'], CarbonImmutable::now(config('app.display_timezone')));
     AttendanceSchedule::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'starts_by_weekday' => [5 => 480], 'lunch_minutes' => 45, 'lunch_rule' => LunchRule::Continuous]);

@@ -92,7 +92,7 @@ export default function PortalFixScreen({
             {canCancel && (
                 <PortalCancel
                     slug={slug}
-                    requestId={request.id}
+                    request={request}
                     given={request.kind === 'advance'}
                 />
             )}

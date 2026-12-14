@@ -201,5 +201,5 @@ it('reaches the inbox of Pendientes of a company with Reclutamiento', function (
     // Reloaded: the company in memory still says it has no module rows, which would give it every module.
     workIn($this->tenant->refresh());
 
-    expect(resolve(PendingInbox::class)->counts($this->hr))->toBe(['recruitment' => 1]);
+    expect(resolve(PendingInbox::class)->counts($this->hr))->toBe(['signups' => 0, 'recruitment' => 1]);
 });

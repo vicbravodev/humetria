@@ -27,6 +27,7 @@ final readonly class GetMyPending implements Tool
         'expenses' => ['solicitud de gastos por atender', 'solicitudes de gastos por atender'],
         'attendance' => ['marca de asistencia por revisar', 'marcas de asistencia por revisar'],
         'onboarding' => ['expediente de ingreso por revisar', 'expedientes de ingreso por revisar'],
+        'signups' => ['solicitud de alta por revisar', 'solicitudes de alta por revisar'],
         'recruitment' => ['pendiente de reclutamiento por atender', 'pendientes de reclutamiento por atender'],
         'complaints' => ['denuncia por acusar de recibo', 'denuncias por acusar de recibo'],
         'telework' => ['centro con accidentes sin revisar', 'centros con accidentes sin revisar'],
@@ -43,7 +44,7 @@ final readonly class GetMyPending implements Tool
 
     public function description(): string
     {
-        return 'Lo que espera a la persona que pregunta en sus herramientas (sus Pendientes): cuántas solicitudes de vacaciones, gastos, marcas de asistencia, expedientes de ingreso, pendientes de reclutamiento, denuncias por acusar, accidentes de NOM-037 y personas por canalizar de la Guía I le toca atender, y si como dueño le falta aceptar el texto nuevo de WhatsApp. Solo conteos. Para lo que le falta a la empresa en sus normas, usa ListPendingActions. No recibe argumentos.';
+        return 'Lo que espera a la persona que pregunta en sus herramientas (sus Pendientes): cuántas solicitudes de vacaciones, gastos, marcas de asistencia, expedientes de ingreso, solicitudes de alta por enlace, pendientes de reclutamiento, denuncias por acusar, accidentes de NOM-037 y personas por canalizar de la Guía I le toca atender, y si como dueño le falta aceptar el texto nuevo de WhatsApp. Solo conteos. Para lo que le falta a la empresa en sus normas, usa ListPendingActions. No recibe argumentos.';
     }
 
     public function handle(Request $request): string

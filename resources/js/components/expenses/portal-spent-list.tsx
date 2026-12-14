@@ -30,7 +30,8 @@ function noteOf(line: PortalExpenseLine): string | undefined {
 
 /**
  * The expenses of a request in one grouped list (lienzo PortalComprobar, «Sus gastos»), each with what accounting said of
- * it, or that it waits (`pendingLabel`); a row opens all of it in a sheet, with what can be done with it (`actions`).
+ * it, or that it waits (`pendingLabel`), and what still waits for its receipt; a row opens all of it in a sheet, with what
+ * can be done with it (`actions`, which may close it).
  */
 export default function PortalSpentList({
     id,
@@ -48,7 +49,7 @@ export default function PortalSpentList({
     requestId: string;
     lines: PortalExpenseLine[];
     pendingLabel: string | null;
-    actions?: (line: PortalExpenseLine) => ReactNode;
+    actions?: (line: PortalExpenseLine, close: () => void) => ReactNode;
 }) {
     const [open, setOpen] = useState<string | null>(null);
 
@@ -85,6 +86,12 @@ export default function PortalSpentList({
                                         Excede la política
                                     </Badge>
                                 )}
+                                {line.phase === 'actual' &&
+                                    line.receipts.length === 0 && (
+                                        <Badge variant="warning">
+                                            Falta comprobante
+                                        </Badge>
+                                    )}
                             </>
                         }
                         meta={metaOf(line)}
@@ -104,7 +111,7 @@ export default function PortalSpentList({
                     )
                 }
             >
-                {actions}
+                {actions && ((line) => actions(line, () => setOpen(null)))}
             </PortalLineSheet>
         </section>
     );

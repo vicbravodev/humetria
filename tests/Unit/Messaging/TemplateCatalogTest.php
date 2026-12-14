@@ -119,6 +119,14 @@ it('says whether a notice is enabled', function (): void {
     expect(resolve(TemplateCatalog::class)->notice('leave_decision_v1')->enabled)->toBeFalse();
 });
 
+it('keeps the warning that the expenses to send are about to go in Gastos, which the person may turn off, and holds it until Meta approves it', function (): void {
+    $notice = resolve(TemplateCatalog::class)->notice('expense_drafts_prune_v1');
+
+    expect($notice->topic)->toBe(NoticeTopic::Expenses)
+        ->and($notice->mandatory)->toBeFalse()
+        ->and($notice->enabled)->toBeFalse();
+});
+
 it('gives every notice of the portal a topic', function (): void {
     $catalog = resolve(TemplateCatalog::class);
     $withTopic = array_filter(
@@ -126,7 +134,7 @@ it('gives every notice of the portal a topic', function (): void {
         fn (TemplateDefinition|AuthenticationTemplate $template): bool => $template instanceof TemplateDefinition && $template->topic !== null,
     );
 
-    expect(array_keys($withTopic))->toHaveCount(41);
+    expect(array_keys($withTopic))->toHaveCount(42);
 
     foreach (array_keys($withTopic) as $key) {
         expect($catalog->notice($key)->topic)->toBeInstanceOf(NoticeTopic::class);

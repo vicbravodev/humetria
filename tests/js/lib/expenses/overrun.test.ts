@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import {
-    overrunsPolicy,
-    restWithoutInvoice,
-    usedWithoutInvoice,
-} from '@/lib/expenses/overrun';
+import { overrunsPolicy, usedWithoutInvoice } from '@/lib/expenses/overrun';
 import type { PortalPolicy } from '@/types';
 
 const POLICY: PortalPolicy = {
@@ -69,18 +65,5 @@ describe('whether an expense as typed goes past the policy (C-17)', () => {
             }),
         ).toBe(1_360_00);
         expect(usedWithoutInvoice(null)).toBe(0);
-    });
-
-    it('counts, for a line of a new request, what the lines before it add up without invoice', () => {
-        const lines = [
-            { amount: '1,000.50', withoutInvoice: true },
-            { amount: '700', withoutInvoice: false },
-            { amount: 'nada', withoutInvoice: true },
-            { amount: '300', withoutInvoice: true },
-        ];
-
-        expect(restWithoutInvoice(lines, 0)).toBe(0);
-        expect(restWithoutInvoice(lines, 3)).toBe(1_000_50);
-        expect(restWithoutInvoice(lines, 4)).toBe(1_300_50);
     });
 });

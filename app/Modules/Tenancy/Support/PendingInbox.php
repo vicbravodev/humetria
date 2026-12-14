@@ -16,7 +16,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
 /**
  * The inbox of Pendientes: what every tool of the company says waits for the person, joined, the soonest due first and
  * then the oldest, a page at a time. A source counts only when the company has its module (a source of the company itself
- * needs none) and it applies to the person.
+ * or of Empleados needs none) and it applies to the person.
  * One instance per request: the menu and the page share the counts of a person, and a new request forgets them.
  */
 final class PendingInbox implements PendingCounts
@@ -36,7 +36,11 @@ final class PendingInbox implements PendingCounts
         'nom037' => 'telework',
         'nom035' => 'screenings',
         PendingWork::COMPANY => 'channels',
+        PendingWork::ORGANIZATION => 'signups',
     ];
+
+    /** The sources every company has, whatever its modules: its own and Empleados'. */
+    private const array ALWAYS_ON = [PendingWork::COMPANY, PendingWork::ORGANIZATION];
 
     /** @var array<string, array<string, int>> "tenant|user" => the counts of that person there */
     private array $counted = [];
@@ -126,7 +130,7 @@ final class PendingInbox implements PendingCounts
         $sources = [];
 
         foreach ($this->sources as $source) {
-            if (($tool === null || self::toolOf($source) === $tool) && ($source->module() === PendingWork::COMPANY || $this->modules->enabled($tenantId, $source->module())) && $source->appliesTo($user)) {
+            if (($tool === null || self::toolOf($source) === $tool) && (in_array($source->module(), self::ALWAYS_ON, true) || $this->modules->enabled($tenantId, $source->module())) && $source->appliesTo($user)) {
                 $sources[] = $source;
             }
         }

@@ -46,11 +46,7 @@ export default function PortalWaitingScreen({
                 pendingLabel={null}
             />
             {canCancel && (
-                <PortalCancel
-                    slug={slug}
-                    requestId={request.id}
-                    given={false}
-                />
+                <PortalCancel slug={slug} request={request} given={false} />
             )}
         </>
     );

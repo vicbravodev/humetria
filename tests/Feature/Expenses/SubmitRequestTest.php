@@ -22,17 +22,21 @@ use App\Modules\Expenses\Models\ExpenseProject;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Models\ExpenseSetting;
 use App\Modules\Expenses\Support\Pesos;
+use App\Modules\Expenses\Support\ReceiptLock;
+use App\Modules\Expenses\Support\RequestOpener;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 
 mutates(SubmitRequest::class);
 mutates(Pesos::class);
+mutates(RequestOpener::class);
 
 beforeEach(function (): void {
     workIn($this->tenant = Tenant::factory()->create());
@@ -328,10 +332,10 @@ it('says which line has the invoice it cannot read, to take its category from', 
         ->and(ExpenseRequest::query()->count())->toBe(0);
 });
 
-it('says which line has the receipt it cannot keep, and keeps none of the files of the others', function (): void {
+it('says which line has the receipt it cannot keep, and keeps none of the files of the others', function (string $photo): void {
     $lines = [
         new LineDraft($this->hotel->id, 3_000_00, CarbonImmutable::parse('2026-10-28'), pdf: __DIR__.'/../../Fixtures/policy.pdf'),
-        new LineDraft($this->meals->id, 350_00, CarbonImmutable::parse('2026-10-29'), photo: __DIR__.'/../../Fixtures/policy.pdf'),
+        new LineDraft($this->meals->id, 350_00, CarbonImmutable::parse('2026-10-29'), photo: $photo),
     ];
 
     try {
@@ -345,7 +349,10 @@ it('says which line has the receipt it cannot keep, and keeps none of the files 
         ->and($refused?->lineIndex)->toBe(1)
         ->and(ExpenseRequest::query()->count())->toBe(0)
         ->and(Storage::disk(config()->string('filesystems.expense_files'))->allFiles())->toBe([]);
-});
+})->with([
+    'a PDF sent as a photo' => [__DIR__.'/../../Fixtures/policy.pdf'],
+    'an upload that is gone' => [__DIR__.'/../../Fixtures/gone.jpg'],
+]);
 
 it('leaves no file and no storage taken when the request cannot be saved after its receipts went in', function (): void {
     [, $account] = paidCompany();
@@ -463,4 +470,22 @@ it('keeps a line of zero out of the database too', function (): void {
     $request = ExpenseRequest::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
 
     expect(fn () => ExpenseLine::factory()->create(['tenant_id' => $this->tenant->id, 'request_id' => $request->id, 'category_id' => $this->hotel->id, 'amount_cents' => 0]))->toThrow(QueryException::class);
+});
+
+it('takes the locks of every receipt of a reimbursement in the order of their keys, before the first line, whatever order the lines came in', function (): void {
+    $this->tenant->forceFill(['rfc' => 'XAXX010101000'])->save();
+    $photo = __DIR__.'/../../Fixtures/photo.jpg';
+    DB::enableQueryLog();
+
+    // Two requests with the same receipts in another order take them in the same one: neither waits for the other in a circle.
+    submitExpense(expenseReimbursementOf($this->ana, [
+        new LineDraft($this->hotel->id, 3_000_00, CarbonImmutable::parse('2026-10-28'), xml: expenseInvoice(['5f8e2a1c' => '6f8e2a1c'])),
+        new LineDraft($this->meals->id, 350_00, CarbonImmutable::parse('2026-10-29'), photo: $photo),
+        new LineDraft($this->meals->id, 120_00, CarbonImmutable::parse('2026-10-29'), xml: expenseInvoice()),
+    ]));
+
+    $locked = collect(DB::getQueryLog())->where('query', ReceiptLock::TAKE)->map(fn (array $query): mixed => $query['bindings'][0])->values();
+    $keys = ReceiptLock::keysInOrder($this->tenant->id, ['6f8e2a1c-3b4d-4e6f-9a7b-1c2d3e4f5a6b', hash_file('sha256', $photo) ?: '', '5f8e2a1c-3b4d-4e6f-9a7b-1c2d3e4f5a6b']);
+    expect($keys)->toHaveCount(3)
+        ->and($locked->take(3)->all())->toBe($keys);
 });

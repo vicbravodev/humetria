@@ -8,6 +8,7 @@ use App\Modules\Expenses\Enums\SatStatus;
 use App\Modules\Expenses\Jobs\ExpenseToApprove;
 use App\Modules\Expenses\Models\ExpenseCategory;
 use App\Modules\Expenses\Models\ExpenseCenter;
+use App\Modules\Expenses\Models\ExpenseDraft;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpensePolicy;
 use App\Modules\Expenses\Models\ExpensePolicyCap;
@@ -26,6 +27,7 @@ use App\Modules\WorkerAccess\Enums\EntryVia;
 use App\Modules\WorkerAccess\Support\WorkerSessionStore;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
@@ -99,9 +101,10 @@ function expensePortalRequest(Employee $person, array $attributes = []): Expense
 }
 
 // The session, the company and its modules, the person, the page of requests and its count, the team pending, what needs
-// their attention and its lines, the categories and projects, and the person's policy (its policies, the person and their
-// place, to ask why past a cap as it is typed): the same with one overdue advance in review as with many.
-const EXPENSES_PORTAL_QUERIES = 18;
+// their attention and its lines, the categories and projects, the person's policy (its policies, the person and their
+// place, to ask why past a cap as it is typed), what they keep to ask for later and its categories, and their advances
+// being proven: the same with one overdue advance in review as with many.
+const EXPENSES_PORTAL_QUERIES = 21;
 
 it('reads «Vencido» of the person\'s overdue advances in review in the same queries, however many', function (int $overdue): void {
     foreach (range(1, $overdue) as $ignored) {
@@ -342,6 +345,8 @@ it('tells the person proving an advance the most their policy takes of a receipt
     ExpenseLine::factory()->actual()->create([...$line, 'amount_cents' => 640_00, 'photo_path' => 'receipts/taxi.jpg']);
     ExpenseLine::factory()->actual()->create([...$line, 'amount_cents' => 900_00, 'photo_path' => 'receipts/x.jpg', 'status' => LineStatus::Rejected, 'rejection_reason' => 'No se lee.']);
     ExpenseLine::factory()->invoiced('7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d')->create([...$line, 'amount_cents' => 900_00]);
+    // Nor what still waits for its receipt: nobody knows yet whether an invoice comes.
+    ExpenseLine::factory()->actual()->create([...$line, 'amount_cents' => 700_00]);
 
     $show($advance)->assertInertia(fn (Assert $page) => $page->where('noInvoice', ['perExpense' => '1500.00', 'perRequest' => '2000.00', 'left' => '1360.00']));
 
@@ -502,6 +507,19 @@ it('sends a reimbursement with the receipt of each line, kept on the private dis
         ->and(Storage::disk(config()->string('filesystems.expense_files'))->allFiles())->toHaveCount(2);
 });
 
+it('logs a reimbursement sent with the old form of a page kept open, by its ids only, and never an advance', function (): void {
+    Log::spy();
+
+    $this->post(route('portal.expenses.requests.store', $this->slug), expenseReimbursementForm())->assertSessionHasNoErrors();
+
+    $request = ExpenseRequest::query()->sole();
+    Log::shouldHaveReceived('info')->with('expenses.legacy_reimbursement', ['request_id' => $request->id, 'employee_id' => $this->ana->id])->once();
+
+    $this->post(route('portal.expenses.requests.store', $this->slug), expenseAdvanceForm())->assertSessionHasNoErrors();
+
+    Log::shouldHaveReceived('info')->with('expenses.legacy_reimbursement', Mockery::any())->once();
+});
+
 it('says in usted what is wrong with a line of a reimbursement, and keeps nothing', function (Closure $with, string $field, string $message): void {
     $form = expenseReimbursementForm($with());
 
@@ -602,6 +620,21 @@ it('says in usted what is wrong with an invoice or a line, on its own line, and 
         return [];
     }, 'invoice_0', 'Esta factura ya se usó.'],
     'the same invoice on two lines' => [fn (): array => ['invoice_1' => expenseInvoiceUpload(expenseInvoice()), 'receipt_1' => null], 'invoice_1', 'Esta factura ya se usó.'],
+    'an invoice the person keeps to ask for later' => [function (): array {
+        ExpenseDraft::factory()->invoiced('5f8e2a1c-3b4d-4e6f-9a7b-1c2d3e4f5a6b')->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id, 'category_id' => test()->hotel->id]);
+
+        return [];
+    }, 'invoice_0', 'Esta factura ya está en sus gastos por enviar.'],
+    'an invoice someone else keeps to ask for later' => [function (): array {
+        ExpenseDraft::factory()->invoiced('5f8e2a1c-3b4d-4e6f-9a7b-1c2d3e4f5a6b')->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->boss->id, 'category_id' => test()->hotel->id]);
+
+        return [];
+    }, 'invoice_0', 'Esta factura ya está en los gastos por enviar de otra persona.'],
+    'a ticket someone keeps to ask for later' => [function (): array {
+        ExpenseDraft::factory()->ticket(hash_file('sha256', __DIR__.'/../../Fixtures/photo.jpg') ?: '')->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->boss->id, 'category_id' => test()->hotel->id]);
+
+        return [];
+    }, 'receipt_1', 'Este comprobante ya se presentó en otro gasto.'],
     'a line above the total of its invoice' => [fn (): array => ['lines' => [[...expenseReimbursementForm()['lines'][0], 'category_id' => '', 'amount' => '10403.21'], expenseReimbursementForm()['lines'][1]]], 'invoice_0', 'El monto de este gasto pasa del total de la factura.'],
     'an XML heavier than an invoice may be' => [fn (): array => ['invoice_0' => UploadedFile::fake()->create('factura.xml', config()->integer('expenses.max_xml_kb') + 1, 'text/xml')], 'invoice_0', 'El archivo pasa de 1 MB.'],
     'no category and an invoice of keys the company has none for' => [fn (): array => ['invoice_0' => expenseInvoiceUpload(expenseInvoice(['90111800' => '80141600', '90101501' => '80141601']))], 'lines.0.category_id', 'No encontramos la categoría en la factura. Elíjala.'],
@@ -649,3 +682,78 @@ it('still offers Mis gastos where the center has it off while the person has a r
     'rejected' => [RequestStatus::Rejected, false],
     'cancelled' => [RequestStatus::Cancelled, false],
 ]);
+
+it('still offers Mis gastos where the center has it off while the person keeps expenses to ask for later', function (bool $keeps): void {
+    $plant = WorkCenter::factory()->for($this->tenant)->create();
+    $carlos = Employee::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $plant->id]);
+    ExpenseDraft::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $keeps ? $carlos->id : $this->ana->id, 'category_id' => ExpenseCategory::factory()->create(['tenant_id' => $this->tenant->id])->id]);
+
+    $link = resolve(ExpensesWorkerSection::class)->for(new WorkerIdentity($this->tenant->id, $carlos->id, 'Acme', 'Carlos'));
+
+    expect($link?->href)->toBe($keeps ? route('portal.expenses.show', $this->tenant->slug) : null);
+})->with(['keeping one' => true, 'keeping none' => false]);
+
+/** «Mis gastos» in the start of Ana, as the app's «Pendientes» reads it. */
+function anaExpensesSection(): ?App\Modules\WorkerAccess\Data\WorkerSectionLink
+{
+    return resolve(ExpensesWorkerSection::class)->for(new WorkerIdentity(test()->tenant->id, test()->ana->id, 'Acme', 'Ana Solís'));
+}
+
+it('tells «Pendientes» what waits on the person: the expenses kept without their receipt, the advances to prove and their team', function (): void {
+    // Kept without a receipt: the newest spent first.
+    ExpenseDraft::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'category_id' => $this->meals->id, 'amount_cents' => 120_00, 'spent_on' => '2026-10-28']);
+    ExpenseDraft::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'category_id' => $this->hotel->id, 'amount_cents' => 250_00, 'spent_on' => '2026-10-30']);
+    // With its receipt, or somebody else's: not waiting on her.
+    ExpenseDraft::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'category_id' => $this->meals->id, 'amount_cents' => 999_00, 'spent_on' => '2026-10-31', 'photo_path' => 'receipts/ticket.jpg']);
+    ExpenseDraft::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->boss->id, 'category_id' => $this->meals->id, 'amount_cents' => 999_00, 'spent_on' => '2026-10-31']);
+    $advance = ExpenseRequest::factory()->status(RequestStatus::Released)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'reason' => 'Visita a la planta de Monterrey', 'released_cents' => 2_000_00]);
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'amount_cents' => 350_00, 'photo_path' => 'receipts/t.jpg']);
+    $carlos = Employee::factory()->reportingTo($this->ana)->create(['work_center_id' => $this->office->id]);
+    expensePortalRequest($carlos, ['approver_employee_id' => $this->ana->id]);
+
+    $link = anaExpensesSection();
+
+    expect($link?->pending)->toBe(4)
+        ->and($link?->detail)->toBe([
+            'missingReceipts' => 2,
+            'missingTotal' => '370.00',
+            'missingFirst' => ['category' => 'Hospedaje', 'amount' => '250.00'],
+            'advances' => [['id' => $advance->id, 'reason' => 'Visita a la planta de Monterrey', 'left' => '1650.00']],
+            'teamWaiting' => 1,
+            'teamUrl' => route('portal.expenses.team.show', $this->tenant->slug),
+        ]);
+});
+
+it('tells «Pendientes» nothing waits on the person when nothing does', function (): void {
+    $link = anaExpensesSection();
+
+    expect($link?->pending)->toBeNull()
+        ->and($link?->detail)->toBe(['missingReceipts' => 0, 'missingTotal' => '0.00', 'missingFirst' => null, 'advances' => [], 'teamWaiting' => 0, 'teamUrl' => route('portal.expenses.team.show', $this->tenant->slug)]);
+});
+
+it('tells «Pendientes» only what of the team waits where the person\'s center has Gastos off: what is theirs is frozen', function (): void {
+    ExpenseCenter::query()->delete();
+    ExpenseDraft::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'category_id' => $this->meals->id]);
+    ExpenseRequest::factory()->status(RequestStatus::Released)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+    $carlos = Employee::factory()->reportingTo($this->ana)->create(['work_center_id' => $this->office->id]);
+    expensePortalRequest($carlos, ['approver_employee_id' => $this->ana->id]);
+
+    $link = anaExpensesSection();
+
+    expect($link?->label)->toBe('Mis gastos')
+        ->and($link?->pending)->toBe(1)
+        ->and($link?->detail)->toMatchArray(['missingReceipts' => 0, 'missingTotal' => '0.00', 'missingFirst' => null, 'advances' => [], 'teamWaiting' => 1]);
+});
+
+it('tells «Pendientes» of a manager whose center has Gastos off where their team\'s wait, to open it on the web', function (): void {
+    $beto = new WorkerIdentity($this->tenant->id, $this->boss->id, 'Acme', 'Beto Ruiz');
+    $plant = WorkCenter::factory()->for($this->tenant)->create();
+    $this->boss->forceFill(['work_center_id' => $plant->id])->save();
+    expensePortalRequest($this->ana);
+
+    $link = resolve(ExpensesWorkerSection::class)->for($beto);
+
+    expect($link?->label)->toBe('Gastos de mi equipo')
+        ->and($link?->pending)->toBe(1)
+        ->and($link?->detail)->toBe(['missingReceipts' => 0, 'missingTotal' => '0.00', 'missingFirst' => null, 'advances' => [], 'teamWaiting' => 1, 'teamUrl' => route('portal.expenses.team.show', $this->tenant->slug)]);
+});

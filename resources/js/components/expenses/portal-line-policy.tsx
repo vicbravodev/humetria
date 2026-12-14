@@ -5,8 +5,9 @@ import type { PortalPolicy } from '@/types';
 
 /**
  * What the person's policy says of a line as it is typed (C-17): without invoice, what it takes (`tellsCaps`); and why it
- * goes past it, asked as soon as what is typed does, or once the server said so. The request's other lines without invoice
- * count as `restCents`.
+ * goes past it, asked as soon as what is typed does, or once the server said so, unless it is asked later (`asksWhy`, an
+ * expense kept to ask for later or without its receipt yet: P14). The request's other lines without invoice count as
+ * `restCents`.
  */
 export default function PortalLinePolicy({
     index,
@@ -15,6 +16,7 @@ export default function PortalLinePolicy({
     restCents,
     error,
     tellsCaps = false,
+    asksWhy = true,
 }: {
     index: number;
     line: { categoryId: string; amount: string; withoutInvoice: boolean };
@@ -22,6 +24,7 @@ export default function PortalLinePolicy({
     restCents: number;
     error: string | undefined;
     tellsCaps?: boolean;
+    asksWhy?: boolean;
 }) {
     const caps =
         tellsCaps && line.withoutInvoice && policy.noInvoice !== null
@@ -34,7 +37,7 @@ export default function PortalLinePolicy({
                 <p className="text-meta text-muted-foreground">{caps}</p>
             )}
             {(error !== undefined ||
-                overrunsPolicy(line, policy, restCents)) && (
+                (asksWhy && overrunsPolicy(line, policy, restCents))) && (
                 <PortalOverrunField index={index} error={error} />
             )}
         </>

@@ -19,7 +19,10 @@ interface PendingWork
     /** A source of the company itself, not of a module: it counts whatever tools the company has (WhatsApp's words to accept). */
     public const string COMPANY = 'company';
 
-    /** The company module this source belongs to (CompanyModules key: 'vacations', 'expenses', 'attendance', 'onboarding', 'recruitment', 'complaints', 'nom037', 'nom035'), or COMPANY. */
+    /** A source of Empleados, which every company has: like COMPANY it needs no module, but its rows go in a tab of their own. */
+    public const string ORGANIZATION = 'organization';
+
+    /** The company module this source belongs to (CompanyModules key: 'vacations', 'expenses', 'attendance', 'onboarding', 'recruitment', 'complaints', 'nom037', 'nom035'), COMPANY or ORGANIZATION. */
     public function module(): string;
 
     /** Whether this person may resolve anything of this kind at all (permissions only, no query). */

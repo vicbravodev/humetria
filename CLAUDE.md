@@ -96,6 +96,7 @@ Http/{Controllers,Requests,Middleware}/  Listeners/  Jobs/  Notifications/  Exce
   el enlace personal (`/s/r/{token}`) toma una sola respuesta y el abierto con su QR (`/s/{token}`) sirve a todos mientras la
   aplicación esté abierta; su tableta (`/s/k/{slug}/…`) entra con la cookie cifrada que dejó el panel, buena para una sola
   aplicación, con throttle por dirección; `complaints-public.php`, el canal de denuncias;
+  `organization-signup-public.php`, el formulario de alta de un centro (`/alta/{token}`), sin sesión ni cookies, con boleto firmado;
   `worker-api.php`, la API de la app de la persona (`/api/worker/v1`), sin cuenta, cookies ni CSRF: la invitación va en el
   cuerpo, se entra firmando con la llave del teléfono y la sesión es un `Bearer` (`RequireAppSession`, nunca el usuario de la
   petición); `recruitment-public.php`, la página de empleos de cada empresa, la postulación y el seguimiento del candidato;
@@ -139,7 +140,8 @@ Http/{Controllers,Requests,Middleware}/  Listeners/  Jobs/  Notifications/  Exce
   la llave (ver su README).
 - `Operations`: consola de la plataforma para el superadmin: salud del sistema (colas, trabajos fallidos, latido del
   programador, webhooks) y mensajería en conteos; sin tablas, nunca datos de personas.
-- `Organization`: áreas, empleados, niveles de puesto, líneas de reporte (organigrama).
+- `Organization`: áreas, empleados, niveles de puesto, líneas de reporte (organigrama), enlaces de alta por centro y sus
+  solicitudes (ver su README).
 - `Recruitment`: reclutamiento: requisiciones, vacantes y página de empleos, candidatos y su proceso, entrevistas, ofertas,
   IA de apoyo, privacidad y retención de candidatos (ver su README).
 - `Responses`: respuestas anónimas y tamizaje de Guía I.

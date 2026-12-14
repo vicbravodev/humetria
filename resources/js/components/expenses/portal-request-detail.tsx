@@ -41,7 +41,7 @@ export default function PortalRequestDetail({
             {canCancel && (
                 <PortalCancel
                     slug={slug}
-                    requestId={request.id}
+                    request={request}
                     given={advance && request.status === 'in_review'}
                 />
             )}

@@ -47,6 +47,14 @@ final readonly class LineDraft
         return $reason === '' ? throw new RequestRefused('overrun_reason_missing', $index) : $reason;
     }
 
+    /** Why it goes past the policy, as the person wrote it, trimmed; null when they wrote nothing. */
+    public function writtenOverrunReason(): ?string
+    {
+        $reason = trim($this->overrunReason ?? '');
+
+        return $reason === '' ? null : $reason;
+    }
+
     public function withCategory(string $categoryId): self
     {
         return new self($categoryId, $this->amountCents, $this->spentOn, $this->description, $this->pdf, $this->photo, $this->xml, $this->overrunReason, $this->paidWith);

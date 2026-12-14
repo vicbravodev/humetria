@@ -31,6 +31,7 @@ describe('pendingTabs', () => {
                 'expenses',
                 'attendance',
                 'onboarding',
+                'signups',
                 'recruitment',
                 'complaints',
                 'telework',
@@ -42,11 +43,36 @@ describe('pendingTabs', () => {
             'Gastos',
             'Asistencia',
             'Ingresos',
+            'Solicitudes de alta',
             'Reclutamiento',
             'Quejas',
             'NOM-037',
             'Guía I',
             'Canales',
+        ]);
+    });
+
+    it('puts the requests of alta right after Ingresos in the menu', () => {
+        expect(
+            pendingTabs(
+                { recruitment: 1, signups: 2, onboarding: 0 },
+                'signups',
+            ),
+        ).toEqual([
+            { tool: null, label: 'Todo', count: 3, active: false },
+            { tool: 'onboarding', label: 'Ingresos', count: 0, active: false },
+            {
+                tool: 'signups',
+                label: 'Solicitudes de alta',
+                count: 2,
+                active: true,
+            },
+            {
+                tool: 'recruitment',
+                label: 'Reclutamiento',
+                count: 1,
+                active: false,
+            },
         ]);
     });
 

@@ -34,6 +34,7 @@ export default function Employees({
     employees,
     counts,
     plan_limit: planLimit,
+    signup_waiting: signupWaiting,
     filters,
     genders,
     staff_groups,
@@ -42,6 +43,7 @@ export default function Employees({
     employees: Paginated<EmployeeRow>;
     counts: EmployeeCounts;
     plan_limit: PlanLimit | null;
+    signup_waiting: number;
     filters: EmployeeFilters;
     genders: ChoiceOption[];
     staff_groups: ChoiceOption[];
@@ -83,7 +85,11 @@ export default function Employees({
                             : headcountText(counts)
                     }
                 >
-                    <EmployeesActions choices={choices} limit={planLimit} />
+                    <EmployeesActions
+                        choices={choices}
+                        limit={planLimit}
+                        signupWaiting={signupWaiting}
+                    />
                 </PageHeader>
                 <PlanLimitNotice
                     limit={planLimit}

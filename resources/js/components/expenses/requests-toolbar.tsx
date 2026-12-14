@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { X } from 'lucide-react';
+import InvoiceLookupDialog from '@/components/expenses/invoice-lookup-dialog';
 import CountTabs from '@/components/humetria/count-tabs';
 import SearchField from '@/components/humetria/search-field';
 import { Button } from '@/components/ui/button';
@@ -11,16 +12,19 @@ import type { ExpenseQueueTab } from '@/types';
 
 /**
  * Narrows the requests: a tab per state with how many it holds, a search by the name of who asked, and the work center
- * they came narrowed to (from Ajustes), which can be taken away.
+ * they came narrowed to (from Ajustes), which can be taken away. Accounting, or the owner who holds it, also looks an
+ * invoice up by its folio from here.
  */
 export default function RequestsToolbar({
     filters,
     center,
     counts,
+    canFindInvoice,
 }: {
     filters: { tab: ExpenseQueueTab; q: string; center: string };
     center: { value: string; label: string } | null;
     counts: Record<ExpenseQueueTab, number>;
+    canFindInvoice: boolean;
 }) {
     const tenantSlug = useTenantSlug();
     const { text, type } = useQueryFilters(
@@ -54,6 +58,7 @@ export default function RequestsToolbar({
                         </Link>
                     </Button>
                 )}
+                {canFindInvoice && <InvoiceLookupDialog />}
             </div>
             <CountTabs
                 label="Estado de las solicitudes"

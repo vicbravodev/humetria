@@ -181,6 +181,8 @@ final class TemplateRegistry implements TemplateCatalog
             // Meta was shown another amount here.
             $notice('expense_return_due_v1', 'Tiene que devolver {{monto}} de su anticipo en {{empresa}}. Los detalles están en su portal.', 'Ver mi anticipo', NoticeTopic::Expenses, mandatory: true, optOut: false, examples: ['monto' => '$350.00']),
             $notice('expense_settled_v1', 'Su anticipo de {{monto}} en {{empresa}} quedó liquidado por {{forma}}. Puede ver el detalle en su portal.', 'Ver mi anticipo', NoticeTopic::Expenses),
+            // Gastos por enviar (plan «Por enviar», §5): not submitted yet; until Meta approves it, the warning goes by mail only.
+            $notice('expense_drafts_prune_v1', 'Tiene gastos por enviar en {{empresa}} sin cambios desde hace casi 90 días. Se borrarán el {{fecha}} si no los pide ni los cambia; puede revisarlos en su portal.', 'Ver mis gastos', NoticeTopic::Expenses),
         ];
     }
 

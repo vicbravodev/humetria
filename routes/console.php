@@ -27,6 +27,7 @@ use App\Modules\Engagement\Actions\AnnounceUpcomingPulses;
 use App\Modules\Engagement\Actions\CloseExpiredSurveys;
 use App\Modules\Engagement\Actions\LaunchScheduledPulses;
 use App\Modules\Engagement\Support\Results\ItemStatisticsReport;
+use App\Modules\Expenses\Actions\PruneDrafts;
 use App\Modules\Expenses\Actions\RouteRequests as RouteExpenseRequests;
 use App\Modules\Interventions\Actions\SendProgramDigests;
 use App\Modules\Leave\Actions\GrantEntitlements;
@@ -39,7 +40,9 @@ use App\Modules\Messaging\Actions\ResumeWhatsApp;
 use App\Modules\Messaging\Actions\WatchFailures;
 use App\Modules\Onboarding\Actions\RemindNewcomers;
 use App\Modules\Operations\Contracts\SchedulerHeartbeat;
+use App\Modules\Organization\Actions\PurgeSignupRequests;
 use App\Modules\Organization\Actions\RehashIdentityDocuments;
+use App\Modules\Organization\Actions\SendSignupDigests;
 use App\Modules\Recruitment\Actions\RemindExpiringOffers;
 use App\Modules\Recruitment\Actions\RemindInterviews;
 use App\Modules\Recruitment\Actions\RemindPendingRequisitions;
@@ -251,6 +254,11 @@ Artisan::command('expenses:route-requests', function (RouteExpenseRequests $rout
     $this->info("Solicitudes movidas: {$done['moved']}, avisos al dueño: {$done['ownerAlerts']}, recordatorios: {$done['reminders']}, vencidas: {$done['overdue']}");
 })->purpose('Move each expense request whose manager cannot take it or let it run out to the next one up, tell the owner what accounting cannot take, remind of the proof due soon and mark the advances overdue');
 
+Artisan::command('expenses:prune-drafts', function (PruneDrafts $prune): void {
+    $done = $prune->handle();
+    $this->info("Gastos por enviar avisados: {$done['warned']}, borrados: {$done['pruned']}, de bajas avisados: {$done['noticed']}");
+})->purpose('Drop the expenses people keep to ask for later and left unchanged 90 days, warning each person 7 days before, and tell HR and accounting of the ones of people who left');
+
 // Sessions of the app that ended more than a day ago.
 Schedule::command('sanctum:prune-expired --hours=24')->dailyAt('03:40')->onOneServer()->withoutOverlapping();
 Schedule::command('campaigns:close-expired')->hourly()->onOneServer()->withoutOverlapping();
@@ -354,6 +362,9 @@ Schedule::command('leave:grant-entitlements')->dailyAt('00:30')->timezone(config
 Schedule::command('leave:route-requests')->dailyAt('00:40')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
 // After Vacaciones: who is away today is known, and a step nobody answered moves up first thing in the day.
 Schedule::command('expenses:route-requests')->dailyAt('00:50')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
+// After Gastos routes its requests: what a person kept to ask for later and left 90 days goes with its files; a run again drops
+// nothing twice, and the warning the night marks waits until 8 in the morning.
+Schedule::command('expenses:prune-drafts')->dailyAt('01:10')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
 // In the local morning, after 8: the reminders reach the person at the start of the working day; a run again reminds nobody twice.
 Schedule::command('onboarding:remind-newcomers')->dailyAt('08:30')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
 // In the local morning, so the reminder arrives at the start of the working day; a run again reminds nobody twice.
@@ -409,6 +420,18 @@ Artisan::command('conversations:purge', function (PurgeConversations $purge): in
 })->purpose('Delete the demo conversations whose last message is past the retention, with their messages and files; the STOP stays');
 
 Schedule::command('conversations:purge')->dailyAt('03:35')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
+
+Artisan::command('organization:send-signup-digests', function (SendSignupDigests $sendDigests): void {
+    $this->info('Resúmenes enviados: '.$sendDigests->handle());
+})->purpose('Email whoever manages the organization the requests that came by a signup link in the last day');
+
+Schedule::command('organization:send-signup-digests')->dailyAt('08:45')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
+
+Artisan::command('organization:purge-signup-requests', function (PurgeSignupRequests $purge): void {
+    $this->info('Solicitudes de alta borradas: '.$purge->handle());
+})->purpose('Erase the signup requests RH decided 30 days ago or more; each company\'s audit trail keeps how many');
+
+Schedule::command('organization:purge-signup-requests')->dailyAt('03:55')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
 Schedule::command('announcements:refresh')->everyMinute()->onOneServer()->withoutOverlapping();
 
 // A data request of a person (ARCO): by hand, with the phone asked for on a hidden prompt so it stays out of the terminal history.

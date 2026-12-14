@@ -16,7 +16,10 @@ use App\Modules\Expenses\Support\NullCfdiVerifier;
 use App\Modules\Expenses\Support\SatCfdiVerifier;
 use App\Modules\Organization\Events\EmployeeDeactivated;
 use App\Modules\Organization\Events\ManagerChanged;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -38,5 +41,8 @@ final class ExpensesServiceProvider extends ServiceProvider
     {
         Event::listen(ManagerChanged::class, RerouteOnManagerChange::class);
         Event::listen(EmployeeDeactivated::class, RerouteOnDeactivation::class);
+
+        // Each person looks up a few folios a minute: enough to clear up a refused invoice, never to sweep the company's.
+        RateLimiter::for('expenses-invoice-lookup', fn (Request $request): Limit => Limit::perMinute(30)->by('expenses-invoice-lookup:'.($request->user()->id ?? $request->ip())));
     }
 }

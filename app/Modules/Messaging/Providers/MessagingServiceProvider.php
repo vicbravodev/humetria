@@ -14,6 +14,7 @@ use App\Modules\Messaging\Contracts\PlatformDeliveries;
 use App\Modules\Messaging\Contracts\TemplateCatalog;
 use App\Modules\Messaging\Contracts\WhatsAppChat;
 use App\Modules\Messaging\Contracts\WhatsAppGateway;
+use App\Modules\Messaging\Contracts\WorkerInviteChannel;
 use App\Modules\Messaging\Support\ChannelDeliveryTallies;
 use App\Modules\Messaging\Support\ChannelRules;
 use App\Modules\Messaging\Support\CloudApiWhatsAppChat;
@@ -47,6 +48,7 @@ final class MessagingServiceProvider extends ServiceProvider
         $this->app->bind(TemplateCatalog::class, TemplateRegistry::class);
         $this->app->bind(ChannelConsent::class, fn (Application $app): ChannelRules => $app->make(ChannelRules::class));
         $this->app->bind(ChannelPicker::class, fn (Application $app): ChannelRules => $app->make(ChannelRules::class));
+        $this->app->bind(WorkerInviteChannel::class, fn (Application $app): ChannelRules => $app->make(ChannelRules::class));
         $this->app->bind(WhatsAppGateway::class, config()->boolean('whatsapp.enabled') ? CloudApiWhatsAppGateway::class : NullWhatsAppGateway::class);
         // Conversations binds the real one; bindIf, so neither order of the providers replaces it.
         $this->app->bindIf(ChatInbox::class, NullChatInbox::class);

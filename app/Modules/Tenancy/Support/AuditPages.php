@@ -58,6 +58,8 @@ final class AuditPages
         'expenses' => 'Gastos', // @pest-mutate-ignore: RemoveArrayItem
         'compensation' => 'Compensación', // @pest-mutate-ignore: RemoveArrayItem
         'employee' => 'Personas', // @pest-mutate-ignore: RemoveArrayItem
+        'signup_link' => 'Enlaces de alta', // @pest-mutate-ignore: RemoveArrayItem
+        'signup_request' => 'Solicitudes de alta', // @pest-mutate-ignore: RemoveArrayItem
         'assistant' => 'Humi', // @pest-mutate-ignore: RemoveArrayItem
         'sso' => 'Inicio de sesión único', // @pest-mutate-ignore: RemoveArrayItem
         'tenancy' => 'Canales de comunicación', // @pest-mutate-ignore: RemoveArrayItem
@@ -124,6 +126,9 @@ final class AuditPages
         'recurring' => 'Recurrente', // @pest-mutate-ignore: RemoveArrayItem
         'one_time' => 'Una sola vez', // @pest-mutate-ignore: RemoveArrayItem
         'draft' => 'Borrador', // @pest-mutate-ignore: RemoveArrayItem
+        // Where a looked-up invoice was (`expenses.invoice_looked_up`); `draft` reads as «Borrador», above.
+        'request' => 'Solicitud', // @pest-mutate-ignore: RemoveArrayItem
+        'none' => 'Ningún lado', // @pest-mutate-ignore: RemoveArrayItem
         'issued' => 'Emitido', // @pest-mutate-ignore: RemoveArrayItem
         'owner' => 'Dueño', // @pest-mutate-ignore: RemoveArrayItem
         'hr' => 'RH', // @pest-mutate-ignore: RemoveArrayItem
@@ -376,6 +381,8 @@ final class AuditPages
         'approved' => 'Aprobada', // @pest-mutate-ignore: RemoveArrayItem
         'released' => 'Liberado', // @pest-mutate-ignore: RemoveArrayItem
         'line_id' => 'Gasto', // @pest-mutate-ignore: RemoveArrayItem
+        'folio_ending' => 'Folio que termina en', // @pest-mutate-ignore: RemoveArrayItem
+        'found' => 'Encontrada en', // @pest-mutate-ignore: RemoveArrayItem
         'accepted' => 'Aceptado', // @pest-mutate-ignore: RemoveArrayItem
         'paid' => 'Pagado', // @pest-mutate-ignore: RemoveArrayItem
         'returned' => 'Devuelto', // @pest-mutate-ignore: RemoveArrayItem
