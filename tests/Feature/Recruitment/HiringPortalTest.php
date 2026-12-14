@@ -55,6 +55,9 @@ beforeEach(function (): void {
     Notification::fake();
     $this->a = Tenant::factory()->create(['slug' => 'acme', 'trade_name' => 'Aceros del Norte']);
     $this->actingAs($this->owner = memberOf($this->a, TenantRole::Owner));
+    // Fixed, not Faker's: every page shares the signed-in user, and a random `@example.com` would match the privacy
+    // assertions that look for the candidates' contact data.
+    $this->owner->update(['email' => 'duena@acme.mx']);
     workIn($this->a);
     resolve(EnsureRecruitmentDefaults::class)->handle();
     $this->center = WorkCenter::factory()->create(['tenant_id' => $this->a->id, 'name' => 'CEDIS Escobedo']);
@@ -239,7 +242,7 @@ function hiringTeam(object $test): void
 {
     markHiringManager($test, $test->boss);
     $test->laura = memberOf($test->a, TenantRole::Recruiter);
-    $test->laura->update(['name' => 'Laura Garza']);
+    $test->laura->update(['name' => 'Laura Garza', 'email' => 'laura@acme.mx']);
     $test->key = "employee:{$test->boss->id}";
     $test->mine = hiringVacancy($test->a, 'Técnico de mantenimiento eléctrico', ['hiring_manager_employee_id' => $test->boss->id]);
     $test->daniel = hiringApplicant($test->mine, 'Daniel Rocha Garza');
@@ -337,7 +340,7 @@ section('«Contratación» in the portal', function (): void {
             ->where('vacancy.title', 'Técnico de mantenimiento eléctrico')
             ->where('candidates.total', 2)
             ->where('candidates.data', fn ($rows) => collect($rows)->pluck('name')->sort()->values()->all() === ['Daniel Rocha Garza', 'Óscar Medina Ruiz']));
-        $props = json_encode($response->inertiaProps(), JSON_THROW_ON_ERROR);
+        $props = json_encode($response->inertiaProps(), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
 
         expect($props)->not->toContain('Sofía Cantú')->not->toContain('Ana Torres')->not->toContain('@example.com')->not->toContain('+5281');
     });
@@ -357,7 +360,7 @@ section('«Contratación» in the portal', function (): void {
             ->where('candidate.ai', ['met' => 1, 'of' => 1, 'criteria' => [['text' => 'Lectura de diagramas eléctricos', 'verdict' => 'meets']]])
             ->where('candidate.evaluation.interviewId', $this->interview->id)
             ->where('candidate.evaluation.questions.0.text', '¿Cómo localizaría una falla en el contactor?'));
-        $props = json_encode($response->inertiaProps(), JSON_THROW_ON_ERROR);
+        $props = json_encode($response->inertiaProps(), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
 
         expect($props)->not->toContain('TEXTO-DEL-CV-SECRETO')->not->toContain('CITA-DEL-CV')->not->toContain('@example.com')->not->toContain('+5281')
             ->and(AuditEntry::query()->where('event', 'recruitment.candidate_viewed')->sole()->only(['subject_id', 'metadata']))
