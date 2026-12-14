@@ -76,6 +76,10 @@ it('accepts a receipt of $1,245 for its cap of $1,000, keeps that it was partial
     Log::shouldHaveReceived('info')->with('expenses.receipt_reviewed', Mockery::on(fn (array $context): bool => $context['partial'] === true && $context['accepted'] === true && $context['accepted_cents'] === 1_000_00));
 });
 
+it('keeps when a receipt was accepted up to its cap (C-29)', function (): void {
+    expect(acceptUpToCap(firstLine(overCap(1_245_00)))->fresh()?->reviewed_at?->toIso8601String())->toBe(now()->toIso8601String());
+});
+
 it('takes the lower cap of a receipt without invoice: the one without invoice of the policy', function (): void {
     $this->policy->update(['no_invoice_cap_cents' => 800_00]);
 

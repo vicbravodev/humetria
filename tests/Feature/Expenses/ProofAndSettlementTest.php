@@ -123,6 +123,14 @@ it('rejects a receipt with its reason, tells the person, and the request stays a
     expect($entry->event)->toBe('expenses.receipt_rejected')->and(json_encode($entry->metadata))->not->toContain('fecha');
 });
 
+// From when accounting may undo it (C-29): the moment it decided, whatever it decided.
+it('keeps when a receipt was reviewed, accepted or rejected', function (bool $accept): void {
+    $line = lineOf(inReview(), $this->hotel);
+
+    expect($line->reviewed_at)->toBeNull()
+        ->and(reviewLine($line, $accept)->fresh()?->reviewed_at?->toIso8601String())->toBe(now()->toIso8601String());
+})->with(['accepted' => [true], 'rejected' => [false]]);
+
 it('asks for the reason of a rejected receipt, 5 to 500 characters', function (?string $reason): void {
     $line = lineOf(inReview(), $this->hotel);
 

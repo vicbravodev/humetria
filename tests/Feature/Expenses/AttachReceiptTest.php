@@ -493,7 +493,7 @@ function rejectedLine(): ExpenseLine
 {
     ExpenseRequest::query()->whereKey(test()->line->request_id)->update(['status' => 'in_review', 'approver_employee_id' => null]);
     $line = resolve(AttachReceipt::class)->handle(test()->line->id, null, null, receiptFixture('photo.jpg'));
-    $line->forceFill(['status' => LineStatus::Rejected, 'rejection_reason' => 'La foto no se lee.'])->save();
+    $line->forceFill(['status' => LineStatus::Rejected, 'rejection_reason' => 'La foto no se lee.', 'reviewed_at' => now()->subDay()])->save();
 
     return $line;
 }
@@ -503,7 +503,8 @@ it('replaces a rejected receipt: the line waits for accounting again, and the ol
 
     $line = resolve(AttachReceipt::class)->replace($this->line->id, $this->ana->id, null, receiptFixture('policy.pdf'), null);
 
-    expect($line->fresh()?->only(['status', 'rejection_reason', 'photo_path']))->toBe(['status' => LineStatus::Pending, 'rejection_reason' => null, 'photo_path' => null])
+    // Waiting for accounting again: reviewed by nobody yet (C-29).
+    expect($line->fresh()?->only(['status', 'rejection_reason', 'photo_path', 'reviewed_at']))->toBe(['status' => LineStatus::Pending, 'rejection_reason' => null, 'photo_path' => null, 'reviewed_at' => null])
         ->and($line->pdf_path)->toEndWith('.pdf')
         ->and(receiptDisk()->exists($old ?? ''))->toBeFalse()
         ->and(receiptDisk()->allFiles())->toBe([$line->pdf_path])

@@ -139,6 +139,8 @@ final readonly class AttachReceipt
                     'deductible' => $invoice !== null,
                     'status' => LineStatus::Pending,
                     'rejection_reason' => null,
+                    // Waiting for accounting again: reviewed by nobody yet (C-29).
+                    'reviewed_at' => null,
                     // Read again with each receipt: an invoice is held only to the cap of its category, a ticket also to the caps
                     // without invoice, counting what its request has without one before it (C-17, C-27).
                     'exceeds_policy' => LineTerms::flags(

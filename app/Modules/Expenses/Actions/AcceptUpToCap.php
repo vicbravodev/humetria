@@ -54,7 +54,7 @@ final readonly class AcceptUpToCap
             $cap = $terms->upToCap($line->category_id, $line->cfdi_uuid !== null, $line->amount_cents)
                 ?? throw ValidationException::withMessages(['line' => 'Este comprobante no se puede aceptar hasta el tope: no se pasa de su tope o su política no lo permite.']);
 
-            $line->update(['status' => LineStatus::Accepted, 'accepted_cents' => $cap]);
+            $line->update(['status' => LineStatus::Accepted, 'accepted_cents' => $cap, 'reviewed_at' => now()]);
             $this->audit->handle($by->isOwner ? 'expenses.decided_by_owner' : 'expenses.receipt_accepted', $request, [
                 'employee_id' => $request->employee_id,
                 'line_id' => $line->id,
