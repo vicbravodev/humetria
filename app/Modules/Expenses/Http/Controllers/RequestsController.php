@@ -15,6 +15,7 @@ use App\Modules\Expenses\Actions\ResolveOverdue;
 use App\Modules\Expenses\Actions\ReviewLine;
 use App\Modules\Expenses\Actions\UndoPayment;
 use App\Modules\Expenses\Actions\UndoReceiptReview;
+use App\Modules\Expenses\Actions\UndoRelease;
 use App\Modules\Expenses\Actions\UndoReturn;
 use App\Modules\Expenses\Data\Decider;
 use App\Modules\Expenses\Enums\OverdueResolution;
@@ -65,6 +66,11 @@ final class RequestsController extends Controller
     public function release(AccountingDecisionRequest $request, mixed $tenant, string $expenseRequest, ReleaseAdvance $release, CurrentTenant $company, MemberLookup $members): RedirectResponse
     {
         return $this->answer($expenseRequest, 'Anticipo liberado.', fn (Decider $by) => $release->handle($expenseRequest, $by, $request->releasedCents()), $request, $tenant, $company, $members);
+    }
+
+    public function undoRelease(AccountingDecisionRequest $request, mixed $tenant, string $expenseRequest, UndoRelease $undo, CurrentTenant $company, MemberLookup $members): RedirectResponse
+    {
+        return $this->answer($expenseRequest, 'Entrega deshecha: el anticipo vuelve a contabilidad.', fn (Decider $by) => $undo->handle($expenseRequest, $by, $request->string('reason')->toString()), $request, $tenant, $company, $members);
     }
 
     public function reject(AccountingDecisionRequest $request, mixed $tenant, string $expenseRequest, RejectRequest $reject, CurrentTenant $company, MemberLookup $members): RedirectResponse

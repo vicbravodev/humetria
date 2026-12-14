@@ -4,17 +4,21 @@ declare(strict_types=1);
 
 use App\Models\AuditEntry;
 use App\Modules\Expenses\Actions\ConfirmReturn;
+use App\Modules\Expenses\Actions\ReleaseAdvance;
 use App\Modules\Expenses\Actions\ReviewLine;
 use App\Modules\Expenses\Actions\UndoPayment;
 use App\Modules\Expenses\Actions\UndoReceiptReview;
+use App\Modules\Expenses\Actions\UndoRelease;
 use App\Modules\Expenses\Actions\UndoReturn;
 use App\Modules\Expenses\Data\Decider;
+use App\Modules\Expenses\Enums\ApprovalDecision;
 use App\Modules\Expenses\Enums\LineStatus;
 use App\Modules\Expenses\Enums\OverdueResolution;
 use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Enums\ReversalKind;
 use App\Modules\Expenses\Enums\SettledBy;
 use App\Modules\Expenses\Exceptions\AlreadyDecided;
+use App\Modules\Expenses\Models\ExpenseApproval;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Models\ExpenseReversal;
@@ -33,7 +37,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Validation\ValidationException;
 
-mutates(UndoPayment::class, UndoReturn::class, UndoReceiptReview::class);
+mutates(UndoPayment::class, UndoReturn::class, UndoReceiptReview::class, UndoRelease::class);
 mutates(UndoStep::class, AccountingStep::class);
 
 // Accounting undoes one of its decisions (C-29): with its reason, within the term of the company, and only accounting
@@ -515,5 +519,134 @@ it('undoes the review of a receipt from the panel and says so, never of another 
 
     expect(hotelOf($request)->status)->toBe(LineStatus::Pending)
         ->and(hotelOf($other)->status)->toBe(LineStatus::Accepted);
+    toldNobody();
+});
+
+// The release of an advance.
+
+/** An advance of Ana of $4,200 approved by her manager and released by accounting on Friday 20 November. */
+function releasedAdvance(array $attributes = []): ExpenseRequest
+{
+    $advance = ExpenseRequest::factory()->status(RequestStatus::Released)->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id, 'released_at' => '2026-11-20 18:00:00', 'proof_due_on' => '2026-12-07', 'proof_reminded_at' => '2026-12-02 15:00:00', 'step_started_on' => '2026-11-10', ...$attributes]);
+    ExpenseApproval::factory()->create(['tenant_id' => test()->tenant->id, 'request_id' => $advance->id, 'decided_at' => '2026-11-18 18:00:00']);
+    accountingDecided($advance, ApprovalDecision::Approved, '2026-11-20 18:00:00');
+
+    return $advance;
+}
+
+function accountingDecided(ExpenseRequest $request, ApprovalDecision $decision, string $at): ExpenseApproval
+{
+    return ExpenseApproval::factory()->create([
+        'tenant_id' => $request->tenant_id, 'request_id' => $request->id, 'level' => null, 'approver_employee_id' => null, 'decided_by_employee_id' => null,
+        'decided_by_user_id' => test()->carla->id, 'decision' => $decision, 'reason' => $decision === ApprovalDecision::Rejected ? 'Sin presupuesto este mes.' : null, 'decided_at' => $at,
+    ]);
+}
+
+function undoRelease(ExpenseRequest $advance, ?Decider $by = null, string $reason = UNDO_REASON): ExpenseRequest
+{
+    return resolve(UndoRelease::class)->handle($advance->id, $by ?? Decider::accountant(test()->carla->id), $reason);
+}
+
+it('undoes the release of an advance: it waits for accounting again, nothing given, and its approval no longer counts', function (): void {
+    $advance = releasedAdvance();
+    $approval = ExpenseApproval::query()->whereNull('level')->sole();
+
+    undoRelease($advance);
+
+    expect($advance->refresh()->only(['status', 'released_cents', 'released_at', 'proof_due_on', 'proof_reminded_at', 'owner_alerted_at']))
+        ->toBe(['status' => RequestStatus::AwaitingAccounting, 'released_cents' => null, 'released_at' => null, 'proof_due_on' => null, 'proof_reminded_at' => null, 'owner_alerted_at' => null])
+        ->and($advance->step_started_on->toDateString())->toBe('2026-11-23')
+        ->and(ExpenseReversal::query()->sole()->only(['kind', 'approval_id', 'line_id']))->toBe(['kind' => ReversalKind::Release, 'approval_id' => $approval->id, 'line_id' => null])
+        ->and(ExpenseReversal::query()->sole()->decided_at->toIso8601String())->toBe('2026-11-20T18:00:00+00:00')
+        ->and(AuditEntry::query()->sole()->metadata)->toMatchArray(['kind' => 'release']);
+    toldNobody();
+
+    // Released again, it is a new decision, which can be undone in its turn.
+    resolve(ReleaseAdvance::class)->handle($advance->id, Decider::accountant($this->carla->id), 3_000_00);
+    expect($advance->refresh()->released_cents)->toBe(3_000_00);
+    undoRelease($advance);
+    expect(ExpenseReversal::query()->count())->toBe(2)
+        ->and(ExpenseReversal::query()->pluck('approval_id')->sort()->values()->all())->toBe(ExpenseApproval::query()->whereNull('level')->pluck('id')->sort()->values()->all());
+});
+
+it('undoes the latest release that still counts, by when it was decided, never a rejection nor a manager\'s', function (): void {
+    $advance = releasedAdvance();
+    $latest = ExpenseApproval::query()->whereNull('level')->sole();
+    // A later release already undone, and a later rejection: neither is the release that counts.
+    $undone = accountingDecided($advance, ApprovalDecision::Approved, '2026-11-21 18:00:00');
+    ExpenseReversal::factory()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'kind' => ReversalKind::Release, 'approval_id' => $undone->id]);
+    accountingDecided($advance, ApprovalDecision::Rejected, '2026-11-22 18:00:00');
+    ExpenseApproval::factory()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'level' => 2, 'decided_at' => '2026-11-23 15:00:00']);
+
+    undoRelease($advance);
+
+    expect(ExpenseReversal::query()->where('approval_id', '<>', $undone->id)->sole()->approval_id)->toBe($latest->id);
+});
+
+it('undoes a release only while nothing else happened after it', function (Closure $advance, string $error): void {
+    $advance = $advance();
+
+    expect(fn () => undoRelease($advance))->toThrow($error)
+        ->and(ExpenseReversal::query()->count())->toBe(0)
+        ->and($advance->refresh()->released_cents)->not->toBeNull();
+})->with([
+    'an expense proven' => [function () {
+        $advance = releasedAdvance();
+        receipt($advance, 'Hospedaje', 1_000_00, LineStatus::Pending);
+
+        return $advance;
+    }, ValidationException::class],
+    'overdue' => [fn () => releasedAdvance(['overdue_at' => '2026-12-08 06:50:00']), ValidationException::class],
+    'its proof sent' => [fn () => releasedAdvance(['status' => RequestStatus::InReview]), AlreadyDecided::class],
+]);
+
+it('keeps what was asked for ahead when it undoes a release', function (): void {
+    $advance = releasedAdvance();
+    $estimate = ExpenseLine::factory()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id]);
+
+    undoRelease($advance);
+
+    expect($estimate->refresh()->status)->toBe(LineStatus::Pending);
+});
+
+it('undoes a release once, and of an advance released only', function (): void {
+    $advance = releasedAdvance();
+    undoRelease($advance);
+
+    expect(fn () => undoRelease($advance))->toThrow(AlreadyDecided::class)
+        ->and(ExpenseReversal::query()->count())->toBe(1);
+});
+
+it('undoes no release it cannot find the approval of', function (): void {
+    $advance = releasedAdvance();
+    ExpenseApproval::query()->whereNull('level')->delete();
+
+    expect(fn () => undoRelease($advance))->toThrow(AlreadyDecided::class);
+});
+
+it('undoes a release within the term only', function (): void {
+    undoDays(1);
+    $this->travelTo('2026-11-24 06:00:00');
+
+    expect(fn () => undoRelease(releasedAdvance()))->toThrow(ValidationException::class, 'Ya pasó el plazo para deshacer esta decisión.');
+});
+
+it('never lets an accountant undo the release of their own advance', function (): void {
+    $advance = releasedAdvance();
+    $this->carla->forceFill(['email' => 'ana@acme.test'])->save();
+
+    expect(fn () => undoRelease($advance))->toThrow(AuthorizationException::class);
+});
+
+it('undoes a release from the panel and says so, never as the manager', function (): void {
+    $advance = releasedAdvance();
+
+    $this->actingAs(memberOf($this->tenant, TenantRole::Hr))->post(route('tenant.expenses.requests.undo-release', [$this->tenant, $advance]), ['reason' => UNDO_REASON])->assertForbidden();
+    $this->actingAs($this->carla)->post(route('tenant.expenses.requests.undo-release', [$this->tenant, $advance]), ['reason' => str_repeat('a', 501)])->assertSessionHasErrors('reason');
+    $this->post(route('tenant.expenses.requests.undo-release', [$this->tenant, $advance]), ['reason' => UNDO_REASON])
+        ->assertRedirect(route('tenant.expenses.requests.show', [$this->tenant, $advance]))
+        ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'Entrega deshecha: el anticipo vuelve a contabilidad.']);
+
+    expect($advance->refresh()->status)->toBe(RequestStatus::AwaitingAccounting);
     toldNobody();
 });

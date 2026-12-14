@@ -299,6 +299,7 @@ final class RoutePermissions
         'tenant.expenses.requests.undo-paid' => 'approve-expenses-accounting', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.expenses.requests.undo-returned' => 'approve-expenses-accounting', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.expenses.lines.undo' => 'approve-expenses-accounting', // @pest-mutate-ignore: RemoveArrayItem
+        'tenant.expenses.requests.undo-release' => 'approve-expenses-accounting', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.expenses.requests.returned' => 'approve-expenses-accounting', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.expenses.requests.overdue' => 'approve-expenses-accounting', // @pest-mutate-ignore: RemoveArrayItem
         'tenant.expenses.invoices.lookup' => 'approve-expenses-accounting', // @pest-mutate-ignore: RemoveArrayItem

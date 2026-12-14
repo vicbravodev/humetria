@@ -6,6 +6,7 @@ namespace App\Modules\Expenses\Support;
 
 use App\Actions\RecordAudit;
 use App\Modules\Expenses\Data\Decider;
+use App\Modules\Expenses\Enums\ApprovalDecision;
 use App\Modules\Expenses\Enums\ReversalKind;
 use App\Modules\Expenses\Models\ExpenseApproval;
 use App\Modules\Expenses\Models\ExpenseLine;
@@ -37,6 +38,22 @@ final readonly class UndoStep
     public static function today(): string
     {
         return CarbonImmutable::now(config()->string('app.display_timezone'))->toDateString();
+    }
+
+    /**
+     * The last `$decision` of accounting on the whole request that still counts, the latest by when it was decided: the one
+     * a release or a rejection undoes. Null when there is none.
+     */
+    public function lastOfAccounting(ExpenseRequest $request, ApprovalDecision $decision): ?ExpenseApproval
+    {
+        return ExpenseApproval::query()
+            ->where('request_id', $request->id)
+            ->whereNull('level')
+            ->where('decision', $decision)
+            ->whereNotIn('id', ExpenseReversal::query()->select('approval_id')->whereNotNull('approval_id'))
+            ->orderByDesc('decided_at')
+            ->orderByDesc('id')
+            ->first();
     }
 
     /** Keeps the reversal, and the audit trail by its ids. */
