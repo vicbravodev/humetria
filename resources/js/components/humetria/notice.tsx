@@ -31,7 +31,7 @@ const TONES: Record<
 /**
  * Something on the page needs a look, without alarm (pantallas: Empleados, Eval-Borrador): "3 personas no tienen
  * correo ni celular". The sentence starts with the fact in bold; the action that fixes it goes at the right, or under it
- * when the row is too narrow for both (the sentence never shrinks below 12rem). The icon says what kind of look it is
+ * when the row is too narrow for both (the sentence never shrinks below 12rem, and its icon always stays beside it). The icon says what kind of look it is
  * (a scale for a legal note, a shield for sensitive data); by default, the circle. `size="portal"` reads at 16 px, the
  * size of the person's portal and the public channel, with the icon at the first line of a text of several.
  * `tone="confidential"` says who may see what the page holds (the cases of a complaint, who needs care after Guía I): a
@@ -73,19 +73,27 @@ export default function Notice({
                 className,
             )}
         >
-            <Icon
-                aria-hidden
-                className={cn(
-                    'size-5 shrink-0',
-                    portal && 'mt-0.5',
-                    look.iconColor,
-                )}
-            />
             <div
-                data-slot="notice-text"
-                className="min-w-0 flex-[1_1_12rem] space-y-2 [&_strong]:font-semibold"
+                data-slot="notice-body"
+                className={cn(
+                    'flex min-w-0 flex-[1_1_14.25rem] gap-x-4',
+                    portal ? 'items-start gap-x-3' : 'items-center',
+                )}
             >
-                {children}
+                <Icon
+                    aria-hidden
+                    className={cn(
+                        'size-5 shrink-0',
+                        portal && 'mt-0.5',
+                        look.iconColor,
+                    )}
+                />
+                <div
+                    data-slot="notice-text"
+                    className="min-w-0 flex-1 space-y-2 [&_strong]:font-semibold"
+                >
+                    {children}
+                </div>
             </div>
             {action}
         </div>

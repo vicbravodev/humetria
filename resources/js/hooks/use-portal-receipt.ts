@@ -18,6 +18,21 @@ export type PortalReceipt = {
     start: (invoiced: boolean) => void;
 };
 
+/** The names the receipt goes by: those of a request's first line, or those of an expense kept to ask for later. */
+export type ReceiptNames = { invoice: string; receipt: string };
+
+/** The names of a request's first line, as the server expects them (PortalExpenseRequest). */
+export const FIRST_LINE_RECEIPT: ReceiptNames = {
+    invoice: 'invoice_0',
+    receipt: 'receipt_0',
+};
+
+/** What an expense kept to ask for later goes by (DraftRequest, DraftReceiptRequest). */
+export const PENDING_RECEIPT: ReceiptNames = {
+    invoice: 'invoice',
+    receipt: 'receipt',
+};
+
 /** Whether a file is the XML of an invoice, by its type or its name. */
 export function isInvoiceXml(file: { name: string; type: string }): boolean {
     return (

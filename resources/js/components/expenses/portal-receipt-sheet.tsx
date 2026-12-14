@@ -3,7 +3,11 @@ import type { ReactNode } from 'react';
 import PortalReceiptChoice from '@/components/expenses/portal-receipt-choice';
 import BottomSheet from '@/components/humetria/bottom-sheet';
 import { Button } from '@/components/ui/button';
-import type { PortalReceipt } from '@/hooks/use-portal-receipt';
+import {
+    FIRST_LINE_RECEIPT,
+    type PortalReceipt,
+    type ReceiptNames,
+} from '@/hooks/use-portal-receipt';
 import type { RouteFormDefinition } from '@/wayfinder';
 
 type Errors = Partial<Record<string, string>>;
@@ -12,7 +16,7 @@ type Errors = Partial<Record<string, string>>;
  * A receipt sent from the phone, in a BottomSheet (lienzo PortalSinFactura): with its invoice (the XML, and its
  * PDF) or without one (the photo of the ticket, big at the top), what else the form asks (`children`), and its button
  * stuck to the foot where the thumb is. The file lives on the page (`receipt`): it may come from the camera before the sheet
- * opens, and goes as the first line's (`receipt_0`, or `invoice_0` for the XML).
+ * opens, and goes as the first line's (`receipt_0`, or `invoice_0` for the XML) or by the names given (`names`).
  */
 export default function PortalReceiptSheet({
     title,
@@ -20,6 +24,7 @@ export default function PortalReceiptSheet({
     form,
     submit,
     receipt,
+    names = FIRST_LINE_RECEIPT,
     children,
 }: {
     title: string;
@@ -27,6 +32,7 @@ export default function PortalReceiptSheet({
     form: RouteFormDefinition<'post'>;
     submit: string;
     receipt: PortalReceipt;
+    names?: ReceiptNames;
     children?: (errors: Errors) => ReactNode;
 }) {
     return (
@@ -49,8 +55,9 @@ export default function PortalReceiptSheet({
                         ? data
                         : {
                               ...data,
-                              [receipt.invoiced ? 'invoice_0' : 'receipt_0']:
-                                  file,
+                              [receipt.invoiced
+                                  ? names.invoice
+                                  : names.receipt]: file,
                           };
                 }}
                 onSuccess={() => {
@@ -65,6 +72,7 @@ export default function PortalReceiptSheet({
                         <div className="grid content-start gap-5 pb-5">
                             <PortalReceiptChoice
                                 receipt={receipt}
+                                names={names}
                                 errors={errors}
                             />
                             {children?.(errors)}

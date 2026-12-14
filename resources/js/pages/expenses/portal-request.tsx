@@ -27,6 +27,7 @@ export default function ExpensesPortalRequest({
     request,
     lines,
     canSubmitProof,
+    missingReceipts,
     canCancel,
     today,
     categories,
@@ -39,6 +40,8 @@ export default function ExpensesPortalRequest({
     lines: PortalExpenseLine[];
     canAddProof: boolean;
     canSubmitProof: boolean;
+    /** How many expenses spent of the advance still wait for their receipt: the proof does not go without them. */
+    missingReceipts: number;
     canCancel: boolean;
     today: string;
     categories: ExpenseOption[];
@@ -54,8 +57,12 @@ export default function ExpensesPortalRequest({
             company={company}
             back={show.url(slug)}
             actions={
-                proving && canSubmitProof ? (
-                    <PortalSendProof slug={slug} requestId={request.id} />
+                proving && (canSubmitProof || missingReceipts > 0) ? (
+                    <PortalSendProof
+                        slug={slug}
+                        requestId={request.id}
+                        lines={lines}
+                    />
                 ) : undefined
             }
         >

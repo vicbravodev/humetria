@@ -6,6 +6,7 @@ declare(strict_types=1);
 // name starts with portal.expenses.
 
 use App\Http\Middleware\RequirePortalTool;
+use App\Modules\Expenses\Http\Controllers\PortalDraftsController;
 use App\Modules\Expenses\Http\Controllers\PortalExpensesController;
 use App\Modules\Expenses\Http\Controllers\PortalProofController;
 use App\Modules\Expenses\Http\Controllers\PortalTeamController;
@@ -36,6 +37,19 @@ Route::middleware([ResolveWorkerTenant::class, RequirePortalTool::class.':expens
         Route::post('requests/{request}/nothing-spent', [PortalProofController::class, 'nothingSpent'])->name('portal.expenses.requests.nothing');
         Route::post('requests/{request}/cancel', [PortalProofController::class, 'cancel'])->name('portal.expenses.requests.cancel');
     });
+
+    // What the person keeps to ask for later («Por enviar»): keeping, changing, its receipt, moving it to an advance whose
+    // money was given, dropping it and asking for its reimbursement, each after a recent proof; only theirs (a 404
+    // otherwise). Its photo or PDF opens from its row.
+    Route::middleware(['throttle:portal-actions', 'worker.proof'])->whereUuid('pending')->group(function (): void {
+        Route::post('pending', [PortalDraftsController::class, 'store'])->name('portal.expenses.pending.store');
+        Route::post('pending/{pending}', [PortalDraftsController::class, 'update'])->name('portal.expenses.pending.update');
+        Route::post('pending/{pending}/receipt', [PortalDraftsController::class, 'receipt'])->name('portal.expenses.pending.receipt');
+        Route::post('pending/{pending}/move', [PortalDraftsController::class, 'move'])->name('portal.expenses.pending.move');
+        Route::post('pending/{pending}/remove', [PortalDraftsController::class, 'remove'])->name('portal.expenses.pending.remove');
+        Route::post('reimbursements', [PortalDraftsController::class, 'send'])->name('portal.expenses.reimbursements.store');
+    });
+    Route::get('pending/{pending}/file', [PortalDraftsController::class, 'file'])->whereUuid('pending')->middleware('throttle:portal-views')->name('portal.expenses.pending.file');
 
     // A manager answers the requests of their team that wait for them, whatever their own center, and downloads their
     // receipts: one that is not theirs to answer is a 404. Answering takes a recent proof.

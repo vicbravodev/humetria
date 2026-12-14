@@ -15,4 +15,5 @@ export const EXPENSES_AUDIT_LABELS: Record<string, string> = {
     'expenses.receipt_viewed': 'Comprobante de gasto descargado',
     'expenses.decided_by_owner':
         'Gasto resuelto por el dueño en lugar de contabilidad',
+    'expenses.invoice_looked_up': 'Factura de gasto buscada por su folio',
 };

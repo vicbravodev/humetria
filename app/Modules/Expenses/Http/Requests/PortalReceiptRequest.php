@@ -23,7 +23,7 @@ final class PortalReceiptRequest extends FormRequest
      */
     public function rules(): array
     {
-        return PortalExpenseRequest::receiptRules(0);
+        return [...PortalExpenseRequest::receiptRules(0), 'overrun_reason' => ['nullable', 'string', 'max:500']];
     }
 
     /**
@@ -32,6 +32,14 @@ final class PortalReceiptRequest extends FormRequest
     public function messages(): array
     {
         return PortalExpenseRequest::receiptMessages();
+    }
+
+    /** Why the line goes past the policy with this receipt, as the person wrote it (AttachReceipt trims it). */
+    public function overrunReason(): ?string
+    {
+        $reason = $this->input('overrun_reason');
+
+        return is_string($reason) ? $reason : null;
     }
 
     /**

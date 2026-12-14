@@ -131,6 +131,12 @@ describe('the traffic', () => {
         ]);
     });
 
+    it('names in Spanish the warning that the expenses to send are about to go', () => {
+        expect(templateLabel('expense_drafts_prune_v1')).toBe(
+            'Gastos por enviar por borrarse · v1',
+        );
+    });
+
     it('names the category of a template', () => {
         expect(categoryLabel('UTILITY')).toBe('Utilidad');
         expect(categoryLabel('AUTHENTICATION')).toBe('Autenticación');

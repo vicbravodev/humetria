@@ -4,23 +4,19 @@ import InputError from '@/components/humetria/input-error';
 import { Label } from '@/components/ui/label';
 
 /**
- * The first and the last day of the expense, «Del» and «Al» side by side on the design system's calendar (a sheet from
- * the bottom on the phone), each 48 px tall, the last never before the first: from today on for an advance, up to today
- * for what was already spent.
+ * The first and the last day of the expense of an advance, «Del» and «Al» side by side on the design system's calendar (a
+ * sheet from the bottom on the phone), each 48 px tall, from today on and the last never before the first.
  */
 export default function PortalDatesField({
     today,
-    spent,
     firstError,
     lastError,
 }: {
     today: string;
-    spent: boolean;
     firstError: string | undefined;
     lastError: string | undefined;
 }) {
     const [first, setFirst] = useState('');
-    const max = spent ? today : undefined;
 
     return (
         <div className="grid grid-cols-2 gap-2 [&_[data-slot=input-group]]:h-12">
@@ -30,8 +26,7 @@ export default function PortalDatesField({
                     id="expense-starts-on"
                     name="starts_on"
                     required
-                    min={spent ? undefined : today}
-                    max={max}
+                    min={today}
                     value={first}
                     onChange={setFirst}
                     prompt="Elija una fecha"
@@ -47,8 +42,7 @@ export default function PortalDatesField({
                     id="expense-ends-on"
                     name="ends_on"
                     required
-                    min={first !== '' ? first : spent ? undefined : today}
-                    max={max}
+                    min={first !== '' ? first : today}
                     prompt="Elija una fecha"
                     voice="usted"
                     invalid={lastError !== undefined}

@@ -52,6 +52,7 @@ const TEMPLATES: Record<string, string> = {
     expense_paid: 'Reembolso pagado',
     expense_return_due: 'Saldo por devolver',
     expense_settled: 'Anticipo liquidado',
+    expense_drafts_prune: 'Gastos por enviar por borrarse',
     onboarding_documents: 'Documentos de ingreso por subir',
     onboarding_documents_reminder: 'Recordatorio de documentos de ingreso',
     onboarding_document_rejected: 'Documento de ingreso rechazado',

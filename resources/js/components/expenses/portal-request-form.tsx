@@ -1,24 +1,17 @@
 import { Form } from '@inertiajs/react';
-import { useState } from 'react';
 import PortalDatesField from '@/components/expenses/portal-dates-field';
-import PortalKindField from '@/components/expenses/portal-kind-field';
 import PortalLinesField from '@/components/expenses/portal-lines-field';
 import PortalProjectField from '@/components/expenses/portal-project-field';
+import PortalReasonField from '@/components/expenses/portal-reason-field';
 import InputError from '@/components/humetria/input-error';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { store } from '@/routes/portal/expenses/requests';
-import type {
-    ExpenseOption,
-    PortalExpenseRequest,
-    PortalPolicy,
-} from '@/types';
+import type { ExpenseOption, PortalPolicy } from '@/types';
 
 /**
- * The person asks for an advance (what it is estimated in, by category) or a reimbursement (what was spent, each with its
- * day and receipt): why, for which project if any and the days of the expense. It never sends by itself and its button is
- * never off: the server says what is missing.
+ * The person asks for an advance (P9): why, for which project if any, the days of the expense and what it is estimated in,
+ * by category. What was already spent goes through «Por enviar». It never sends by itself and its button is never off: the
+ * server says what is missing.
  */
 export default function PortalRequestForm({
     slug,
@@ -34,9 +27,6 @@ export default function PortalRequestForm({
     policy: PortalPolicy;
     projects: ExpenseOption[];
 }) {
-    const [kind, setKind] = useState<PortalExpenseRequest['kind']>('advance');
-    const spent = kind === 'reimbursement';
-
     return (
         <Form
             {...store.form(slug)}
@@ -45,36 +35,23 @@ export default function PortalRequestForm({
         >
             {({ processing, errors }) => (
                 <>
-                    <PortalKindField value={kind} onChange={setKind} />
+                    <input type="hidden" name="kind" value="advance" />
                     <InputError message={errors['kind']} />
-                    <div className="grid gap-2">
-                        <Label htmlFor="expense-reason">¿Para qué es?</Label>
-                        <Input
-                            id="expense-reason"
-                            name="reason"
-                            maxLength={1000}
-                            placeholder="Por ejemplo: Visita a la planta de Monterrey"
-                            className="h-12"
-                            aria-invalid={
-                                errors['reason'] === undefined
-                                    ? undefined
-                                    : true
-                            }
-                        />
-                        <InputError message={errors['reason']} />
-                    </div>
+                    <PortalReasonField
+                        id="expense-reason"
+                        label="¿Para qué es?"
+                        error={errors['reason']}
+                    />
                     <PortalProjectField
                         projects={projects}
                         error={errors['project_id']}
                     />
                     <PortalDatesField
                         today={today}
-                        spent={spent}
                         firstError={errors['starts_on']}
                         lastError={errors['ends_on']}
                     />
                     <PortalLinesField
-                        spentBy={spent ? today : null}
                         categories={categories}
                         policy={policy}
                         errors={errors}

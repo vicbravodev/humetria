@@ -3,8 +3,8 @@ import BottomSheet from '@/components/humetria/bottom-sheet';
 import type { ExpenseOption, PortalPolicy } from '@/types';
 
 /**
- * «Nueva solicitud» as a BottomSheet over the page: the form of an advance or a reimbursement, and nothing else; its
- * title and «Cerrar» stay on top while the form scrolls under them.
+ * «Pedir anticipo» as a BottomSheet over the page: the form of an advance, and nothing else; its title and «Cerrar» stay on
+ * top while the form scrolls under them.
  */
 export default function PortalRequestSheet({
     slug,
@@ -28,8 +28,8 @@ export default function PortalRequestSheet({
         <BottomSheet
             open={open}
             onOpenChange={onOpenChange}
-            title="Nueva solicitud"
-            description="Pida dinero antes de gastar o el reembolso de lo que ya gastó."
+            title="Pedir anticipo"
+            description="Pida dinero antes de gastar."
         >
             <PortalRequestForm
                 slug={slug}

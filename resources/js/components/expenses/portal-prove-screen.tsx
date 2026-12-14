@@ -3,9 +3,13 @@ import PortalLineFix from '@/components/expenses/portal-line-fix';
 import PortalNothingSpent from '@/components/expenses/portal-nothing-spent';
 import PortalProveHead from '@/components/expenses/portal-prove-head';
 import PortalProveMoney from '@/components/expenses/portal-prove-money';
+import PortalReceiptSheet from '@/components/expenses/portal-receipt-sheet';
 import PortalRequestError from '@/components/expenses/portal-request-error';
 import PortalSpentList from '@/components/expenses/portal-spent-list';
 import PortalWhatNow from '@/components/expenses/portal-what-now';
+import { usePortalReceipt } from '@/hooks/use-portal-receipt';
+import { receipt as attach } from '@/routes/portal/expenses/lines';
+import { useState } from 'react';
 import type {
     ExpenseOption,
     PortalExpenseDetail,
@@ -14,9 +18,9 @@ import type {
 } from '@/types';
 
 /**
- * Proving an advance whose money was given (lienzos PortalComprobar, PortalNoGaste, PortalVencido): how much is proven and
- * what is left, each expense with its state, and the camera first to add another; before adding any, «No gasté nada». Past
- * its day it says so first, and what to do.
+ * Proving an advance whose money was given (lienzos PortalComprobar, PortalNoGaste, PortalVencido, GV2Anticipo): how much
+ * is proven and what is left, each expense with its state and the receipt it still waits for, and the camera first to add
+ * another; before adding any, «No gasté nada». Past its day it says so first, and what to do.
  */
 export default function PortalProveScreen({
     slug,
@@ -34,6 +38,8 @@ export default function PortalProveScreen({
     policy: PortalPolicy;
 }) {
     const spent = lines.filter((line) => line.phase === 'actual');
+    const receipt = usePortalReceipt();
+    const [target, setTarget] = useState<PortalExpenseLine | null>(null);
 
     return (
         <>
@@ -46,7 +52,7 @@ export default function PortalProveScreen({
                     released={request.released}
                     lines={lines}
                     overdue={request.overdue}
-                    pendingLabel="Por enviar"
+                    pendingLabel="Agregado"
                 />
             )}
             {request.overdue && (
@@ -58,16 +64,25 @@ export default function PortalProveScreen({
             )}
             <PortalSpentList
                 id="expense-proof"
-                title={`Sus gastos · ${spent.length}`}
+                title={`Gastos del anticipo · ${spent.length}`}
                 slug={slug}
                 requestId={request.id}
                 lines={spent}
-                pendingLabel="Por enviar"
-                actions={(line) => (
+                pendingLabel={null}
+                actions={(line, close) => (
                     <PortalLineFix
                         slug={slug}
                         requestId={request.id}
                         line={line}
+                        onReceipt={(file) => {
+                            setTarget(line);
+                            close();
+                            if (file === null) {
+                                receipt.start(true);
+                            } else {
+                                receipt.take(file);
+                            }
+                        }}
                     />
                 )}
             />
@@ -78,6 +93,19 @@ export default function PortalProveScreen({
                 categories={categories}
                 policy={policy}
             />
+            {target !== null && (
+                <PortalReceiptSheet
+                    title={`Comprobante de ${target.category}`}
+                    description="Se agrega a este gasto del anticipo."
+                    form={attach.form({
+                        tenant: slug,
+                        request: request.id,
+                        line: target.id,
+                    })}
+                    submit="Agregar comprobante"
+                    receipt={receipt}
+                />
+            )}
         </>
     );
 }

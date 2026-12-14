@@ -16,19 +16,28 @@ use App\Modules\Expenses\Jobs\VerifyCfdi;
 use App\Modules\Expenses\Models\ExpenseCategory;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpensePolicy;
+use App\Modules\Expenses\Models\ExpensePolicyCap;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Support\CfdiReader;
 use App\Modules\Expenses\Support\ReceiptFiles;
+use App\Modules\Expenses\Support\ReceiptIntake;
+use App\Modules\Expenses\Support\ReceiptLock;
+use App\Modules\Expenses\Support\RequestLock;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Enums\TenantRole;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use Tests\Support\LockProbe;
 
-mutates(AttachReceipt::class, ReceiptFiles::class);
+mutates(AttachReceipt::class, ReceiptFiles::class, ReceiptIntake::class);
+
+afterEach(fn () => LockProbe::release());
 
 // A receipt without an invoice (diseño §5.3): a photo or a PDF, never deductible, marked above the no-invoice cap of the
 // person's policy and never refused for it. The content decides what a file is, never its name.
@@ -168,7 +177,7 @@ it('marks the line without invoice that takes its request past the cap without i
     ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_cap_cents' => 1_000_00, 'no_invoice_request_cap_cents' => 500_00]);
     $in = ['tenant_id' => $this->tenant->id, 'request_id' => $this->line->request_id, 'category_id' => $this->taxi->id];
     // Counted: what the request already has without invoice. Not counted: an invoice, a receipt rejected, a line voided, another request.
-    ExpenseLine::factory()->actual()->create([...$in, 'amount_cents' => 300_00, 'photo_path' => 'receipts/taxi.jpg']);
+    ExpenseLine::factory()->actual()->create([...$in, 'amount_cents' => 300_00, 'photo_path' => 'receipts/taxi.jpg', 'spent_on' => '2026-11-09']);
     ExpenseLine::factory()->invoiced('7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d')->create([...$in, 'amount_cents' => 900_00]);
     ExpenseLine::factory()->actual()->create([...$in, 'amount_cents' => 900_00, 'photo_path' => 'receipts/x.jpg', 'status' => LineStatus::Rejected, 'rejection_reason' => 'No se lee.']);
     ExpenseLine::factory()->actual()->create([...$in, 'amount_cents' => 900_00, 'photo_path' => 'receipts/y.jpg', 'voided_at' => now()]);
@@ -181,6 +190,23 @@ it('marks the line without invoice that takes its request past the cap without i
     'a cent past it' => [200_01, true],
 ]);
 
+it('counts against the cap without invoice per request only what goes before the line, in the order spent_on, created_at, id', function (string $day, bool $exceeds): void {
+    ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_request_cap_cents' => 500_00]);
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $this->line->request_id, 'category_id' => $this->taxi->id, 'amount_cents' => 300_00, 'photo_path' => 'receipts/taxi.jpg', 'spent_on' => $day]);
+
+    expect(resolve(AttachReceipt::class)->handle($this->line->id, null, null, receiptFixture('photo.jpg'))->exceeds_policy)->toBe($exceeds);
+})->with([
+    'a ticket of the day before' => ['2026-11-09', true],
+    'a ticket of the day after' => ['2026-11-11', false],
+]);
+
+it('never counts what still waits for its receipt against the cap without invoice per request', function (): void {
+    ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_request_cap_cents' => 500_00]);
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $this->line->request_id, 'category_id' => $this->taxi->id, 'amount_cents' => 900_00, 'spent_on' => '2026-11-01']);
+
+    expect(resolve(AttachReceipt::class)->handle($this->line->id, null, null, receiptFixture('photo.jpg'))->exceeds_policy)->toBeFalse();
+});
+
 it('never counts an invoice against the cap without invoice per request', function (): void {
     invoicedCompany();
     ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_request_cap_cents' => 100_00]);
@@ -189,10 +215,20 @@ it('never counts an invoice against the cap without invoice per request', functi
     expect(resolve(AttachReceipt::class)->handle($this->line->id, expenseInvoice(), null, null)->exceeds_policy)->toBeFalse();
 });
 
-it('keeps the mark of a line already above the cap of its category', function (): void {
-    $this->line->forceFill(['exceeds_policy' => true])->save();
+it('keeps the mark of a line above the cap of its category', function (): void {
+    ExpensePolicyCap::factory()->create(['tenant_id' => $this->tenant->id, 'policy_id' => ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id])->id, 'category_id' => $this->taxi->id, 'max_cents' => 300_00]);
 
     expect(resolve(AttachReceipt::class)->handle($this->line->id, null, null, receiptFixture('photo.jpg'))->exceeds_policy)->toBeTrue();
+});
+
+// The mark is worked out again with each receipt, never added to the one it had (plan «Por enviar», §3).
+it('takes the mark off a line within its policy, whatever it had, and off a ticket once its invoice comes', function (): void {
+    invoicedCompany();
+    ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_cap_cents' => 300_00]);
+    $this->line->forceFill(['exceeds_policy' => true])->save();
+
+    expect(resolve(AttachReceipt::class)->handle($this->line->id, null, null, receiptFixture('photo.jpg'))->exceeds_policy)->toBeTrue()
+        ->and(resolve(AttachReceipt::class)->handle($this->line->id, expenseInvoice(), null, null)->exceeds_policy)->toBeFalse();
 });
 
 /** Ana works for XAXX010101000, the receiver of the CFDI of the hotel. */
@@ -270,8 +306,8 @@ it('takes the CFDI alone, without its PDF', function (): void {
 
 it('does not mark an invoiced line for the no-invoice cap, and keeps the mark of its category', function (bool $categoryMark): void {
     invoicedCompany();
-    ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_cap_cents' => 100_00]);
-    $this->line->forceFill(['exceeds_policy' => $categoryMark])->save();
+    $policy = ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_cap_cents' => 100_00]);
+    ExpensePolicyCap::factory()->create(['tenant_id' => $this->tenant->id, 'policy_id' => $policy->id, 'category_id' => $this->taxi->id, 'max_cents' => $categoryMark ? 349_99 : 350_00]);
 
     expect(resolve(AttachReceipt::class)->handle($this->line->id, expenseInvoice(), null, null)->exceeds_policy)->toBe($categoryMark);
 })->with(['under the cap of its category' => false, 'above it' => true]);
@@ -474,6 +510,35 @@ it('replaces a rejected receipt: the line waits for accounting again, and the ol
         ->and(($this->used)())->toBe(receiptDisk()->size($line->pdf_path ?? ''));
 });
 
+it('asks why of a rejected receipt replaced past the policy, the one written now over the one it had (C-17)', function (?string $now, ?string $kept, ?string $refusal, ?string $why): void {
+    ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_cap_cents' => 300_00]);
+    $old = rejectedLine();
+    $old->forceFill(['overrun_reason' => $kept])->save();
+
+    expect(attachRefusal(fn () => resolve(AttachReceipt::class)->replace($this->line->id, $this->ana->id, null, receiptFixture('policy.pdf'), null, $now)))->toBe($refusal)
+        ->and($this->line->fresh()?->only(['status', 'overrun_reason']))->toBe(['status' => $refusal === null ? LineStatus::Pending : LineStatus::Rejected, 'overrun_reason' => $why])
+        ->and(receiptDisk()->allFiles())->toHaveCount(1);
+})->with([
+    'none' => [null, null, 'overrun_reason_missing', null],
+    'blank' => ['  ', null, 'overrun_reason_missing', null],
+    'written now' => ['  Era de noche  ', 'Llovía', null, 'Era de noche'],
+    'kept' => [null, 'Llovía', null, 'Llovía'],
+]);
+
+it('asks no why of a rejected receipt replaced within the policy, nor of an advance still being proven (P14)', function (): void {
+    ExpensePolicy::factory()->create(['tenant_id' => $this->tenant->id, 'no_invoice_cap_cents' => 300_00]);
+    $advance = ExpenseRequest::factory()->status(RequestStatus::Released)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+    $proving = ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'category_id' => $this->taxi->id, 'amount_cents' => 350_00]);
+    rejectedLine();
+    $this->line->forceFill(['amount_cents' => 300_00])->save();
+
+    $within = resolve(AttachReceipt::class)->replace($this->line->id, $this->ana->id, null, receiptFixture('policy.pdf'), null, 'Sobra');
+    $past = resolve(AttachReceipt::class)->replace($proving->id, $this->ana->id, null, null, receiptFixture('photo.png'));
+
+    expect($within->fresh()?->only(['exceeds_policy', 'overrun_reason']))->toBe(['exceeds_policy' => false, 'overrun_reason' => null])
+        ->and($past->fresh()?->only(['exceeds_policy', 'overrun_reason']))->toBe(['exceeds_policy' => true, 'overrun_reason' => null]);
+});
+
 it('hands the request back to accounting once a rejected receipt is replaced: its days count from today', function (): void {
     rejectedLine();
     ExpenseRequest::query()->whereKey($this->line->request_id)->update(['step_started_on' => '2026-11-02', 'owner_alerted_at' => '2026-11-06 06:50:00']);
@@ -501,6 +566,37 @@ it('tells accounting a request is back for review once a rejected receipt is rep
     resolve(AttachReceipt::class)->replace($proving->id, $this->ana->id, null, null, receiptFixture('photo.png'));
 
     Queue::assertPushed(ExpenseToAccounting::class, 1);
+});
+
+it('hands back to accounting the proof of an advance in review whose receipt was rejected, as it does a reimbursement', function (): void {
+    $advance = ExpenseRequest::factory()->status(RequestStatus::InReview)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'step_started_on' => '2026-11-02']);
+    $line = ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'category_id' => $this->taxi->id, 'amount_cents' => 350_00, 'status' => LineStatus::Rejected, 'rejection_reason' => 'La foto no se lee.', 'photo_path' => 'receipts/old.jpg']);
+
+    resolve(AttachReceipt::class)->replace($line->id, $this->ana->id, null, receiptFixture('policy.pdf'), null);
+
+    expect($advance->fresh()?->step_started_on->toDateString())->toBe('2026-11-18');
+});
+
+it('waits for the lock of the request before it replaces a receipt, and keeps nothing', function (): void {
+    rejectedLine();
+    LockProbe::hold(RequestLock::TAKE, [RequestLock::key($this->line->request_id)]);
+
+    expect(fn () => resolve(AttachReceipt::class)->replace($this->line->id, $this->ana->id, null, receiptFixture('policy.pdf'), null))->toThrow(fn (QueryException $timeout) => expect($timeout->getCode())->toBe('55P03'))
+        ->and($this->line->fresh()?->only(['status', 'pdf_path']))->toBe(['status' => LineStatus::Rejected, 'pdf_path' => null]);
+});
+
+it('logs the receipt attached with its line, its request, how many files and its marks, nothing of what it says', function (): void {
+    Log::spy();
+
+    $line = resolve(AttachReceipt::class)->handle($this->line->id, null, receiptFixture('policy.pdf'), null);
+
+    Log::shouldHaveReceived('info')->with('expenses.receipt_attached', [
+        'line_id' => $line->id,
+        'request_id' => $line->request_id,
+        'files' => 1,
+        'deductible' => false,
+        'exceeds_policy' => false,
+    ])->once();
 });
 
 it('replaces an invoice with a photo, and the line keeps nothing of the invoice', function (): void {
@@ -645,3 +741,83 @@ it('refuses the same receipt sent twice at once (a retry from a phone): the data
         ->and(receiptDisk()->allFiles())->toBe([])
         ->and(($this->used)())->toBe(0);
 });
+
+// Whether a receipt is held runs inside the transaction of the line, with the lock of the receipt taken (plan «Por enviar»,
+// §4): nobody checks it while another keeps it. With another session holding that lock (the probe), the receipt waits, and
+// nothing is kept.
+
+it('waits for the lock of the invoice or the ticket before it checks who holds it, and keeps nothing', function (Closure $receipt, string $key): void {
+    invoicedCompany();
+    LockProbe::hold(ReceiptLock::TAKE, [ReceiptLock::keysInOrder($this->tenant->id, [$key])[0]]);
+
+    expect(fn () => resolve(AttachReceipt::class)->handle($this->line->id, ...$receipt()))->toThrow(fn (QueryException $timeout) => expect($timeout->getCode())->toBe('55P03'))
+        ->and(receiptDisk()->allFiles())->toBe([])
+        ->and($this->line->fresh()?->only(['cfdi_uuid', 'receipt_sha256']))->toBe(['cfdi_uuid' => null, 'receipt_sha256' => null]);
+})->with([
+    'an invoice' => [fn (): array => [expenseInvoice(), receiptFixture('policy.pdf'), null], '5f8e2a1c-3b4d-4e6f-9a7b-1c2d3e4f5a6b'],
+    'a ticket' => [fn (): array => [null, null, receiptFixture('photo.jpg')], hash_file('sha256', receiptFixture('photo.jpg')) ?: ''],
+]);
+
+it('says an invoice is used before what is wrong with its PDF or its amount', function (Closure $wrong): void {
+    invoicedCompany();
+    ExpenseLine::factory()->invoiced('5F8E2A1C-3B4D-4E6F-9A7B-1C2D3E4F5A6B')->create(['tenant_id' => $this->tenant->id, 'request_id' => $this->line->request_id, 'category_id' => $this->taxi->id]);
+
+    expect(invoiceRefusal(fn () => resolve(AttachReceipt::class)->handle($this->line->id, expenseInvoice(), $wrong(), null)))->toBe('invoice_used')
+        ->and(receiptDisk()->allFiles())->toBe([]);
+})->with([
+    'a PDF heavier than its limit' => [function (): string {
+        config(['expenses.max_document_kb' => 0]);
+
+        return receiptFixture('policy.pdf');
+    }],
+    'a PDF that is not one' => [fn (): string => receiptWith('texto plano')],
+    'an amount above its total' => [function (): string {
+        test()->line->forceFill(['amount_cents' => 10_403_21])->save();
+
+        return receiptFixture('policy.pdf');
+    }],
+]);
+
+it('says what is wrong with a ticket before that another line holds it', function (Closure $ticket, string $refusal): void {
+    [$pdf, $photo] = $ticket();
+    $request = ExpenseRequest::factory()->reimbursement()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+    ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $request->id, 'category_id' => $this->taxi->id, 'receipt_sha256' => hash_file('sha256', $photo ?? $pdf), 'photo_path' => 'receipts/ticket.jpg']);
+
+    expect(attachRefusal(fn () => resolve(AttachReceipt::class)->handle($this->line->id, null, $pdf, $photo)))->toBe($refusal)
+        ->and(receiptDisk()->allFiles())->toBe([]);
+})->with([
+    'a photo heavier than its limit' => [function (): array {
+        config(['expenses.max_photo_kb' => 0]);
+
+        return [null, receiptFixture('photo-with-gps.jpg')];
+    }, 'receipt_too_large'],
+    'a PDF that is not one' => [fn (): array => [receiptWith('texto plano'), null], 'receipt_unreadable'],
+]);
+
+// An expense a person keeps to ask for later holds its invoice and its ticket for the whole company (C-08; plan «Por
+// enviar», P1 and P2), and a line of any request never takes them while it does.
+
+it('refuses an invoice or a ticket an expense kept to ask for later holds, and keeps nothing', function (Closure $held, Closure $receipt, string $refusal): void {
+    invoicedCompany();
+    $held();
+
+    expect(attachRefusal(fn () => resolve(AttachReceipt::class)->handle($this->line->id, ...$receipt())))->toBe($refusal)
+        ->and(receiptDisk()->allFiles())->toBe([])
+        ->and(($this->used)())->toBe(0);
+})->with([
+    'the invoice, kept by the person' => [
+        fn () => App\Modules\Expenses\Models\ExpenseDraft::factory()->invoiced('5f8e2a1c-3b4d-4e6f-9a7b-1c2d3e4f5a6b')->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id, 'category_id' => test()->taxi->id]),
+        fn (): array => [expenseInvoice(), receiptFixture('policy.pdf'), null],
+        'invoice_pending',
+    ],
+    'the invoice, kept by someone else' => [
+        fn () => App\Modules\Expenses\Models\ExpenseDraft::factory()->invoiced('5f8e2a1c-3b4d-4e6f-9a7b-1c2d3e4f5a6b')->create(['tenant_id' => test()->tenant->id, 'category_id' => test()->taxi->id]),
+        fn (): array => [expenseInvoice(), receiptFixture('policy.pdf'), null],
+        'invoice_held',
+    ],
+    'the ticket' => [
+        fn () => App\Modules\Expenses\Models\ExpenseDraft::factory()->ticket(hash_file('sha256', receiptFixture('photo.jpg')) ?: '')->create(['tenant_id' => test()->tenant->id, 'category_id' => test()->taxi->id]),
+        fn (): array => [null, null, receiptFixture('photo.jpg')],
+        'receipt_used',
+    ],
+]);

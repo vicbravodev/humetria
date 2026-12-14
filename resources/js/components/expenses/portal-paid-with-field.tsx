@@ -8,10 +8,13 @@ export default function PortalPaidWithField({
     value,
     onChange,
     error,
+    name = 'lines[0][paid_with]',
 }: {
     value: ExpensePaidWith;
     onChange: (paidWith: ExpensePaidWith) => void;
     error: string | undefined;
+    /** The first line of a form's, unless said (an expense kept to ask for later, moved to an advance: `paid_with`). */
+    name?: string;
 }) {
     return (
         <div className="grid gap-2">
@@ -19,7 +22,7 @@ export default function PortalPaidWithField({
                 ¿Cómo lo pagó?
             </span>
             <SegmentedControl
-                name="lines[0][paid_with]"
+                name={name}
                 label="¿Cómo lo pagó?"
                 options={PAID_WITH_CHOICES}
                 value={value}
