@@ -672,6 +672,7 @@ return [
         'proof_business_days' => 'días hábiles para comprobar',
         'block_open_advances' => 'bloqueo de anticipos abiertos',
         'isr_cap_warnings' => 'topes de la ley del ISR',
+        'undo_days' => 'plazo para deshacer',
         'approver_id' => 'quien aprueba',
         'sat_prefixes' => 'claves del SAT',
         'enabled' => 'estado',

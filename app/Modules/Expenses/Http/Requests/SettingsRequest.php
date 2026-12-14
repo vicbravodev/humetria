@@ -10,7 +10,7 @@ use Illuminate\Foundation\Http\FormRequest;
 
 /**
  * The rules of Gastos for the whole company (diseño §5.5). Whoever manages Gastos only. The threshold is typed in pesos and
- * read as cents; empty means none.
+ * read as cents; empty means none, as the term to undo a decision.
  */
 final class SettingsRequest extends FormRequest
 {
@@ -37,6 +37,7 @@ final class SettingsRequest extends FormRequest
             'proof_business_days' => ['required', 'integer', 'between:1,60'],
             'block_open_advances' => ['nullable', 'boolean'],
             'isr_cap_warnings' => ['nullable', 'boolean'],
+            'undo_days' => ['nullable', 'integer', 'between:1,365'],
         ];
     }
 
@@ -69,5 +70,11 @@ final class SettingsRequest extends FormRequest
     public function isrCapWarnings(): bool
     {
         return $this->boolean('isr_cap_warnings', true);
+    }
+
+    /** The business days accounting has to undo a decision (C-29); empty or not sent, no limit. */
+    public function undoDays(): ?int
+    {
+        return $this->filled('undo_days') ? $this->integer('undo_days') : null;
     }
 }
