@@ -11,9 +11,11 @@ use App\Modules\Expenses\Enums\SatStatus;
 use App\Modules\Expenses\Models\ExpenseCategory;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseRequest;
+use App\Modules\Expenses\Models\ExpenseReversal;
 use App\Modules\Expenses\Support\CompanyExpenseOverview;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Contracts\CompanyModules;
+use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
 use Carbon\CarbonImmutable;
 
@@ -229,4 +231,27 @@ it('reads where Gastos stands in four queries when nothing was proven this month
     $this->expectsDatabaseQueryCount(4);
 
     expect(resolve(ExpenseOverview::class)->snapshot()->monthByCategory)->toBe([]);
+});
+
+// C-29: undoing is internal to accounting. Humi tells accounting how many of its decisions it undid this month, a count only
+// (never what, whose, who undid it nor why), and tells nobody else.
+it('tells accounting how many of its decisions it undid this month, and nobody else', function (): void {
+    $reversal = fn (string $undoneAt, ?Tenant $tenant = null) => ExpenseReversal::factory()->create(['tenant_id' => ($tenant ?? $this->a)->id, 'request_id' => ExpenseRequest::factory()->reimbursement()->status(RequestStatus::Settled)->create(['tenant_id' => ($tenant ?? $this->a)->id]), 'decided_at' => '2026-10-20 18:00:00', 'undone_at' => $undoneAt]);
+    // The first instant of November in Mexico City counts.
+    $reversal('2026-11-01 06:00:00');
+    $reversal('2026-11-19 18:00:00');
+    // Of October in Mexico City, or of another company: not this month's.
+    $reversal('2026-11-01 05:59:00');
+    $reversal('2026-11-10 18:00:00', $this->b);
+    $this->scope = assistantScopeIn($this->a, TenantRole::Accounting);
+
+    expect(expensesLine($this))->toMatchArray(['state' => 'up_to_date', 'summary' => 'No hay gastos por atender. Este mes, contabilidad deshizo 2 de sus decisiones.']);
+
+    ExpenseReversal::query()->whereNot('undone_at', '2026-11-19 18:00:00')->delete();
+
+    expect(expensesLine($this)['summary'])->toBe('No hay gastos por atender. Este mes, contabilidad deshizo 1 de sus decisiones.');
+
+    $this->scope = assistantScopeIn($this->a);
+
+    expect(expensesLine($this)['summary'])->toBe('No hay gastos por atender.');
 });
