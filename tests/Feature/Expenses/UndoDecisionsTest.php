@@ -20,6 +20,7 @@ use App\Modules\Expenses\Enums\ReversalKind;
 use App\Modules\Expenses\Enums\SettledBy;
 use App\Modules\Expenses\Exceptions\AlreadyDecided;
 use App\Modules\Expenses\Models\ExpenseApproval;
+use App\Modules\Expenses\Models\ExpenseCategory;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Models\ExpenseReversal;
@@ -37,6 +38,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Validation\ValidationException;
+use Inertia\Testing\AssertableInertia as Assert;
 
 mutates(UndoPayment::class, UndoReturn::class, UndoReceiptReview::class, UndoRelease::class, UndoRejection::class);
 mutates(UndoStep::class, AccountingStep::class);
@@ -745,3 +747,130 @@ it('undoes a rejection from the panel and says so, never as the manager', functi
     expect($advance->refresh()->status)->toBe(RequestStatus::AwaitingAccounting);
     toldNobody();
 });
+
+// What the panel shows of it: to accounting alone, what can still be undone and until when, and what was undone.
+
+it('offers accounting to undo a decision on the whole request, until the last day of the term', function (Closure $request, ?int $days, ?array $undo): void {
+    undoDays($days);
+    $request = $request();
+
+    $this->actingAs($this->carla)->get(route('tenant.expenses.requests.show', [$this->tenant, $request]))
+        ->assertInertia(fn (Assert $page) => $page->where('undo', $undo));
+})->with([
+    'a payment, without a limit' => [fn () => paid(), null, ['kind' => 'payment', 'until' => null]],
+    // Friday 20 → five business days: Friday 27.
+    'a payment, within five days' => [fn () => paid(), 5, ['kind' => 'payment', 'until' => '2026-11-27']],
+    'a return' => [fn () => returned(), null, ['kind' => 'return', 'until' => null]],
+    'a release' => [fn () => advanceReleased(), 1, ['kind' => 'release', 'until' => '2026-11-23']],
+    'a rejection' => [fn () => rejectedAdvance(), null, ['kind' => 'rejection', 'until' => null]],
+    'a payment past its term' => [fn () => paid(['settled_at' => '2026-11-18 18:00:00']), 1, null],
+    'an advance proven to the cent: its receipts, one by one' => [fn () => advanceProven(RequestStatus::Settled, 1_200_00, ['settled_by' => SettledBy::Proven]), null, null],
+    'a release proven since' => [function () {
+        $advance = advanceReleased();
+        receipt($advance, 'Hospedaje', 1_000_00, LineStatus::Pending);
+
+        return $advance;
+    }, null, null],
+    'a release overdue' => [fn () => advanceReleased(['overdue_at' => '2026-12-08 06:50:00']), null, null],
+    'a rejection of a manager' => [function () {
+        $advance = ExpenseRequest::factory()->status(RequestStatus::Rejected)->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id]);
+        ExpenseApproval::factory()->create(['tenant_id' => test()->tenant->id, 'request_id' => $advance->id, 'decision' => ApprovalDecision::Rejected, 'reason' => 'No hay viaje.']);
+
+        return $advance;
+    }, null, null],
+    'a rejection, the person with another open advance where that is blocked' => [function () {
+        ExpenseSetting::query()->update(['block_open_advances' => true]);
+        ExpenseRequest::factory()->status(RequestStatus::Released)->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id]);
+
+        return rejectedAdvance();
+    }, null, null],
+    'still with accounting' => [fn () => ExpenseRequest::factory()->status(RequestStatus::AwaitingAccounting)->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id]), null, null],
+]);
+
+it('offers accounting to undo the review of each receipt decided, until when, while the request is open', function (): void {
+    undoDays(2);
+    $request = reviewed(hotel: LineStatus::Rejected);
+    $request->forceFill(['status' => RequestStatus::InReview])->save();
+    receipt($request, 'Comida', 200_00, LineStatus::Accepted, ['reviewed_at' => '2026-11-17 18:00:00']);
+    receipt($request, 'Casetas', 100_00, LineStatus::Accepted, ['reviewed_at' => null]);
+
+    $this->actingAs($this->carla)->get(route('tenant.expenses.requests.show', [$this->tenant, $request]))
+        ->assertInertia(fn (Assert $page) => $page
+            // Hotel: rejected on Friday 20, two business days: Tuesday 24.
+            ->where('lines.0.undo', ['until' => '2026-11-24'])
+            // Taxi: still to review.
+            ->where('lines.1.undo', null)
+            // Meals: accepted on Tuesday 17, the term ran out on Thursday 19.
+            ->where('lines.2.undo', null)
+            // Tolls: reviewed before it was kept when.
+            ->where('lines.3.undo', null));
+
+    // Paid, its receipts wait for the payment to be undone.
+    $paid = reviewed(RequestStatus::Settled, taxi: LineStatus::Accepted, attributes: ['settled_at' => '2026-11-20 18:00:00']);
+    $this->get(route('tenant.expenses.requests.show', [$this->tenant, $paid]))
+        ->assertInertia(fn (Assert $page) => $page->where('lines.0.undo', null)->where('undo.kind', 'payment'));
+});
+
+it('offers the review of receipts to undo without a limit, and those of an advance proven to the cent', function (): void {
+    $advance = advanceProven(RequestStatus::Settled, 1_200_00, ['settled_by' => SettledBy::Proven]);
+
+    $this->actingAs($this->carla)->get(route('tenant.expenses.requests.show', [$this->tenant, $advance]))
+        ->assertInertia(fn (Assert $page) => $page->where('lines.0.undo', ['until' => null])->where('lines.1.undo', ['until' => null]));
+});
+
+it('shows accounting what was undone, oldest first, with who, when and why, and the approval undone as such', function (): void {
+    $advance = advanceReleased();
+    $approval = ExpenseApproval::query()->whereNull('level')->sole();
+    undoRelease($advance);
+    $this->travelTo('2026-11-23 18:30:00');
+    $reimbursement = reviewed(hotel: LineStatus::Rejected);
+    undoReceipt(hotelOf($reimbursement), reason: 'Sí se lee la foto.');
+
+    $this->actingAs($this->carla)->get(route('tenant.expenses.requests.show', [$this->tenant, $advance]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('reversals', [[
+                'id' => ExpenseReversal::query()->where('kind', 'release')->sole()->id, 'kind' => 'release', 'what' => 'Entrega del anticipo', 'who' => $this->carla->name,
+                'decidedOn' => '2026-11-20', 'undoneAt' => '2026-11-23T11:00:00-06:00', 'reason' => UNDO_REASON,
+            ]])
+            ->where('approvals.1.id', $approval->id)
+            ->where('approvals.1.undone', true)
+            ->where('approvals.0.undone', false));
+    $this->get(route('tenant.expenses.requests.show', [$this->tenant, $reimbursement]))
+        ->assertInertia(fn (Assert $page) => $page->where('reversals.0.what', 'Rechazo del comprobante de '.ExpenseCategory::query()->findOrFail(hotelOf($reimbursement)->category_id)->name)->where('reversals.0.undoneAt', '2026-11-23T12:30:00-06:00'));
+});
+
+it('names the acceptance of a receipt undone', function (): void {
+    $request = reviewed();
+    undoReceipt(hotelOf($request));
+
+    $this->actingAs($this->carla)->get(route('tenant.expenses.requests.show', [$this->tenant, $request]))
+        ->assertInertia(fn (Assert $page) => $page->where('reversals.0.what', 'Aceptación del comprobante de '.ExpenseCategory::query()->findOrFail(hotelOf($request)->category_id)->name));
+});
+
+it('shows nothing of it to whoever does not approve as accounting, nor to accounting on what it asked for: the approval undone is left out', function (Closure $who): void {
+    $advance = advanceReleased();
+    undoRelease($advance);
+    resolve(ReleaseAdvance::class)->handle($advance->id, Decider::accountant($this->carla->id), null);
+    $user = $who();
+
+    $this->actingAs($user)->get(route('tenant.expenses.requests.show', [$this->tenant, $advance]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('undo', null)
+            ->where('reversals', [])
+            ->has('approvals', 2)
+            ->where('approvals.1.undone', false));
+})->with([
+    'a viewer' => [fn () => memberOf(test()->tenant, TenantRole::Viewer)],
+    'the person, of accounting' => [function () {
+        test()->carla->forceFill(['email' => 'ana@acme.test'])->save();
+
+        return test()->carla;
+    }],
+    'the owner alone, who asked' => [function () {
+        Employee::query()->where('email', test()->owner->email)->delete();
+        test()->ana->forceFill(['email' => test()->owner->email])->save();
+        test()->carla->forceFill(['email' => 'carla@otra.test'])->save();
+
+        return test()->owner;
+    }],
+]);

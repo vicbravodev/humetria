@@ -12,16 +12,4 @@ enum ReversalKind: string
     case Return = 'return';
     case Release = 'release';
     case Rejection = 'rejection';
-
-    /** What the history of the panel says was undone. */
-    public function label(): string
-    {
-        return match ($this) {
-            self::Receipt => 'Revisión de comprobante',
-            self::Payment => 'Pago',
-            self::Return => 'Devolución',
-            self::Release => 'Entrega del anticipo',
-            self::Rejection => 'Rechazo',
-        };
-    }
 }

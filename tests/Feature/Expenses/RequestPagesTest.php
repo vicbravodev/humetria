@@ -34,8 +34,9 @@ const EXPENSES_REQUESTS_QUERIES = 15;
 
 // The same, then the request, its project, its approvals, its people and their areas, the members of the company (whether
 // whoever looks asked for it, and who decided), the people with their email, what was spent (for its balance), the center
-// of the person and its company, its lines and their categories, and for the review the policies and the person's place in them.
-const EXPENSES_REQUEST_QUERIES = 26;
+// of the person and its company, its lines and their categories, for the review the policies and the person's place in them,
+// and what accounting undid of it and its term to undo (C-29).
+const EXPENSES_REQUEST_QUERIES = 28;
 
 beforeEach(function (): void {
     $this->tenant = Tenant::factory()->create(['slug' => 'acme']);
@@ -274,7 +275,7 @@ it('opens a request with who had it, what each one decided, its lines and what t
                 'proven' => null, 'owed' => null, 'returned' => null, 'shortfall' => null, 'parentId' => null, 'overdueResolution' => null,
                 'releasedOn' => null, 'center' => $center, 'area' => $area, 'settledOn' => null, 'overdue' => false, 'toPay' => null,
             ])
-            ->where('approvals', [['id' => $approval->id, 'step' => 'Nivel 1', 'who' => 'Beto Ruiz', 'decision' => 'approved', 'decisionLabel' => 'Aprobó', 'decidedOn' => '2026-11-03', 'reason' => null]])
+            ->where('approvals', [['id' => $approval->id, 'step' => 'Nivel 1', 'who' => 'Beto Ruiz', 'decision' => 'approved', 'decisionLabel' => 'Aprobó', 'decidedOn' => '2026-11-03', 'reason' => null, 'undone' => false]])
             ->where('lines.0.id', $line->id)
             ->where('lines.0.exceedsPolicy', true)
             ->where('lines.0.sat', 'not_found')
@@ -787,8 +788,8 @@ it('opens an advance given or settled in a fixed number of queries', function (R
 })->with([
     // The same as any request, without a project to name, and what was proven.
     'released' => [RequestStatus::Released, EXPENSES_REQUEST_QUERIES],
-    // And the reimbursement of what was missing.
-    'settled' => [RequestStatus::Settled, EXPENSES_REQUEST_QUERIES + 1],
+    // And the reimbursement of what was missing, and whether that or a cancellation closed its receipts to be undone.
+    'settled' => [RequestStatus::Settled, EXPENSES_REQUEST_QUERIES + 3],
 ]);
 
 it('says «Vencido» of an advance overdue and unresolved, as its tab counts it, and «Entregado» while in time', function (): void {

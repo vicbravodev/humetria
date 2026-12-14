@@ -7,7 +7,9 @@ namespace App\Modules\Expenses\Support;
 use App\Actions\RecordAudit;
 use App\Modules\Expenses\Data\Decider;
 use App\Modules\Expenses\Enums\ApprovalDecision;
+use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Enums\ReversalKind;
+use App\Modules\Expenses\Enums\SettledBy;
 use App\Modules\Expenses\Models\ExpenseApproval;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseRequest;
@@ -32,6 +34,22 @@ final readonly class UndoStep
         if (! UndoWindow::open($decidedAt, ExpenseSetting::forCurrent()->undo_days)) {
             throw ValidationException::withMessages(['request' => 'Ya pasó el plazo para deshacer esta decisión.']);
         }
+    }
+
+    /**
+     * Why the receipts of a request can no longer be undone, or null while they can (C-29): it was paid, its return was
+     * confirmed, or the advance was closed otherwise: resolved as overdue, cancelled by the person (who left it owing too,
+     * with what they gave up on voided), or with a reimbursement of what was missing. Paid or returned, that is undone first.
+     */
+    public static function closed(ExpenseRequest $request): ?string
+    {
+        return match (true) {
+            $request->settled_by === SettledBy::Paid => 'Primero deshaz el pago del reembolso.',
+            $request->settled_by === SettledBy::Returned => 'Primero deshaz la devolución del anticipo.',
+            $request->status === RequestStatus::Settled && ($request->settled_by !== SettledBy::Proven || ExpenseRequest::query()->where('parent_request_id', $request->id)->exists()),
+            ExpenseLine::query()->where('request_id', $request->id)->whereNotNull('voided_at')->exists() => 'Este anticipo ya se cerró: sus comprobantes ya no se pueden deshacer.',
+            default => null,
+        };
     }
 
     /** The day of Mexico City a request reopened starts waiting again: its reminders count from it. */

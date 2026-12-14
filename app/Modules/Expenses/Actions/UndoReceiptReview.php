@@ -9,10 +9,8 @@ use App\Modules\Expenses\Enums\LinePhase;
 use App\Modules\Expenses\Enums\LineStatus;
 use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Enums\ReversalKind;
-use App\Modules\Expenses\Enums\SettledBy;
 use App\Modules\Expenses\Exceptions\AlreadyDecided;
 use App\Modules\Expenses\Models\ExpenseLine;
-use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Support\AccountingStep;
 use App\Modules\Expenses\Support\UndoStep;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -48,7 +46,12 @@ final readonly class UndoReceiptReview
                 throw new AlreadyDecided;
             }
 
-            $this->stillOpen($request);
+            $closed = UndoStep::closed($request);
+
+            if ($closed !== null) {
+                throw ValidationException::withMessages(['request' => $closed]);
+            }
+
             $this->undo->within($line->reviewed_at);
             $reversal = $this->undo->record($request, $by, ReversalKind::Receipt, $line->reviewed_at, $reason, $line);
             $line->update(['status' => LineStatus::Pending, 'accepted_cents' => null, 'rejection_reason' => null, 'reviewed_at' => null]);
@@ -63,25 +66,5 @@ final readonly class UndoReceiptReview
         $this->undo->log($request, $reversal, $by);
 
         return $line;
-    }
-
-    /**
-     * @throws ValidationException when the request was paid, its return confirmed, or the advance closed otherwise: resolved
-     *                             as overdue, cancelled by the person, or with a reimbursement of what was missing
-     */
-    private function stillOpen(ExpenseRequest $request): void
-    {
-        $message = match (true) {
-            $request->settled_by === SettledBy::Paid => 'Primero deshaz el pago del reembolso.',
-            $request->settled_by === SettledBy::Returned => 'Primero deshaz la devolución del anticipo.',
-            $request->status === RequestStatus::Settled && ($request->settled_by !== SettledBy::Proven || ExpenseRequest::query()->where('parent_request_id', $request->id)->exists()),
-            // Left owing by the person who cancelled it: what they gave up on was voided.
-            ExpenseLine::query()->where('request_id', $request->id)->whereNotNull('voided_at')->exists() => 'Este anticipo ya se cerró: sus comprobantes ya no se pueden deshacer.',
-            default => null,
-        };
-
-        if ($message !== null) {
-            throw ValidationException::withMessages(['request' => $message]);
-        }
     }
 }
