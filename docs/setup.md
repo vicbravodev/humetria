@@ -19,7 +19,9 @@ sail artisan geoip:update                 # la base de ciudades de los correos d
 Sin Sail ni Docker: todo corre en el host. `scripts/bootstrap-cloud.sh --setup` se corre una vez por entorno (en su setup
 script o a mano) y deja:
 
-- Postgres en 5433 (cluster `humetria`, rol `sail`/`password` superusuario, el mismo tuning que el CI).
+- Postgres en 5433 (cluster `humetria`, rol `sail`/`password` superusuario, el mismo tuning que el CI), en UTF8 con locale
+  `C.UTF-8`: el contenedor no trae locale UTF-8 y, sin pedirlo, sale en SQL_ASCII, que rechaza las bases en UTF8 que crean
+  las pruebas en paralelo. Un cluster viejo en SQL_ASCII se recrea solo.
 - `.env` desde `.env.example` sin hosts de Sail: base en `127.0.0.1:5433`, caché y sesión en archivo, colas `sync`.
 - `composer install`, la llave de la app, `npm ci` y `npm run build`.
 - `vendor/` desde `refs/cloud-cache/vendor` antes de `composer install`: la red de la sesión deja bajar este repo por git,
@@ -28,7 +30,9 @@ script o a mano) y deja:
   Si la rama cambió el `composer.lock`, `composer install` baja solo la diferencia y lo que venga de GitHub puede fallar.
 - `COMPOSER_ALLOW_SUPERUSER=1` en la sesión: el contenedor corre como root y, sin eso, Composer apaga sus plugins (Pest entre ellos).
 
-Requisitos del entorno: PHP 8.4 o más (el CI usa 8.5; con 8.3 `composer install` falla por el lock) y red a
+Requisitos del entorno: PHP 8.4 o más (el CI usa 8.5; con 8.3 `composer install` falla por el lock), PHP enlazado a
+PCRE2 10.43 o más (Ubuntu 24.04 trae 10.42 y `CandidateTextCleaner` usa lookbehinds de largo variable; si falta, el
+arranque solo avisa, porque fallan nada más esas pruebas) y red a
 `fonts.bunny.net`. El build (y `npm run test:js`) corre `php artisan wayfinder:generate`, así que también necesita `vendor/`;
 sin el manifiesto de Vite fallan las pruebas que pintan páginas. Al abrir cada sesión el hook
 `SessionStart` arranca Postgres y dice en pocas líneas qué falta. `composer worktree:setup` no aborta si el build falla en la nube.
