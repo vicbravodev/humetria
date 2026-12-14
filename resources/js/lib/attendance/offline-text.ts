@@ -29,6 +29,7 @@ const NOTES: Record<string, string> = {
         'no sigue el orden de sus otras marcas (puede ser una marca repetida)',
     wrong_center: 'el centro no es el suyo',
     pass_expired: 'el permiso de este teléfono para marcar ya había vencido',
+    no_position: 'se guardó sin su ubicación',
     ticket_invalid:
         'la app no pudo comprobar su permiso para marcar sin internet',
     signature_invalid:

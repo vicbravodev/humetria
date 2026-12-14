@@ -25,14 +25,16 @@ use Carbon\CarbonImmutable;
  * - Remote work (a schedule in `remote`; no schedule is on site): `Remote`, no geofence, and no position is kept.
  * - A field center (CenterMode::Field), for everyone else there: no zone nor screen is needed and the position is kept
  *   wherever it was taken. A QR that does not verify is `qr_invalid`; a position within the policy's accuracy is `Field`
- *   (strong: complete for its mode); without one, a valid QR is `Qr`, and otherwise `FieldUnlocated` (medium), keeping
- *   the inaccurate position if one came.
- * - Trusted staff, when the policy lets them use the browser, with no QR: `TrustedBrowser`, no position kept. With a QR
- *   (they are at the center) the on-site rules give stronger evidence.
+ *   (strong: complete for its mode); with a less accurate one, a valid QR is `Qr`, and otherwise `FieldUnlocated` (medium),
+ *   keeping the inaccurate position. Without any position it is `no_location`: the field frees the place, never the location
+ *   (Victor, 2026-12-10).
+ * - Trusted staff, when the policy lets them use the browser, with no QR: `TrustedBrowser`, never blocked by a zone, but
+ *   with their position kept and read against the zones (`no_location` without one; Victor, 2026-12-10). With a QR (they
+ *   are at the center) the on-site rules give stronger evidence.
  * - On site, in this order: a QR that does not verify is `qr_invalid`; no QR where it is required for that type of mark (or where the center has
  *   no zones, as then nothing else proves where) is `qr_required`, except a center with neither a zone nor an active screen: nothing
- *   can mark there yet, so `center_not_ready` (RH must set it up; the person is not told to scan a screen that does not exist); a center without zones marks with the QR alone. With
- *   zones: no location is `no_location` (unless the policy allows out of zone and the QR is valid: `Qr`, no zone); under
+ *   can mark there yet, so `center_not_ready` (RH must set it up; the person is not told to scan a screen that does not exist); a center without zones marks with the QR alone. Then no
+ *   location is `no_location`, with zones or without, whatever the policy and the QR (Victor, 2026-12-10). With zones: under
  *   `Block` a reading less accurate than the policy's maximum is `accuracy_too_low` (checked first: an inaccurate reading
  *   cannot tell inside from out) and one outside every zone is `outside_zone`; under `AllowAndFlag` either is taken with
  *   no zone (flagged). Inside and accurate is `QrAndGeofence`, or `Geofence` without a QR.
@@ -60,7 +62,7 @@ final class MarkPolicyCheck
         }
 
         if ($trusted && $policy->trusted_may_use_browser && $qrValid === null) {
-            return new MarkContext(MarkMethod::TrustedBrowser, null, null, null, null, null, $credentialId);
+            return self::trustedBrowser($policy, $zones, $position, $credentialId);
         }
 
         if ($qrValid === false) {
@@ -75,15 +77,11 @@ final class MarkPolicyCheck
             throw new MarkRejected('qr_required');
         }
 
-        $allowOut = $policy->out_of_zone === OutOfZoneRule::AllowAndFlag;
-
         if ($position === null) {
-            if ($zones !== [] && ! ($allowOut && $qrValid)) {
-                throw new MarkRejected('no_location');
-            }
-
-            return new MarkContext(MarkMethod::Qr, null, null, null, null, null, $credentialId);
+            throw new MarkRejected('no_location');
         }
+
+        $allowOut = $policy->out_of_zone === OutOfZoneRule::AllowAndFlag;
 
         if ($zones === []) {
             return new MarkContext(MarkMethod::Qr, null, $position->latitude, $position->longitude, $position->accuracyM, null, $credentialId);
@@ -108,7 +106,7 @@ final class MarkPolicyCheck
     /**
      * A code of another center of the company, valid now (a trip; design of time zones §3.9, hallazgo 26): where the policy of
      * the person's own center (criterio 4.1: leaving it is being out of its zones) allows and flags, the mark is taken with that center, by the code, with no zone and the position kept as it came; it
-     * is «fuera de su centro», read at that center's hour and never a lateness. Where the policy blocks, `qr_other_center`.
+     * is «fuera de su centro», read at that center's hour and never a lateness. Where the policy blocks, `qr_other_center`; with no position, `no_location`.
      * Someone working remotely marks as always.
      *
      * @throws MarkRejected
@@ -123,7 +121,11 @@ final class MarkPolicyCheck
             throw new MarkRejected('qr_other_center');
         }
 
-        return new MarkContext(MarkMethod::Qr, null, $position?->latitude, $position?->longitude, $position?->accuracyM, null, $credentialId, $centerId);
+        if ($position === null) {
+            throw new MarkRejected('no_location');
+        }
+
+        return new MarkContext(MarkMethod::Qr, null, $position->latitude, $position->longitude, $position->accuracyM, null, $credentialId, $centerId);
     }
 
     /**
@@ -186,6 +188,26 @@ final class MarkPolicyCheck
         };
     }
 
+    /**
+     * Trusted staff by the browser: no zone blocks them, but the position is asked and kept, with the zone it fell in and how far,
+     * for the panel (Victor, 2026-12-10).
+     *
+     * @param  array<array-key, AttendanceZone>  $zones
+     *
+     * @throws MarkRejected
+     */
+    private static function trustedBrowser(AttendancePolicy $policy, array $zones, ?Position $position, string $credentialId): MarkContext
+    {
+        if ($position === null) {
+            throw new MarkRejected('no_location');
+        }
+
+        $reading = $zones === [] ? null : Geofence::evaluate($zones, $position->latitude, $position->longitude, $position->accuracyM, $policy->max_accuracy_m);
+        $zoneId = $reading !== null && $reading->inside && $reading->accuracyOk ? $reading->zoneId : null;
+
+        return new MarkContext(MarkMethod::TrustedBrowser, $zoneId, $position->latitude, $position->longitude, $position->accuracyM, $reading?->distanceM, $credentialId);
+    }
+
     /** @throws MarkRejected */
     private static function field(AttendancePolicy $policy, ?bool $qrValid, ?Position $position, string $credentialId): MarkContext
     {
@@ -193,12 +215,16 @@ final class MarkPolicyCheck
             throw new MarkRejected('qr_invalid');
         }
 
+        if ($position === null) {
+            throw new MarkRejected('no_location');
+        }
+
         $method = match (true) { // @pest-mutate-ignore: TrueToFalse
-            $position !== null && $position->accuracyM <= $policy->max_accuracy_m => MarkMethod::Field,
+            $position->accuracyM <= $policy->max_accuracy_m => MarkMethod::Field,
             $qrValid === true => MarkMethod::Qr,
             default => MarkMethod::FieldUnlocated,
         };
 
-        return new MarkContext($method, null, $position?->latitude, $position?->longitude, $position?->accuracyM, null, $credentialId);
+        return new MarkContext($method, null, $position->latitude, $position->longitude, $position->accuracyM, null, $credentialId);
     }
 }

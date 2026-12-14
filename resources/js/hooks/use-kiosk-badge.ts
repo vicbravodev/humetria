@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useKioskSession } from '@/hooks/use-kiosk-session';
 import type { Which } from '@/lib/attendance/kiosk-badge';
+import { tabletWhere } from '@/lib/attendance/kiosk-position';
 import type { KioskView } from '@/lib/attendance/kiosk-steps';
 
 const REST: KioskView = { step: 'rest' };
@@ -16,6 +17,8 @@ export function useKioskBadge(base: string) {
     const [reason, setReason] = useState('');
     const session = useKioskSession(base, setView, setBusy);
     const { step, hold } = session;
+    // A second tap while the tablet reads where it is does nothing: it would spend the same ticket twice.
+    const locating = useRef(false);
 
     const pin = (value: string) => {
         if (view.step !== 'pin') {
@@ -62,9 +65,23 @@ export function useKioskBadge(base: string) {
                         : 'identify',
             }),
         person: session.person,
+        /** The mark, with where the tablet is: the server takes none without it (criterio 3.4). */
         mark: (type: string) => {
+            if (locating.current) {
+                return;
+            }
+
+            locating.current = true;
+            setBusy(true);
             hold({ type });
-            void step('mark', { type });
+            void tabletWhere(
+                'geolocation' in navigator ? navigator.geolocation : undefined,
+            )
+                .then((where) => step('mark', { type, ...where }))
+                .finally(() => {
+                    locating.current = false;
+                    setBusy(false);
+                });
         },
         week: (which: Which) => void step('week', { which }),
         confirm: (which: Which, digest: string) =>

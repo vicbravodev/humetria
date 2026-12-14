@@ -158,6 +158,8 @@ it('keeps the ring of the box the next number goes in clear of the box beside it
 it('marks with the badge and the PIN, names the person only after the PIN, and clears itself', function (bool $dark, bool $mobile): void {
     anasBadge($this);
     $page = visitPage('attendance/kiosk', tabletLink($this->plant), $dark, $mobile)->waitForText('Conectada');
+    // The tablet lets the page read where it is: each mark carries it (criterio 3.4).
+    standingAt($page, 19.4327, -99.1332);
     $history = $page->script('() => history.length');
 
     toPin($page);
@@ -187,7 +189,8 @@ it('marks with the badge and the PIN, names the person only after the PIN, and c
     expect(AttendanceMark::query()->where('employee_id', $this->ana->id)->sole())
         ->type->toBe(MarkType::Start)
         ->badge_id->not->toBeNull()
-        ->kiosk_id->toBe(KioskDevice::query()->sole()->id);
+        ->kiosk_id->toBe(KioskDevice::query()->sole()->id)
+        ->latitude->toBe('19.432700');
 })->with([
     'tablet, light' => [false, false],
     'phone, dark' => [true, true],
@@ -195,7 +198,9 @@ it('marks with the badge and the PIN, names the person only after the PIN, and c
 
 it('lets the person choose their PIN the first time, repeat it, and sign the agreement at «Documentos por firmar» before marking', function (bool $mobile): void {
     anasBadge($this, pin: false, accepted: false);
-    $page = toPin(visitPage('attendance/kiosk', tabletLink($this->plant), mobile: $mobile)->waitForText('Conectada'));
+    $tablet = visitPage('attendance/kiosk', tabletLink($this->plant), mobile: $mobile)->waitForText('Conectada');
+    standingAt($tablet, 19.4327, -99.1332);
+    $page = toPin($tablet);
 
     $page->press('button:has-text("Es mi primera vez")')->waitForText('Elija su PIN');
     onKeypad($page, '135790')->waitForText('Repita su PIN');
@@ -230,6 +235,19 @@ it('lets the person choose their PIN the first time, repeat it, and sign the agr
     'tablet' => [false],
     'phone' => [true],
 ]);
+
+it('takes no mark when the tablet cannot say where it is, and says why (Victor, 2026-12-10)', function (): void {
+    anasBadge($this);
+    $page = visitPage('attendance/kiosk', tabletLink($this->plant))->waitForText('Conectada');
+
+    onKeypad(toPin($page), TABLET_PIN)
+        ->waitForText('Buenos días, Ana López.')
+        ->click('Marcar entrada')
+        ->waitForText('Para marcar se necesita su ubicación', 20)
+        ->assertNoJavaScriptErrors();
+
+    expect(AttendanceMark::query()->count())->toBe(0);
+});
 
 it('says the same of a wrong PIN and of a badge nobody has, with a way out', function (): void {
     anasBadge($this);
