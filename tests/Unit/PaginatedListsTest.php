@@ -88,6 +88,7 @@ const ARRAY_PROPS = [
     'expenses/portal-request:lines' => 'resumen corto: los conceptos de una solicitud, veinte a lo más (PortalExpenseRequest::MOST_LINES), y los veinte de su comprobación (AddProofLine::MOST_LINES)',
     'expenses/portal-request:categories' => 'catálogo corto: las categorías de gasto en uso de la empresa, para elegir la de cada gasto de la comprobación',
     'expenses/request:lines' => 'resumen corto: los conceptos de una solicitud, veinte a lo más (PortalExpenseRequest::MOST_LINES), y los veinte de su comprobación (AddProofLine::MOST_LINES)',
+    'expenses/request:reversals' => 'resumen corto: lo que contabilidad deshizo de sus decisiones en una solicitud (C-29), solo para contabilidad; una vez por aprobación y, por comprobante, una por cada revisión, cada una con su motivo',
     'expenses/request:approvals' => 'resumen corto: los pasos de una solicitud, uno por jefe de su cadena (seis niveles a lo más) y uno de contabilidad',
     'telework/settings:presets' => 'catálogo fijo: los periodos predefinidos de la Sección II (cuatro)',
     'telework/checklist:questions' => 'las preguntas de una versión de la lista: un instrumento, 122 en la base',

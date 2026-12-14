@@ -16,6 +16,7 @@ use App\Modules\Expenses\Support\UndoStep;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -63,7 +64,7 @@ final readonly class UndoReceiptReview
             return [$request, $line, $reversal];
         });
 
-        $this->undo->log($request, $reversal, $by);
+        Log::info('expenses.decision_undone', $this->undo->logged($request, $reversal, $by));
 
         return $line;
     }

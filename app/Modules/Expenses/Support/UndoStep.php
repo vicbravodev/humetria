@@ -16,7 +16,6 @@ use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Models\ExpenseReversal;
 use App\Modules\Expenses\Models\ExpenseSetting;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -94,10 +93,14 @@ final readonly class UndoStep
         return $reversal;
     }
 
-    /** The log of a reversal, once its transaction committed: ids only. */
-    public function log(ExpenseRequest $request, ExpenseReversal $reversal, Decider $by): void
+    /**
+     * What the log of a reversal says, once its transaction committed: ids only, never the reason.
+     *
+     * @return array{employee_id: string, kind: string, reversal_id: string, line_id?: string, request_id: string, by_user_id: int|null, by_owner: bool}
+     */
+    public function logged(ExpenseRequest $request, ExpenseReversal $reversal, Decider $by): array
     {
-        Log::info('expenses.decision_undone', [...$this->ids($request, $reversal), 'request_id' => $request->id, 'by_user_id' => $by->userId, 'by_owner' => $by->isOwner]);
+        return [...$this->ids($request, $reversal), 'request_id' => $request->id, 'by_user_id' => $by->userId, 'by_owner' => $by->isOwner];
     }
 
     /**

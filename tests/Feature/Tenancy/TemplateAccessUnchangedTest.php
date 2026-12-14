@@ -178,10 +178,12 @@ it('lets the owner open every company route and hr all but the owner\'s', functi
 
     // Deciding a request is accounting's (approve-expenses-accounting): releasing or rejecting an advance, reviewing its
     // receipts, confirming a return, marking a reimbursement paid and resolving an overdue advance, and looking an invoice
-    // up by its folio. The owner holds it, hr does not.
+    // up by its folio, and undoing any of it. The owner holds it, hr does not.
     $accountingOnly = [
         'tenant.expenses.requests.release', 'tenant.expenses.requests.reject', 'tenant.expenses.lines.accept', 'tenant.expenses.lines.accept-up-to-cap', 'tenant.expenses.lines.reject',
         'tenant.expenses.requests.returned', 'tenant.expenses.requests.paid', 'tenant.expenses.requests.overdue', 'tenant.expenses.invoices.lookup',
+        // Undoing a decision of accounting (C-29).
+        'tenant.expenses.lines.undo', 'tenant.expenses.requests.undo-paid', 'tenant.expenses.requests.undo-returned', 'tenant.expenses.requests.undo-release', 'tenant.expenses.requests.undo-reject',
     ];
 
     expect(routesOpenedBy('owner'))->toEqualCanonicalizing($all)
