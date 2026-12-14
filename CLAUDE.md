@@ -318,8 +318,12 @@ No hay SMS. WhatsApp sale solo por `Messaging`.
 - La app corre en Sail (`./vendor/bin/sail up -d` → `http://localhost`, con Vite, Horizon y el scheduler): comandos de la app
   con `sail artisan …`, `sail npm …`. Los tests corren en local contra el Postgres de Docker (5433); cada worktree tiene su
   base (`composer worktree:setup`). Configuración nueva → `config/*.php` + `.env.example`, sin secretos.
+- En la nube (`CLAUDE_CODE_REMOTE=true`) no hay Sail: los comandos van directo (`php artisan …`, `npm …`) y los tests contra
+  el Postgres de 5433 que deja `scripts/bootstrap-cloud.sh --setup`; las líneas de abajo que mandan a Sail no aplican ahí.
+  Si el aviso de inicio dice que falta algo, se arregla antes de correr tests.
 - Hooks de Claude: Pint/PHPStan y `vp fmt`/`vp lint` al editar; al terminar, Pint `--test`, PHPStan, `npm run check` y
-  `types:check` sobre lo cambiado. No corren tests. Detalle (primera vez, worktrees, colas, correo): `docs/setup.md`.
+  `types:check` sobre lo cambiado. No corren tests. Si un hook avisa que no pudo correr, falta una herramienta, no es error
+  del código. Detalle (primera vez, nube, worktrees, colas, correo): `docs/setup.md`.
 
 ## Excepciones a AGENTS.md
 
