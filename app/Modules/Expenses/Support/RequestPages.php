@@ -4,15 +4,19 @@ declare(strict_types=1);
 
 namespace App\Modules\Expenses\Support;
 
+use App\Modules\Expenses\Enums\ApprovalDecision;
 use App\Modules\Expenses\Enums\LinePhase;
 use App\Modules\Expenses\Enums\LineStatus;
 use App\Modules\Expenses\Enums\PaidWith;
 use App\Modules\Expenses\Enums\RequestKind;
 use App\Modules\Expenses\Enums\RequestStatus;
+use App\Modules\Expenses\Enums\ReversalKind;
+use App\Modules\Expenses\Enums\SettledBy;
 use App\Modules\Expenses\Models\ExpenseApproval;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseProject;
 use App\Modules\Expenses\Models\ExpenseRequest;
+use App\Modules\Expenses\Models\ExpenseReversal;
 use App\Modules\Expenses\Models\ExpenseSetting;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Organization\Data\RosterQuery;
@@ -32,9 +36,10 @@ use Illuminate\Support\Str;
  *
  * @phpstan-import-type Taxes from ReviewTaxes
  *
- * @phpstan-type PanelLine array{id: string, phase: string, status: string, rejectionReason: string|null, category: string, amount: string, accepted: string|null, exceedsPolicy: bool, spentOn: string|null, description: string|null, overrunReason: string|null, receipts: list<string>, deductible: bool, paidWith: string, sat: string|null, invoiceTotal: string|null, invoice?: array{issuer: string|null, rfc: string, uuid: string, total: string}|null, cap: string|null, upToCap: string|null, noInvoiceRequest: array{cap: string, total: string}|null, satCheckedAt: string|null, taxes: Taxes|null}
+ * @phpstan-type PanelLine array{id: string, phase: string, status: string, rejectionReason: string|null, category: string, amount: string, accepted: string|null, exceedsPolicy: bool, spentOn: string|null, description: string|null, overrunReason: string|null, receipts: list<string>, deductible: bool, paidWith: string, sat: string|null, invoiceTotal: string|null, invoice?: array{issuer: string|null, rfc: string, uuid: string, total: string}|null, cap: string|null, upToCap: string|null, noInvoiceRequest: array{cap: string, total: string}|null, satCheckedAt: string|null, taxes: Taxes|null, undo: array{until: string|null}|null}
+ * @phpstan-type Reversal array{id: string, kind: string, what: string, who: string, decidedOn: string, undoneAt: string, reason: string}
  * @phpstan-type Balance array{base: string, accepted: string, pending: string, rest: string, short: bool, company: string|null, reviewed: int, count: int}
- * @phpstan-type Row array{id: string, name: string, kindLabel: string, amount: string, status: string, statusLabel: string, startsOn: string, endsOn: string, askedOn: string, proofDueOn: string|null}
+ * @phpstan-type Row array{id: string, name: string, kindLabel: string, amount: string, status: string, statusLabel: string, startsOn: string, endsOn: string, askedOn: string, proofDueOn: string|null, toPay: string|null}
  */
 final readonly class RequestPages
 {
@@ -61,7 +66,7 @@ final readonly class RequestPages
             $people = $people === null ? $inCenter : array_values(array_intersect($people, $inCenter));
         }
 
-        $page = ExpenseRequest::withWaitingOnThePerson(self::inTab(self::among($people), $tab))->orderBy('id')->paginate(self::PER_PAGE)->withQueryString();
+        $page = self::withLeft(ExpenseRequest::withWaitingOnThePerson(self::inTab(self::among($people), $tab)))->orderBy('id')->paginate(self::PER_PAGE)->withQueryString();
         $names = $this->roster->findMany(array_values(array_unique(array_map(fn (ExpenseRequest $request): string => $request->employee_id, $page->items()))));
 
         return [
@@ -80,8 +85,33 @@ final readonly class RequestPages
                 'endsOn' => $request->ends_on->toDateString(),
                 'askedOn' => $request->created_at->setTimezone(config()->string('app.display_timezone'))->toDateString(),
                 'proofDueOn' => $request->proof_due_on?->toDateString(),
+                'toPay' => self::payable($request) ? Mxn::plain($request->amount_cents - (is_int($left = $request->getAttribute('left_cents')) ? $left : 0)) : null,
             ]),
         ];
+    }
+
+    /** A reimbursement approved, to be paid: what is paid of it is what was accepted (ProofClosing::toPay). */
+    private static function payable(ExpenseRequest $request): bool
+    {
+        return $request->kind === RequestKind::Reimbursement && $request->status === RequestStatus::Approved;
+    }
+
+    /**
+     * Reads with each request of a page what was left to the person of its receipts accepted up to their cap, as
+     * ProofClosing::toPay counts it, so a row says what is paid without one query per row.
+     *
+     * @param  Builder<ExpenseRequest>  $requests
+     * @return Builder<ExpenseRequest>
+     */
+    private static function withLeft(Builder $requests): Builder
+    {
+        $left = $requests->getQuery()->newQuery()->from('expense_lines')
+            ->selectRaw('coalesce(sum(amount_cents - '.ExpenseLine::RECOGNIZED.'), 0)::bigint')
+            ->whereColumn('expense_lines.request_id', 'expense_requests.id')
+            ->whereColumn('expense_lines.tenant_id', 'expense_requests.tenant_id')
+            ->whereNotNull('expense_lines.accepted_cents');
+
+        return $requests->selectSub($left, 'left_cents');
     }
 
     /**
@@ -92,7 +122,11 @@ final readonly class RequestPages
      * advance given says what was proven of it, what is owed, and once settled what was returned or the reimbursement of
      * what was missing.
      *
-     * @return array{request: array{id: string, name: string, kind: string, kindLabel: string, status: string, statusLabel: string, reason: string, project: string|null, startsOn: string, endsOn: string, askedOn: string, amount: string, released: string|null, releasedOn: string|null, proofDueOn: string|null, approver: string|null, level: int, levels: int, proven: string|null, owed: string|null, returned: string|null, overdue: bool, settledOn: string|null, shortfall: array{id: string, amount: string, status: string, statusLabel: string, approver: string|null, level: int, levels: int, createdOn: string, stepStartedOn: string, settledOn: string|null, escalationDays: int|null}|null, parentId: string|null, overdueResolution: string|null, center: string|null, area: string|null}, approvals: list<array{id: string, step: string, who: string, decision: string, decisionLabel: string, decidedOn: string, reason: string|null}>, lines: list<PanelLine>, balance: Balance|null, today: string, canDecide: bool, canReview: bool, canConfirmReturn: bool, canPay: bool, canResolveOverdue: bool, ownRequest: bool, unlinked: bool}
+     * Accounting, never on what it may have asked for (not even the owner alone), also reads what can still be undone of
+     * its decisions and until when, and the history of what was undone, with its reason (C-29). Anyone else reads none of
+     * it, and an approval undone is left out of the steps: it is internal to accounting.
+     *
+     * @return array{request: array{id: string, name: string, kind: string, kindLabel: string, status: string, statusLabel: string, reason: string, project: string|null, startsOn: string, endsOn: string, askedOn: string, amount: string, released: string|null, releasedOn: string|null, proofDueOn: string|null, approver: string|null, level: int, levels: int, proven: string|null, owed: string|null, returned: string|null, overdue: bool, settledOn: string|null, shortfall: array{id: string, amount: string, status: string, statusLabel: string, approver: string|null, level: int, levels: int, createdOn: string, stepStartedOn: string, settledOn: string|null, escalationDays: int|null}|null, parentId: string|null, overdueResolution: string|null, toPay: string|null, center: string|null, area: string|null}, approvals: list<array{id: string, step: string, who: string, decision: string, decisionLabel: string, decidedOn: string, reason: string|null, undone: bool}>, lines: list<PanelLine>, balance: Balance|null, today: string, canDecide: bool, canReview: bool, canConfirmReturn: bool, canPay: bool, canResolveOverdue: bool, undo: array{kind: string, until: string|null}|null, reversals: list<Reversal>, ownRequest: bool, unlinked: bool}
      */
     public function show(string $requestId, int $userId, bool $approves): array
     {
@@ -116,6 +150,13 @@ final readonly class RequestPages
         $timezone = config()->string('app.display_timezone');
         $actual = ExpenseLine::query()->where('request_id', $request->id)->where('phase', LinePhase::Actual)->get();
         $overdue = $request->isOverdue();
+        // Undoing is accounting's, never on what it may have asked for, not even the owner alone (C-29).
+        $undoes = $approves && ! $own;
+        $reversals = ExpenseReversal::query()->where('request_id', $request->id)->orderBy('undone_at')->orderBy('id')->get();
+        $undone = $reversals->map(fn (ExpenseReversal $reversal): ?string => $reversal->approval_id)->filter()->values()->all();
+        $approvals = $approvals->reject(fn (ExpenseApproval $approval): bool => ! $undoes && in_array($approval->id, $undone, true))->values();
+        $days = $undoes ? ExpenseSetting::forCurrent()->undo_days : null;
+        $lines = $this->reviewed($request, $actual, PortalPages::linesOf([$request->id], withInvoice: true)[$request->id] ?? [], $undoes && in_array($request->status, [RequestStatus::InReview, RequestStatus::Approved, RequestStatus::Settled], true) && UndoStep::closed($request) === null, $days);
 
         return [
             'request' => [
@@ -158,6 +199,8 @@ final readonly class RequestPages
                 ],
                 'parentId' => $request->parent_request_id,
                 'overdueResolution' => $request->overdue_resolution?->label(),
+                // What is paid of a reimbursement to be paid: what was accepted of it, never what it asked for.
+                'toPay' => self::payable($request) ? Mxn::plain(ProofClosing::toPay($request)) : null,
                 'center' => $person === null ? null : $this->workCenters->profile($person->workCenterId)?->name,
                 'area' => $person?->areaName,
             ],
@@ -170,8 +213,9 @@ final readonly class RequestPages
                 'decisionLabel' => $approval->decision->label(),
                 'decidedOn' => $approval->decided_at->setTimezone(config()->string('app.display_timezone'))->toDateString(),
                 'reason' => $approval->reason,
+                'undone' => in_array($approval->id, $undone, true),
             ])->all()),
-            'lines' => $this->reviewed($request, $actual, PortalPages::linesOf([$request->id], withInvoice: true)[$request->id] ?? []),
+            'lines' => $lines,
             'balance' => self::balance($request, $actual),
             'today' => CarbonImmutable::now($timezone)->toDateString(),
             'canDecide' => $decides && $waits,
@@ -179,6 +223,8 @@ final readonly class RequestPages
             'canConfirmReturn' => $decides && $request->status === RequestStatus::Approved && $request->kind === RequestKind::Advance,
             'canPay' => $decides && $request->status === RequestStatus::Approved && $request->kind === RequestKind::Reimbursement,
             'canResolveOverdue' => $decides && $request->isOverdue(),
+            'undo' => $undoes ? $this->undoOf($request, $approvals, $actual, $undone, $days) : null,
+            'reversals' => $undoes ? $this->history($reversals, $lines) : [],
             // «Someone else decides it» is true but of the owner alone, who decides it themself; of whom the roster cannot tell
             // apart it is unknown, and the page says why instead (money A4).
             'ownRequest' => $own && ! $ownerAlone && ! $unlinked,
@@ -189,13 +235,13 @@ final readonly class RequestPages
     /**
      * What accounting needs of each receipt to review it: the cap of the person's policy it is held to, what it may be
      * accepted for when it is over that cap and the policy allows it (the same AcceptUpToCap takes), and when the SAT
-     * answered for its invoice.
+     * answered for its invoice; and, to whoever may undo, until when its review can still be undone (C-29).
      *
      * @param  Collection<int, ExpenseLine>  $actual
      * @param  list<array{id: string, phase: string, status: string, rejectionReason: string|null, category: string, amount: string, accepted: string|null, exceedsPolicy: bool, spentOn: string|null, description: string|null, overrunReason: string|null, receipts: list<string>, deductible: bool, paidWith: string, sat: string|null, invoiceTotal: string|null, invoice?: array{issuer: string|null, rfc: string, uuid: string, total: string}|null}>  $lines
      * @return list<PanelLine>
      */
-    private function reviewed(ExpenseRequest $request, Collection $actual, array $lines): array
+    private function reviewed(ExpenseRequest $request, Collection $actual, array $lines, bool $undoable, ?int $days): array
     {
         $terms = $actual->isEmpty() ? new PolicyTerms : $this->policies->for([$request->employee_id])[$request->employee_id] ?? new PolicyTerms;
         $byId = $actual->keyBy('id');
@@ -208,7 +254,7 @@ final readonly class RequestPages
         $isrCaps = $actual->contains(fn (ExpenseLine $line): bool => $line->cfdi !== null) && ExpenseSetting::forCurrent()->isr_cap_warnings;
         $daily = InvoiceWarnings::daily($actual, $isrCaps);
 
-        return array_map(function (array $row) use ($byId, $terms, $requestCap, $withoutInvoice, $isrCaps, $daily): array {
+        return array_map(function (array $row) use ($byId, $terms, $requestCap, $withoutInvoice, $isrCaps, $daily, $undoable, $days): array {
             $line = $byId->get($row['id']);
             $cap = $line === null ? null : $terms->capOf($line->category_id, $line->cfdi_uuid !== null);
             $upTo = $line === null || $line->status !== LineStatus::Pending ? null : $terms->upToCap($line->category_id, $line->cfdi_uuid !== null, $line->amount_cents);
@@ -220,8 +266,78 @@ final readonly class RequestPages
                 'noInvoiceRequest' => $requestCap === null || $line === null || ! self::heldWithoutInvoice($line) ? null : ['cap' => Mxn::plain($requestCap), 'total' => Mxn::plain($withoutInvoice)],
                 'satCheckedAt' => $line?->sat_checked_at?->setTimezone(config()->string('app.display_timezone'))->toIso8601String(),
                 'taxes' => $line === null ? null : ReviewTaxes::of($line, $daily[$line->id] ?? [], $isrCaps),
+                'undo' => $undoable && $line?->reviewed_at !== null && $line->status !== LineStatus::Pending ? self::window($line->reviewed_at, $days) : null,
             ];
         }, $lines);
+    }
+
+    /**
+     * What accounting can still undo of the request as a whole, and until when (C-29): a payment or a confirmed return, the
+     * release of an advance nobody started proving and not overdue, or its rejection of an advance, unless the rule of the
+     * company blocks a second open advance and the person has one. The actions check it again.
+     *
+     * @param  Collection<int, ExpenseApproval>  $approvals
+     * @param  Collection<int, ExpenseLine>  $actual
+     * @param  array<int, string>  $undone
+     * @return array{kind: string, until: string|null}|null
+     */
+    private function undoOf(ExpenseRequest $request, Collection $approvals, Collection $actual, array $undone, ?int $days): ?array
+    {
+        $last = fn (ApprovalDecision $decision): ?CarbonImmutable => $approvals
+            ->filter(fn (ExpenseApproval $approval): bool => $approval->level === null && $approval->decision === $decision && ! in_array($approval->id, $undone, true))
+            ->last()?->decided_at;
+
+        [$kind, $decidedAt] = match (true) {
+            $request->settled_by === SettledBy::Paid => [ReversalKind::Payment, $request->settled_at],
+            $request->settled_by === SettledBy::Returned => [ReversalKind::Return, $request->settled_at],
+            $request->status === RequestStatus::Released && $request->overdue_at === null && $actual->isEmpty() => [ReversalKind::Release, $last(ApprovalDecision::Approved)],
+            $request->status === RequestStatus::Rejected && ! OpenAdvances::block($request->employee_id) => [ReversalKind::Rejection, $last(ApprovalDecision::Rejected)],
+            default => [null, null],
+        };
+
+        $window = $decidedAt === null ? null : self::window($decidedAt, $days);
+
+        return $kind === null || $window === null ? null : ['kind' => $kind->value, ...$window];
+    }
+
+    /**
+     * Until which day of Mexico City a decision taken at `$decidedAt` can be undone (null: no limit), or null once it no
+     * longer can.
+     *
+     * @return array{until: string|null}|null
+     */
+    private static function window(CarbonImmutable $decidedAt, ?int $days): ?array
+    {
+        return UndoWindow::open($decidedAt, $days) ? ['until' => UndoWindow::until($decidedAt, $days)?->toDateString()] : null;
+    }
+
+    /**
+     * What accounting undid of the request, oldest first: what, who and when, and why.
+     *
+     * @param  Collection<int, ExpenseReversal>  $reversals
+     * @param  list<PanelLine>  $lines
+     * @return list<Reversal>
+     */
+    private function history(Collection $reversals, array $lines): array
+    {
+        $categories = array_column($lines, 'category', 'id');
+        $timezone = config()->string('app.display_timezone');
+
+        return array_values($reversals->map(fn (ExpenseReversal $reversal): array => [
+            'id' => $reversal->id,
+            'kind' => $reversal->kind->value,
+            'what' => match ($reversal->kind) {
+                ReversalKind::Receipt => ($reversal->line_status === LineStatus::Rejected ? 'Rechazo' : 'Aceptación').' del comprobante de '.($reversal->line_id === null ? 'un gasto' : $categories[$reversal->line_id] ?? 'un gasto'),
+                ReversalKind::Payment => 'Pago del reembolso',
+                ReversalKind::Return => 'Devolución confirmada',
+                ReversalKind::Release => 'Entrega del anticipo',
+                ReversalKind::Rejection => 'Rechazo del anticipo',
+            },
+            'who' => $this->members->find($reversal->undone_by_user_id)->name ?? '',
+            'decidedOn' => $reversal->decided_at->setTimezone($timezone)->toDateString(),
+            'undoneAt' => $reversal->undone_at->setTimezone($timezone)->toIso8601String(),
+            'reason' => $reversal->reason,
+        ])->all());
     }
 
     /** A receipt held to the caps without invoice (C-17): one without invoice, never what the company wallet paid (C-27). */

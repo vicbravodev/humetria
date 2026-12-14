@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Modules\Expenses\Actions\CancelRequest;
 use App\Modules\Expenses\Actions\RouteRequests;
+use App\Modules\Expenses\Actions\UndoPayment;
+use App\Modules\Expenses\Actions\UndoReceiptReview;
 use App\Modules\Expenses\Data\Decider;
 use App\Modules\Expenses\Enums\LineStatus;
 use App\Modules\Expenses\Enums\OverdueResolution;
@@ -196,6 +198,30 @@ it('a request that moved on since, or a person who left, is told nothing', funct
     expect(whatsAppNotices())->toBe([]);
     Notification::assertNothingSent();
 });
+
+it('tells the person nothing of a decision accounting undid before the notice went out, nor of the undo (C-29)', function (Closure $decide): void {
+    $carla = accountantOf($this->tenant);
+    [$job, $undo] = $decide($carla);
+
+    $undo();
+    app()->call([$job, 'handle']);
+
+    expect(whatsAppNotices())->toBe([]);
+    Notification::assertNothingSent();
+    Queue::assertNothingPushed();
+})->with([
+    'a reimbursement paid' => [function ($carla): array {
+        $request = anaExpense(RequestStatus::Settled, [], true);
+
+        return [new ExpenseDecided(test()->tenant->id, $request->id, RequestStatus::Settled), fn () => resolve(UndoPayment::class)->handle($request->id, Decider::accountant($carla->id), 'Se marcó antes de tiempo.')];
+    }],
+    'a receipt rejected' => [function ($carla): array {
+        $request = anaExpense(RequestStatus::InReview, [], true);
+        $line = ExpenseLine::factory()->actual()->create(['tenant_id' => test()->tenant->id, 'request_id' => $request->id, 'status' => LineStatus::Rejected, 'rejection_reason' => 'Ilegible', 'photo_path' => 'receipts/a.jpg', 'reviewed_at' => now()]);
+
+        return [new ExpenseReceiptRejected(test()->tenant->id, $line->id), fn () => resolve(UndoReceiptReview::class)->handle($line->id, Decider::accountant($carla->id), 'Sí se lee.')];
+    }],
+]);
 
 it('reminds the person of the proof of their advance, and tells them when it is overdue', function (bool $overdue, array $attributes, string $template, array $words): void {
     $request = anaExpense(RequestStatus::Released, ['released_cents' => 4_000_00, ...$attributes]);

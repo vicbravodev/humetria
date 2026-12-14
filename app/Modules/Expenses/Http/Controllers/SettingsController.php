@@ -41,7 +41,7 @@ final class SettingsController extends Controller
 
     public function update(SettingsRequest $request, SaveSettings $save): RedirectResponse
     {
-        $save->handle($request->approvalLevels(), $request->thresholdCents(), $request->escalationBusinessDays(), $request->proofBusinessDays(), $request->blockOpenAdvances(), $request->isrCapWarnings());
+        $save->handle($request->approvalLevels(), $request->thresholdCents(), $request->escalationBusinessDays(), $request->proofBusinessDays(), $request->blockOpenAdvances(), $request->isrCapWarnings(), $request->undoDays());
 
         return $this->done('Ajustes guardados.');
     }

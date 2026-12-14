@@ -34,8 +34,9 @@ const EXPENSES_REQUESTS_QUERIES = 15;
 
 // The same, then the request, its project, its approvals, its people and their areas, the members of the company (whether
 // whoever looks asked for it, and who decided), the people with their email, what was spent (for its balance), the center
-// of the person and its company, its lines and their categories, and for the review the policies and the person's place in them.
-const EXPENSES_REQUEST_QUERIES = 26;
+// of the person and its company, its lines and their categories, for the review the policies and the person's place in them,
+// and what accounting undid of it and its term to undo (C-29).
+const EXPENSES_REQUEST_QUERIES = 28;
 
 beforeEach(function (): void {
     $this->tenant = Tenant::factory()->create(['slug' => 'acme']);
@@ -88,8 +89,47 @@ it('opens on what waits to be released, the oldest first, with how many each tab
             ->where('counts', ['open' => 6, 'release' => 2, 'review' => 1, 'pay' => 1, 'overdue' => 1, 'all' => 6])
             ->where('requests.total', 2)
             ->where('requests.per_page', 15)
-            ->where('requests.data.0', ['id' => $older->id, 'name' => 'Ana Solís', 'kindLabel' => 'Anticipo', 'amount' => '4200.50', 'status' => 'awaiting_accounting', 'statusLabel' => 'Con contabilidad', 'startsOn' => '2026-11-09', 'endsOn' => '2026-11-11', 'askedOn' => '2026-11-02', 'proofDueOn' => null])
+            ->where('requests.data.0', ['id' => $older->id, 'name' => 'Ana Solís', 'kindLabel' => 'Anticipo', 'amount' => '4200.50', 'status' => 'awaiting_accounting', 'statusLabel' => 'Con contabilidad', 'startsOn' => '2026-11-09', 'endsOn' => '2026-11-11', 'askedOn' => '2026-11-02', 'proofDueOn' => null, 'toPay' => null])
             ->where('requests.data.1.id', $newer->id));
+});
+
+// What is paid of a reimbursement is what was accepted of it (ProofClosing::toPay), never what it asked for.
+it('says what is paid of an approved reimbursement, less what was left to the person, in its row and when it is opened', function (): void {
+    $request = ExpenseRequest::factory()->reimbursement()->status(RequestStatus::Approved)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'amount_cents' => 7_157_20]);
+    $line = fn (int $cents, ?int $accepted) => ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $request->id, 'category_id' => $this->hotel->id, 'amount_cents' => $cents, 'accepted_cents' => $accepted, 'status' => LineStatus::Accepted, 'photo_path' => 'receipts/p.jpg']);
+    $line(1_600_00, 1_500_00);
+    $line(1_000_00, null);
+    $line(4_557_20, 2_500_00);
+    // Another reimbursement waiting for its review, and an advance waiting for its return: nothing is paid of them yet.
+    $review = ExpenseRequest::factory()->reimbursement()->status(RequestStatus::InReview)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'created_at' => now()->addMinute()]);
+    $owing = panelRequest($this->caro, RequestStatus::Approved, ['released_cents' => 4_200_00, 'released_at' => now(), 'proof_due_on' => '2026-11-25', 'created_at' => now()->addMinutes(2)]);
+
+    $this->actingAs($this->carla)->get(route('tenant.expenses.requests.show', [$this->tenant, $request]))
+        ->assertInertia(fn (Assert $page) => $page->where('request.amount', '7157.20')->where('request.toPay', '5000.00'));
+    $this->get(route('tenant.expenses.requests.show', [$this->tenant, $owing]))
+        ->assertInertia(fn (Assert $page) => $page->where('request.toPay', null));
+    $this->get(route('tenant.expenses.requests.index', [$this->tenant, 'tab' => 'review']))
+        ->assertInertia(fn (Assert $page) => $page->where('requests.data.0.id', $review->id)->where('requests.data.0.toPay', null));
+
+    $this->get(route('tenant.expenses.requests.index', [$this->tenant, 'tab' => 'pay']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('requests.data.0.id', $request->id)
+            ->where('requests.data.0.amount', '7157.20')
+            ->where('requests.data.0.toPay', '5000.00')
+            ->where('requests.data.1.id', $owing->id)
+            ->where('requests.data.1.toPay', null));
+});
+
+it('reads what is paid of each reimbursement of the page with the page, never one query per row', function (): void {
+    foreach (range(1, 3) as $minutes) {
+        $request = ExpenseRequest::factory()->reimbursement()->status(RequestStatus::Approved)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id, 'created_at' => now()->addMinutes($minutes)]);
+        ExpenseLine::factory()->actual()->create(['tenant_id' => $this->tenant->id, 'request_id' => $request->id, 'category_id' => $this->hotel->id, 'amount_cents' => 4_200_00, 'accepted_cents' => 4_000_00 - $minutes, 'status' => LineStatus::Accepted]);
+    }
+    $this->actingAs($this->carla);
+    $this->expectsDatabaseQueryCount(EXPENSES_REQUESTS_QUERIES);
+
+    $this->get(route('tenant.expenses.requests.index', [$this->tenant, 'tab' => 'pay']))
+        ->assertInertia(fn (Assert $page) => $page->where('requests.data', fn ($rows): bool => collect($rows)->pluck('toPay')->all() === ['3999.99', '3999.98', '3999.97']));
 });
 
 it('offers looking an invoice up by its folio only to accounting and the owner', function (TenantRole $role, bool $offered): void {
@@ -233,9 +273,9 @@ it('opens a request with who had it, what each one decided, its lines and what t
                 'reason' => 'Visita a la planta de Monterrey', 'project' => 'Cliente Norte', 'startsOn' => '2026-11-09', 'endsOn' => '2026-11-11', 'askedOn' => '2026-11-02',
                 'amount' => '4200.00', 'released' => null, 'proofDueOn' => null, 'approver' => null, 'level' => 1, 'levels' => 1,
                 'proven' => null, 'owed' => null, 'returned' => null, 'shortfall' => null, 'parentId' => null, 'overdueResolution' => null,
-                'releasedOn' => null, 'center' => $center, 'area' => $area, 'settledOn' => null, 'overdue' => false,
+                'releasedOn' => null, 'center' => $center, 'area' => $area, 'settledOn' => null, 'overdue' => false, 'toPay' => null,
             ])
-            ->where('approvals', [['id' => $approval->id, 'step' => 'Nivel 1', 'who' => 'Beto Ruiz', 'decision' => 'approved', 'decisionLabel' => 'Aprobó', 'decidedOn' => '2026-11-03', 'reason' => null]])
+            ->where('approvals', [['id' => $approval->id, 'step' => 'Nivel 1', 'who' => 'Beto Ruiz', 'decision' => 'approved', 'decisionLabel' => 'Aprobó', 'decidedOn' => '2026-11-03', 'reason' => null, 'undone' => false]])
             ->where('lines.0.id', $line->id)
             ->where('lines.0.exceedsPolicy', true)
             ->where('lines.0.sat', 'not_found')
@@ -748,8 +788,8 @@ it('opens an advance given or settled in a fixed number of queries', function (R
 })->with([
     // The same as any request, without a project to name, and what was proven.
     'released' => [RequestStatus::Released, EXPENSES_REQUEST_QUERIES],
-    // And the reimbursement of what was missing.
-    'settled' => [RequestStatus::Settled, EXPENSES_REQUEST_QUERIES + 1],
+    // And the reimbursement of what was missing, and whether that or a cancellation closed its receipts to be undone.
+    'settled' => [RequestStatus::Settled, EXPENSES_REQUEST_QUERIES + 3],
 ]);
 
 it('says «Vencido» of an advance overdue and unresolved, as its tab counts it, and «Entregado» while in time', function (): void {

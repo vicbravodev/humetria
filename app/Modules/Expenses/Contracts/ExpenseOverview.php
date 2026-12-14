@@ -14,4 +14,7 @@ interface ExpenseOverview
 {
     /** Whoever asks says whether the company uses Gastos: this only reads. */
     public function snapshot(): ExpenseSnapshot;
+
+    /** How many of its decisions accounting undid this month in Mexico City (C-29): a count, for accounting alone to read. */
+    public function undoneThisMonth(): int;
 }

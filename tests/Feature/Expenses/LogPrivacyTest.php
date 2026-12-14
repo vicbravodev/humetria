@@ -12,11 +12,14 @@ use App\Modules\Expenses\Actions\ReadInvoice;
 use App\Modules\Expenses\Actions\RejectRequest;
 use App\Modules\Expenses\Actions\ReviewLine;
 use App\Modules\Expenses\Actions\SendReimbursement;
+use App\Modules\Expenses\Actions\UndoPayment;
+use App\Modules\Expenses\Actions\UndoReceiptReview;
 use App\Modules\Expenses\Actions\UpdateDraft;
 use App\Modules\Expenses\Data\Decider;
 use App\Modules\Expenses\Data\DraftChanges;
 use App\Modules\Expenses\Data\DraftsToSend;
 use App\Modules\Expenses\Data\LineDraft;
+use App\Modules\Expenses\Enums\LineStatus;
 use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Models\ExpenseCategory;
 use App\Modules\Expenses\Models\ExpenseCenter;
@@ -159,6 +162,26 @@ it('logs no reason along accounting rejecting a receipt', function (): void {
 
     expect(File::get($this->logPath))->toContain('"expenses.receipt_reviewed"')->not->toContain('oncólogo');
 });
+
+it('logs no reason along accounting undoing a decision, only ids (C-29)', function (Closure $undo): void {
+    $this->travelTo('2026-11-23 17:00:00');
+    workIn($tenant = Tenant::factory()->create());
+    $by = Decider::accountant(accountantOf($tenant)->id);
+
+    $undo($tenant, $by);
+
+    expect(File::get($this->logPath))->toContain('"expenses.decision_undone"')->not->toContain('oncólogo');
+})->with([
+    'a payment' => [function (Tenant $tenant, Decider $by): void {
+        $request = ExpenseRequest::factory()->reimbursement()->status(RequestStatus::Settled)->create(['tenant_id' => $tenant->id]);
+        resolve(UndoPayment::class)->handle($request->id, $by, 'Era la consulta del oncólogo');
+    }],
+    'the review of a receipt' => [function (Tenant $tenant, Decider $by): void {
+        $request = ExpenseRequest::factory()->reimbursement()->status(RequestStatus::InReview)->create(['tenant_id' => $tenant->id]);
+        $line = ExpenseLine::factory()->actual()->create(['tenant_id' => $tenant->id, 'request_id' => $request->id, 'status' => LineStatus::Accepted, 'reviewed_at' => now()]);
+        resolve(UndoReceiptReview::class)->handle($line->id, $by, 'Era la receta del oncólogo');
+    }],
+]);
 
 it('logs no description, no reason, no invoice and no file along the expenses a person keeps to ask for later', function (): void {
     draftsCompany();

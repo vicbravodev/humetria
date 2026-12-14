@@ -15,6 +15,7 @@ export type * from './compensation-report';
 export type * from './dashboard';
 export type * from './engagement';
 export type * from './expenses';
+export type * from './expenses-undo';
 export type * from './expenses-portal';
 export type * from './expenses-dashboard';
 export type * from './interventions';

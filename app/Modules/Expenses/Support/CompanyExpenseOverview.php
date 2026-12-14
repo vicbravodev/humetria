@@ -11,6 +11,8 @@ use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Models\ExpenseCategory;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseRequest;
+use App\Modules\Expenses\Models\ExpenseReversal;
+use Carbon\CarbonImmutable;
 
 /**
  * Gastos for Humi with the dashboard's own sums (the advances today, the lines of this month) and one count of the
@@ -50,6 +52,11 @@ final readonly class CompanyExpenseOverview implements ExpenseOverview
             monthCompanyCardCents: $lines['cardCents'],
             monthCompanyWalletCents: $lines['walletCents'],
         );
+    }
+
+    public function undoneThisMonth(): int
+    {
+        return ExpenseReversal::query()->where('undone_at', '>=', CarbonImmutable::now(config()->string('app.display_timezone'))->startOfMonth()->utc())->count();
     }
 
     /**

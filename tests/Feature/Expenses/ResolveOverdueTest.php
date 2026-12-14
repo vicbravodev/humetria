@@ -9,6 +9,7 @@ use App\Modules\Expenses\Data\Decider;
 use App\Modules\Expenses\Enums\LineStatus;
 use App\Modules\Expenses\Enums\OverdueResolution;
 use App\Modules\Expenses\Enums\RequestStatus;
+use App\Modules\Expenses\Enums\SettledBy;
 use App\Modules\Expenses\Exceptions\AlreadyDecided;
 use App\Modules\Expenses\Jobs\ExpenseDecided;
 use App\Modules\Expenses\Models\ExpenseCategory;
@@ -53,7 +54,7 @@ function resolveOverdue(ExpenseRequest $advance, OverdueResolution $how, ?Decide
 it('settles an overdue advance deducted from the payroll, recording how, and tells the person', function (): void {
     $advance = resolveOverdue(overdueAdvance(), OverdueResolution::Payroll)->refresh();
 
-    expect($advance->only(['status', 'overdue_resolution', 'returned_cents']))->toBe(['status' => RequestStatus::Settled, 'overdue_resolution' => OverdueResolution::Payroll, 'returned_cents' => null])
+    expect($advance->only(['status', 'overdue_resolution', 'returned_cents', 'settled_by']))->toBe(['status' => RequestStatus::Settled, 'overdue_resolution' => OverdueResolution::Payroll, 'returned_cents' => null, 'settled_by' => SettledBy::Overdue])
         ->and($advance->settled_at?->toDateTimeString())->toBe('2026-11-26 18:00:00');
     $entry = AuditEntry::query()->sole();
     expect($entry->event)->toBe('expenses.overdue_resolved')

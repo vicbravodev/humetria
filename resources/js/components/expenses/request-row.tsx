@@ -9,7 +9,10 @@ import { shortDate, shortSpan } from '@/lib/leave/format';
 import { show } from '@/routes/tenant/expenses/requests';
 import type { ExpenseQueueRow } from '@/types';
 
-/** A request in the panel's list: who, what and how much, its days and where it stands; it opens the request. */
+/**
+ * A request in the panel's list: who, what and how much (of a reimbursement to be paid, what is paid of it), its days and
+ * where it stands; it opens the request.
+ */
 export default function RequestRow({ request }: { request: ExpenseQueueRow }) {
     const tenantSlug = useTenantSlug();
 
@@ -48,7 +51,7 @@ export default function RequestRow({ request }: { request: ExpenseQueueRow }) {
                 </Badge>
             </TableCell>
             <TableCell className="pr-6 text-right tabular-nums">
-                {pesosText(request.amount)}
+                {pesosText(request.toPay ?? request.amount)}
                 <StackedMxn />
             </TableCell>
         </TableRow>

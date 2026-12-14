@@ -31,6 +31,8 @@ final readonly class AssistantScopeFactory
         'view-seating', // @pest-mutate-ignore: RemoveArrayItem
         'view-vacations', // @pest-mutate-ignore: RemoveArrayItem
         'view-expenses', // @pest-mutate-ignore: RemoveArrayItem
+        // What accounting undid of its decisions (C-29) is told to accounting alone.
+        'approve-expenses-accounting', // @pest-mutate-ignore: RemoveArrayItem
         'view-pulse', // @pest-mutate-ignore: RemoveArrayItem
         'view-climate', // @pest-mutate-ignore: RemoveArrayItem
         'view-surveys', // @pest-mutate-ignore: RemoveArrayItem

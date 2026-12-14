@@ -18,6 +18,8 @@ const rules = {
     proof_business_days: '5',
     block_open_advances: true,
     isr_cap_warnings: true,
+    undo_limited: false,
+    undo_days: '5',
 };
 
 describe('the rules of Gastos, as they would be', () => {
@@ -149,6 +151,7 @@ describe('the form of the rules of Gastos', () => {
             proofBusinessDays: 10,
             blockOpenAdvances: false,
             isrCapWarnings: true,
+            undoDays: null,
         });
 
         expect(saved).toEqual({
@@ -158,6 +161,8 @@ describe('the form of the rules of Gastos', () => {
             proof_business_days: '10',
             block_open_advances: false,
             isr_cap_warnings: true,
+            undo_limited: false,
+            undo_days: '5',
         });
         expect(changedRules(saved, saved)).toEqual([]);
         expect(
@@ -172,6 +177,47 @@ describe('the form of the rules of Gastos', () => {
         expect(rulesChangedText(['isr_cap_warnings'])).toBe(
             'Cambiaste «Topes de la ley del ISR».',
         );
+    });
+});
+
+describe('the term to undo a decision of accounting (C-29)', () => {
+    const saved = rulesDraftOf({
+        approvalLevels: 1,
+        threshold: null,
+        escalationBusinessDays: 3,
+        proofBusinessDays: 10,
+        blockOpenAdvances: false,
+        isrCapWarnings: true,
+        undoDays: 8,
+    });
+
+    it('starts from the business days saved, or «Sin límite» offering five', () => {
+        expect([saved.undo_limited, saved.undo_days]).toEqual([true, '8']);
+    });
+
+    it('says it changed only when what would be saved changed, by its label on the screen', () => {
+        expect(changedRules({ ...saved, undo_days: '9' }, saved)).toEqual([
+            'undo_days',
+        ]);
+        expect(changedRules({ ...saved, undo_limited: false }, saved)).toEqual([
+            'undo_days',
+        ]);
+        // Without a limit, the days it would offer are not a change.
+        const none = { ...saved, undo_limited: false };
+        expect(changedRules({ ...none, undo_days: '20' }, none)).toEqual([]);
+        expect(rulesChangedText(['undo_days'])).toBe(
+            'Cambiaste «Plazo para deshacer una decisión».',
+        );
+        expect(rulesChangedText(['undo_limited'])).toBe(
+            'Cambiaste «Plazo para deshacer una decisión».',
+        );
+    });
+
+    it('sends the days only with a limit, and empty for «Sin límite»', () => {
+        expect(rulesToSend({ ...rules, undo_limited: true }).undo_days).toBe(
+            '5',
+        );
+        expect(rulesToSend(rules).undo_days).toBe('');
     });
 });
 
@@ -190,6 +236,7 @@ describe('the threshold of the rules, written as pesos', () => {
         expect(rulesToSend({ ...rules, threshold: '$10,000.00' })).toEqual({
             ...rules,
             threshold: '10000.00',
+            undo_days: '',
         });
         expect(rulesToSend({ ...rules, threshold: ' 1,000 ' }).threshold).toBe(
             '1000',

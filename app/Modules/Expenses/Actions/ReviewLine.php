@@ -53,7 +53,7 @@ final readonly class ReviewLine
                 throw new AlreadyDecided;
             }
 
-            $line->update($accept ? ['status' => LineStatus::Accepted] : ['status' => LineStatus::Rejected, 'rejection_reason' => $reason]);
+            $line->update($accept ? ['status' => LineStatus::Accepted, 'reviewed_at' => now()] : ['status' => LineStatus::Rejected, 'rejection_reason' => $reason, 'reviewed_at' => now()]);
             $this->audit->handle($by->isOwner ? 'expenses.decided_by_owner' : ($accept ? 'expenses.receipt_accepted' : 'expenses.receipt_rejected'), $request, [
                 'employee_id' => $request->employee_id,
                 'line_id' => $line->id,

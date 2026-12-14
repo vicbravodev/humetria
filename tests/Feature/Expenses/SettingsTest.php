@@ -19,6 +19,7 @@ use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\QueryException;
 use Illuminate\Validation\ValidationException;
 
 mutates(SaveCenters::class, CenterRequests::class);
@@ -52,7 +53,7 @@ it('lives under the Gastos of the company and opens on the rules, with the defau
 
     expect($props['tab'])->toBe('rules')
         ->and($props['setting'])->toBe([
-            'approvalLevels' => 1, 'threshold' => null, 'escalationBusinessDays' => 3, 'proofBusinessDays' => 10, 'blockOpenAdvances' => false, 'isrCapWarnings' => true,
+            'approvalLevels' => 1, 'threshold' => null, 'escalationBusinessDays' => 3, 'proofBusinessDays' => 10, 'blockOpenAdvances' => false, 'isrCapWarnings' => true, 'undoDays' => null,
         ]);
 });
 
@@ -65,6 +66,7 @@ it('gives the defaults of a company that never saved its settings, without writi
         ->and($setting->escalation_business_days)->toBe(3)
         ->and($setting->proof_business_days)->toBe(10)
         ->and($setting->block_open_advances)->toBeFalse()
+        ->and($setting->undo_days)->toBeNull()
         ->and(ExpenseSetting::query()->count())->toBe(0);
 });
 
@@ -79,7 +81,7 @@ it('saves the settings of the company, the threshold in cents without floats', f
         ->and($setting->threshold_cents)->toBe(500050)
         ->and($setting->block_open_advances)->toBeTrue()
         ->and($this->get(route('tenant.expenses.settings.show', $this->tenant))->inertiaProps()['setting'])->toBe([
-            'approvalLevels' => 2, 'threshold' => '5000.50', 'escalationBusinessDays' => 3, 'proofBusinessDays' => 10, 'blockOpenAdvances' => true, 'isrCapWarnings' => true,
+            'approvalLevels' => 2, 'threshold' => '5000.50', 'escalationBusinessDays' => 3, 'proofBusinessDays' => 10, 'blockOpenAdvances' => true, 'isrCapWarnings' => true, 'undoDays' => null,
         ]);
 
     $this->put(route('tenant.expenses.settings.update', $this->tenant), expenseSettingsForm(['threshold' => '', 'block_open_advances' => '0']))
@@ -103,6 +105,30 @@ it('tells accounting of the caps of the LISR by default, and stops when the comp
     expect(ExpenseSetting::forCurrent()->isr_cap_warnings)->toBeTrue();
     $this->put(route('tenant.expenses.settings.update', $this->tenant), expenseSettingsForm(['isr_cap_warnings' => 'quizá']))->assertSessionHasErrors('isr_cap_warnings');
 });
+
+it('gives accounting no limit to undo a decision until the company sets one, in business days (C-29)', function (): void {
+    $this->actingAs($this->hr)->put(route('tenant.expenses.settings.update', $this->tenant), expenseSettingsForm(['undo_days' => '5']))->assertSessionHasNoErrors();
+
+    expect(ExpenseSetting::forCurrent()->undo_days)->toBe(5)
+        ->and($this->get(route('tenant.expenses.settings.show', $this->tenant))->inertiaProps()['setting']['undoDays'])->toBe(5);
+
+    // Empty, or not sent at all, is «Sin límite».
+    $this->put(route('tenant.expenses.settings.update', $this->tenant), expenseSettingsForm(['undo_days' => '']))->assertSessionHasNoErrors();
+    expect(ExpenseSetting::forCurrent()->undo_days)->toBeNull();
+    $this->put(route('tenant.expenses.settings.update', $this->tenant), expenseSettingsForm(['undo_days' => 3]))->assertSessionHasNoErrors();
+    $this->put(route('tenant.expenses.settings.update', $this->tenant), expenseSettingsForm())->assertSessionHasNoErrors();
+    expect(ExpenseSetting::forCurrent()->undo_days)->toBeNull();
+});
+
+it('takes between one and 365 business days to undo a decision, or none', function (mixed $days, bool $valid): void {
+    $response = $this->actingAs($this->hr)->put(route('tenant.expenses.settings.update', $this->tenant), expenseSettingsForm(['undo_days' => $days]));
+
+    $valid ? $response->assertSessionHasNoErrors() : $response->assertSessionHasErrors('undo_days');
+})->with([[0, false], [1, true], [365, true], [366, false], ['dos', false], [null, true]]);
+
+it('keeps the limit to undo within 1 and 365 in the database too', function (int $days): void {
+    expect(fn () => ExpenseSetting::factory()->create(['tenant_id' => $this->tenant->id, 'undo_days' => $days]))->toThrow(QueryException::class, 'expense_settings_undo_days_range');
+})->with([0, 366]);
 
 it('takes between one and five approval levels', function (int $levels, bool $valid): void {
     $response = $this->actingAs($this->hr)->put(route('tenant.expenses.settings.update', $this->tenant), expenseSettingsForm(['approval_levels' => $levels]));

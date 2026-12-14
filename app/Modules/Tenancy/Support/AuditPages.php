@@ -391,6 +391,8 @@ final class AuditPages
         'paid_cents' => 'Monto pagado', // @pest-mutate-ignore: RemoveArrayItem
         'accepted_cents' => 'Monto aceptado', // @pest-mutate-ignore: RemoveArrayItem
         'partial' => 'Aceptado hasta el tope', // @pest-mutate-ignore: RemoveArrayItem
+        'reversal_id' => 'Decisión deshecha', // @pest-mutate-ignore: RemoveArrayItem
+        'by_owner' => 'Por el dueño', // @pest-mutate-ignore: RemoveArrayItem
         'working_days' => 'Días hábiles', // @pest-mutate-ignore: RemoveArrayItem
         'authorized_by_employee_id' => 'Autorizó (persona)', // @pest-mutate-ignore: RemoveArrayItem
         'authorized_by_user_id' => 'Autorizó (usuario)', // @pest-mutate-ignore: RemoveArrayItem

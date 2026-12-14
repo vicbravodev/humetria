@@ -24,7 +24,8 @@ use Illuminate\Database\Eloquent\Model;
  * reimbursement. With a CFDI it keeps what the invoice says and what the SAT answered; without one it is not deductible.
  * Above the cap of its category it is marked, never refused; accounting may accept it for its cap (AcceptUpToCap), and then
  * what counts of it is that, never what it claims. The description and the reason of a rejection never reach
- * the logs. How it was paid says whether the person is owed it (C-27). What else the invoice says (its taxes, payment, use and concepts) is kept as the reader read it (`cfdi`).
+ * the logs. How it was paid says whether the person is owed it (C-27). When accounting reviewed it is kept, for how long it
+ * may undo that (C-29). What else the invoice says (its taxes, payment, use and concepts) is kept as the reader read it (`cfdi`).
  *
  * @phpstan-import-type Stored from CfdiBreakdown
  *
@@ -56,10 +57,11 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable|null $sat_checked_at
  * @property string|null $receipt_sha256
  * @property CarbonImmutable|null $voided_at
+ * @property CarbonImmutable|null $reviewed_at
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
-#[Fillable(['tenant_id', 'request_id', 'phase', 'category_id', 'amount_cents', 'accepted_cents', 'spent_on', 'description', 'overrun_reason', 'status', 'rejection_reason', 'paid_with', 'exceeds_policy', 'deductible', 'cfdi_uuid', 'issuer_rfc', 'issuer_name', 'receiver_rfc', 'cfdi_total_cents', 'cfdi', 'xml_path', 'pdf_path', 'photo_path', 'sat_status', 'sat_checked_at', 'voided_at'])]
+#[Fillable(['tenant_id', 'request_id', 'phase', 'category_id', 'amount_cents', 'accepted_cents', 'spent_on', 'description', 'overrun_reason', 'status', 'rejection_reason', 'paid_with', 'exceeds_policy', 'deductible', 'cfdi_uuid', 'issuer_rfc', 'issuer_name', 'receiver_rfc', 'cfdi_total_cents', 'cfdi', 'xml_path', 'pdf_path', 'photo_path', 'sat_status', 'sat_checked_at', 'voided_at', 'reviewed_at'])]
 #[UseFactory(ExpenseLineFactory::class)]
 final class ExpenseLine extends Model
 {
@@ -148,6 +150,7 @@ final class ExpenseLine extends Model
             'deductible' => 'boolean',
             'sat_checked_at' => 'immutable_datetime',
             'voided_at' => 'immutable_datetime',
+            'reviewed_at' => 'immutable_datetime',
         ];
     }
 }
