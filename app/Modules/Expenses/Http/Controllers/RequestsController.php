@@ -14,6 +14,7 @@ use App\Modules\Expenses\Actions\ReleaseAdvance;
 use App\Modules\Expenses\Actions\ResolveOverdue;
 use App\Modules\Expenses\Actions\ReviewLine;
 use App\Modules\Expenses\Actions\UndoPayment;
+use App\Modules\Expenses\Actions\UndoReturn;
 use App\Modules\Expenses\Data\Decider;
 use App\Modules\Expenses\Enums\OverdueResolution;
 use App\Modules\Expenses\Exceptions\AlreadyDecided;
@@ -108,6 +109,11 @@ final class RequestsController extends Controller
     public function undoPaid(AccountingDecisionRequest $request, mixed $tenant, string $expenseRequest, UndoPayment $undo, CurrentTenant $company, MemberLookup $members): RedirectResponse
     {
         return $this->answer($expenseRequest, 'Pago deshecho.', fn (Decider $by) => $undo->handle($expenseRequest, $by, $request->string('reason')->toString()), $request, $tenant, $company, $members);
+    }
+
+    public function undoReturned(AccountingDecisionRequest $request, mixed $tenant, string $expenseRequest, UndoReturn $undo, CurrentTenant $company, MemberLookup $members): RedirectResponse
+    {
+        return $this->answer($expenseRequest, 'Devolución deshecha.', fn (Decider $by) => $undo->handle($expenseRequest, $by, $request->string('reason')->toString()), $request, $tenant, $company, $members);
     }
 
     public function confirmReturn(AccountingDecisionRequest $request, mixed $tenant, string $expenseRequest, ConfirmReturn $confirm, CurrentTenant $company, MemberLookup $members): RedirectResponse

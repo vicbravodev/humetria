@@ -3,16 +3,22 @@
 declare(strict_types=1);
 
 use App\Models\AuditEntry;
+use App\Modules\Expenses\Actions\ConfirmReturn;
 use App\Modules\Expenses\Actions\UndoPayment;
+use App\Modules\Expenses\Actions\UndoReturn;
 use App\Modules\Expenses\Data\Decider;
+use App\Modules\Expenses\Enums\LineStatus;
+use App\Modules\Expenses\Enums\OverdueResolution;
 use App\Modules\Expenses\Enums\RequestStatus;
 use App\Modules\Expenses\Enums\ReversalKind;
 use App\Modules\Expenses\Enums\SettledBy;
 use App\Modules\Expenses\Exceptions\AlreadyDecided;
+use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Models\ExpenseReversal;
 use App\Modules\Expenses\Models\ExpenseSetting;
 use App\Modules\Expenses\Support\AccountingStep;
+use App\Modules\Expenses\Support\ProofClosing;
 use App\Modules\Expenses\Support\UndoStep;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Enums\TenantRole;
@@ -25,7 +31,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Validation\ValidationException;
 
-mutates(UndoPayment::class);
+mutates(UndoPayment::class, UndoReturn::class);
 mutates(UndoStep::class, AccountingStep::class);
 
 // Accounting undoes one of its decisions (C-29): with its reason, within the term of the company, and only accounting
@@ -229,4 +235,82 @@ it('answers a 404 to an undo of a request of another company', function (): void
 
     $this->actingAs($this->carla)->post(route('tenant.expenses.requests.undo-paid', [$this->tenant, $foreign]), ['reason' => UNDO_REASON])->assertNotFound();
     expect($foreign->refresh()->status)->toBe(RequestStatus::Settled);
+});
+
+// The return of what was left over of an advance.
+
+/** An advance of Ana: $5,000 given, $4,200 proven and accepted, the $800 left over returned on Friday 20 November. */
+function returned(array $attributes = []): ExpenseRequest
+{
+    $advance = ExpenseRequest::factory()->status(RequestStatus::Settled)->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id, 'amount_cents' => 5_000_00, 'released_cents' => 5_000_00, 'returned_cents' => 800_00, 'settled_by' => SettledBy::Returned, 'settled_at' => '2026-11-20 18:00:00', ...$attributes]);
+    ExpenseLine::factory()->actual()->create(['tenant_id' => test()->tenant->id, 'request_id' => $advance->id, 'amount_cents' => 4_200_00, 'status' => LineStatus::Accepted]);
+
+    return $advance;
+}
+
+function undoReturn(ExpenseRequest $advance, ?Decider $by = null, string $reason = UNDO_REASON): ExpenseRequest
+{
+    return resolve(UndoReturn::class)->handle($advance->id, $by ?? Decider::accountant(test()->carla->id), $reason);
+}
+
+it('undoes a confirmed return: the advance waits for its $800 again, nothing returned yet', function (): void {
+    $advance = returned(['step_started_on' => '2026-11-10', 'owner_alerted_at' => '2026-11-18 15:00:00']);
+
+    undoReturn($advance);
+
+    expect($advance->refresh()->only(['status', 'settled_at', 'settled_by', 'returned_cents', 'owner_alerted_at']))->toBe(['status' => RequestStatus::Approved, 'settled_at' => null, 'settled_by' => null, 'returned_cents' => null, 'owner_alerted_at' => null])
+        ->and($advance->step_started_on->toDateString())->toBe('2026-11-23')
+        ->and(ProofClosing::owed($advance))->toBe(800_00)
+        ->and(ExpenseReversal::query()->sole()->only(['kind', 'reason']))->toBe(['kind' => ReversalKind::Return, 'reason' => UNDO_REASON])
+        ->and(ExpenseReversal::query()->sole()->decided_at->toIso8601String())->toBe('2026-11-20T18:00:00+00:00')
+        ->and(AuditEntry::query()->sole()->metadata)->toMatchArray(['kind' => 'return', 'by_owner' => false]);
+    toldNobody();
+
+    // It can be confirmed again, as before.
+    resolve(ConfirmReturn::class)->handle($advance->id, Decider::accountant($this->carla->id));
+    expect($advance->refresh()->only(['status', 'returned_cents', 'settled_by']))->toBe(['status' => RequestStatus::Settled, 'returned_cents' => 800_00, 'settled_by' => SettledBy::Returned]);
+});
+
+it('undoes a return once', function (): void {
+    $advance = returned();
+    undoReturn($advance);
+
+    expect(fn () => undoReturn($advance))->toThrow(AlreadyDecided::class);
+});
+
+it('undoes only a return confirmed, never how else an advance was settled', function (Closure $advance): void {
+    expect(fn () => undoReturn($advance()))->toThrow(ValidationException::class, 'Solo se deshace una devolución confirmada.')
+        ->and(ExpenseReversal::query()->count())->toBe(0);
+})->with([
+    'proven to the cent' => [fn () => returned(['settled_by' => SettledBy::Proven, 'returned_cents' => null])],
+    'resolved as overdue' => [fn () => returned(['settled_by' => SettledBy::Overdue, 'overdue_at' => '2026-11-19 06:50:00', 'overdue_resolution' => OverdueResolution::Returned])],
+    'cancelled by the person' => [fn () => returned(['settled_by' => SettledBy::Cancelled, 'returned_cents' => 0])],
+    'a reimbursement paid' => [fn () => paid()],
+]);
+
+it('undoes a return within the term of the company only', function (): void {
+    undoDays(1);
+    $this->travelTo('2026-11-24 06:00:00');
+
+    expect(fn () => undoReturn(returned()))->toThrow(ValidationException::class, 'Ya pasó el plazo para deshacer esta decisión.');
+});
+
+it('never lets an accountant undo the return of what they asked for themself', function (): void {
+    $advance = returned();
+    $this->carla->forceFill(['email' => 'ana@acme.test'])->save();
+
+    expect(fn () => undoReturn($advance))->toThrow(AuthorizationException::class);
+});
+
+it('undoes a return from the panel with its reason and says so, and never as the manager', function (): void {
+    $advance = returned();
+
+    $this->actingAs(memberOf($this->tenant, TenantRole::Hr))->post(route('tenant.expenses.requests.undo-returned', [$this->tenant, $advance]), ['reason' => UNDO_REASON])->assertForbidden();
+    $this->actingAs($this->carla)->post(route('tenant.expenses.requests.undo-returned', [$this->tenant, $advance]), ['reason' => 'abc'])->assertSessionHasErrors('reason');
+    $this->post(route('tenant.expenses.requests.undo-returned', [$this->tenant, $advance]), ['reason' => UNDO_REASON])
+        ->assertRedirect(route('tenant.expenses.requests.show', [$this->tenant, $advance]))
+        ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'Devolución deshecha.']);
+
+    expect($advance->refresh()->status)->toBe(RequestStatus::Approved);
+    toldNobody();
 });
