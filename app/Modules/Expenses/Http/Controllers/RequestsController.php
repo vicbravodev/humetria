@@ -15,6 +15,7 @@ use App\Modules\Expenses\Actions\ResolveOverdue;
 use App\Modules\Expenses\Actions\ReviewLine;
 use App\Modules\Expenses\Actions\UndoPayment;
 use App\Modules\Expenses\Actions\UndoReceiptReview;
+use App\Modules\Expenses\Actions\UndoRejection;
 use App\Modules\Expenses\Actions\UndoRelease;
 use App\Modules\Expenses\Actions\UndoReturn;
 use App\Modules\Expenses\Data\Decider;
@@ -76,6 +77,11 @@ final class RequestsController extends Controller
     public function reject(AccountingDecisionRequest $request, mixed $tenant, string $expenseRequest, RejectRequest $reject, CurrentTenant $company, MemberLookup $members): RedirectResponse
     {
         return $this->answer($expenseRequest, 'Solicitud rechazada.', fn (Decider $by) => $reject->handle($expenseRequest, $by, $request->string('reason')->toString()), $request, $tenant, $company, $members);
+    }
+
+    public function undoReject(AccountingDecisionRequest $request, mixed $tenant, string $expenseRequest, UndoRejection $undo, CurrentTenant $company, MemberLookup $members): RedirectResponse
+    {
+        return $this->answer($expenseRequest, 'Rechazo deshecho: el anticipo vuelve a contabilidad.', fn (Decider $by) => $undo->handle($expenseRequest, $by, $request->string('reason')->toString()), $request, $tenant, $company, $members);
     }
 
     public function accept(AccountingDecisionRequest $request, mixed $tenant, string $expenseRequest, string $line, ReviewLine $review, CurrentTenant $company, MemberLookup $members): RedirectResponse

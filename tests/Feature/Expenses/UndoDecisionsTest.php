@@ -8,6 +8,7 @@ use App\Modules\Expenses\Actions\ReleaseAdvance;
 use App\Modules\Expenses\Actions\ReviewLine;
 use App\Modules\Expenses\Actions\UndoPayment;
 use App\Modules\Expenses\Actions\UndoReceiptReview;
+use App\Modules\Expenses\Actions\UndoRejection;
 use App\Modules\Expenses\Actions\UndoRelease;
 use App\Modules\Expenses\Actions\UndoReturn;
 use App\Modules\Expenses\Data\Decider;
@@ -37,7 +38,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Validation\ValidationException;
 
-mutates(UndoPayment::class, UndoReturn::class, UndoReceiptReview::class, UndoRelease::class);
+mutates(UndoPayment::class, UndoReturn::class, UndoReceiptReview::class, UndoRelease::class, UndoRejection::class);
 mutates(UndoStep::class, AccountingStep::class);
 
 // Accounting undoes one of its decisions (C-29): with its reason, within the term of the company, and only accounting
@@ -646,6 +647,100 @@ it('undoes a release from the panel and says so, never as the manager', function
     $this->post(route('tenant.expenses.requests.undo-release', [$this->tenant, $advance]), ['reason' => UNDO_REASON])
         ->assertRedirect(route('tenant.expenses.requests.show', [$this->tenant, $advance]))
         ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'Entrega deshecha: el anticipo vuelve a contabilidad.']);
+
+    expect($advance->refresh()->status)->toBe(RequestStatus::AwaitingAccounting);
+    toldNobody();
+});
+
+// The rejection of a whole advance.
+
+/** An advance of Ana of $4,200, approved by her manager and rejected by accounting on Friday 20 November. */
+function rejectedAdvance(array $attributes = []): ExpenseRequest
+{
+    $advance = ExpenseRequest::factory()->status(RequestStatus::Rejected)->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id, 'step_started_on' => '2026-11-10', 'owner_alerted_at' => '2026-11-18 15:00:00', ...$attributes]);
+    ExpenseApproval::factory()->create(['tenant_id' => test()->tenant->id, 'request_id' => $advance->id, 'decided_at' => '2026-11-18 18:00:00']);
+    accountingDecided($advance, ApprovalDecision::Rejected, '2026-11-20 18:00:00');
+    ExpenseLine::factory()->create(['tenant_id' => test()->tenant->id, 'request_id' => $advance->id, 'voided_at' => '2026-11-20 18:00:00']);
+
+    return $advance;
+}
+
+function undoRejection(ExpenseRequest $advance, ?Decider $by = null, string $reason = UNDO_REASON): ExpenseRequest
+{
+    return resolve(UndoRejection::class)->handle($advance->id, $by ?? Decider::accountant(test()->carla->id), $reason);
+}
+
+it('undoes the rejection of an advance: it waits for accounting again, with what was asked for ahead back in it', function (): void {
+    $advance = rejectedAdvance();
+    $rejection = ExpenseApproval::query()->where('decision', ApprovalDecision::Rejected)->sole();
+    $proof = receipt($advance, 'Hospedaje', 1_000_00, LineStatus::Pending, ['voided_at' => '2026-11-20 18:00:00']);
+
+    undoRejection($advance);
+
+    expect($advance->refresh()->only(['status', 'owner_alerted_at']))->toBe(['status' => RequestStatus::AwaitingAccounting, 'owner_alerted_at' => null])
+        ->and($advance->step_started_on->toDateString())->toBe('2026-11-23')
+        ->and(ExpenseLine::query()->where('request_id', $advance->id)->where('phase', 'estimate')->sole()->voided_at)->toBeNull()
+        // A receipt keeps its invoice free: it stays voided.
+        ->and($proof->refresh()->voided_at)->not->toBeNull()
+        ->and(ExpenseReversal::query()->sole()->only(['kind', 'approval_id']))->toBe(['kind' => ReversalKind::Rejection, 'approval_id' => $rejection->id])
+        ->and(ExpenseReversal::query()->sole()->decided_at->toIso8601String())->toBe('2026-11-20T18:00:00+00:00')
+        ->and(AuditEntry::query()->sole()->metadata)->toMatchArray(['kind' => 'rejection']);
+    toldNobody();
+});
+
+it('never undoes the rejection of a manager', function (): void {
+    $advance = ExpenseRequest::factory()->status(RequestStatus::Rejected)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+    ExpenseApproval::factory()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id, 'decision' => ApprovalDecision::Rejected, 'reason' => 'No hay viaje.']);
+
+    expect(fn () => undoRejection($advance))->toThrow(ValidationException::class, 'Solo se deshace un rechazo de contabilidad.')
+        ->and($advance->refresh()->status)->toBe(RequestStatus::Rejected);
+});
+
+it('undoes a rejection only while the person has no other open advance where the company blocks it', function (bool $blocks, bool $undone): void {
+    ExpenseSetting::factory()->create(['tenant_id' => $this->tenant->id, 'block_open_advances' => $blocks]);
+    $advance = rejectedAdvance();
+    ExpenseRequest::factory()->status(RequestStatus::Released)->create(['tenant_id' => $this->tenant->id, 'employee_id' => $this->ana->id]);
+
+    $undo = fn () => undoRejection($advance);
+
+    $undone ? $undo() : expect($undo)->toThrow(ValidationException::class, 'La persona ya tiene otro anticipo abierto');
+    expect($advance->refresh()->status)->toBe($undone ? RequestStatus::AwaitingAccounting : RequestStatus::Rejected);
+})->with([
+    'blocked' => [true, false],
+    'not blocked' => [false, true],
+]);
+
+it('undoes a rejection once, and only of a request rejected', function (): void {
+    $advance = rejectedAdvance();
+    undoRejection($advance);
+
+    expect(fn () => undoRejection($advance))->toThrow(AlreadyDecided::class)
+        ->and(fn () => undoRejection(releasedAdvance()))->toThrow(AlreadyDecided::class)
+        ->and(ExpenseReversal::query()->count())->toBe(1);
+});
+
+it('undoes a rejection within the term only', function (): void {
+    undoDays(1);
+    $this->travelTo('2026-11-24 06:00:00');
+
+    expect(fn () => undoRejection(rejectedAdvance()))->toThrow(ValidationException::class, 'Ya pasó el plazo para deshacer esta decisión.');
+});
+
+it('never lets an accountant undo the rejection of their own advance', function (): void {
+    $advance = rejectedAdvance();
+    $this->carla->forceFill(['email' => 'ana@acme.test'])->save();
+
+    expect(fn () => undoRejection($advance))->toThrow(AuthorizationException::class);
+});
+
+it('undoes a rejection from the panel and says so, never as the manager', function (): void {
+    $advance = rejectedAdvance();
+
+    $this->actingAs(memberOf($this->tenant, TenantRole::Viewer))->post(route('tenant.expenses.requests.undo-reject', [$this->tenant, $advance]), ['reason' => UNDO_REASON])->assertForbidden();
+    $this->actingAs($this->carla)->post(route('tenant.expenses.requests.undo-reject', [$this->tenant, $advance]), [])->assertSessionHasErrors('reason');
+    $this->post(route('tenant.expenses.requests.undo-reject', [$this->tenant, $advance]), ['reason' => UNDO_REASON])
+        ->assertRedirect(route('tenant.expenses.requests.show', [$this->tenant, $advance]))
+        ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'Rechazo deshecho: el anticipo vuelve a contabilidad.']);
 
     expect($advance->refresh()->status)->toBe(RequestStatus::AwaitingAccounting);
     toldNobody();

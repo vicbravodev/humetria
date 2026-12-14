@@ -96,4 +96,4 @@ it('takes the approving away in a read-only company, which changes nothing', fun
 
 it('keeps undoing a decision of accounting for whoever approves as accounting (C-29)', function (string $route): void {
     expect(RoutePermissions::for($route))->toBe('approve-expenses-accounting');
-})->with(['tenant.expenses.requests.undo-paid', 'tenant.expenses.requests.undo-returned', 'tenant.expenses.lines.undo', 'tenant.expenses.requests.undo-release']);
+})->with(['tenant.expenses.requests.undo-paid', 'tenant.expenses.requests.undo-returned', 'tenant.expenses.lines.undo', 'tenant.expenses.requests.undo-release', 'tenant.expenses.requests.undo-reject']);
