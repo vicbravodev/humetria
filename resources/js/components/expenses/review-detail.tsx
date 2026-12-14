@@ -1,3 +1,4 @@
+import LineUndo from '@/components/expenses/line-undo';
 import ReviewActions from '@/components/expenses/review-actions';
 import ReviewChecks from '@/components/expenses/review-checks';
 import ReviewFacts from '@/components/expenses/review-facts';
@@ -10,7 +11,7 @@ import type { ExpenseRequestDetail, ReviewExpenseLine } from '@/types';
 /**
  * The receipt open in the review (lienzo Revisión): which of how many it is, with the one before and after; its file; what
  * the automatic review says of it; what it is and its files to download; the taxes of its invoice; and, while it waits for
- * accounting, its answer.
+ * accounting, its answer; once decided, «Deshacer» while accounting can still undo it (C-29).
  */
 export default function ReviewDetail({
     request,
@@ -59,6 +60,14 @@ export default function ReviewDetail({
                 {line.taxes !== null && <ReviewTaxes taxes={line.taxes} />}
                 {canReview && line.status === 'pending' && (
                     <ReviewActions target={target} line={line} />
+                )}
+                {line.undo !== null && (
+                    <LineUndo
+                        request={request}
+                        target={target}
+                        line={line}
+                        until={line.undo.until}
+                    />
                 )}
             </div>
         </aside>

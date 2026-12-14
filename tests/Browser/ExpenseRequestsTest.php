@@ -554,3 +554,48 @@ it('lays every case on the page without spilling out of it nor splitting an amou
         ->assertScript('() => [...document.querySelectorAll("section[aria-labelledby=case-headline] .whitespace-nowrap")].every((amount) => amount.getBoundingClientRect().height < 30)', true)
         ->assertScript('() => [...document.querySelectorAll("main section.card")].every((card) => card.scrollWidth <= card.clientWidth)', true);
 })->with(['a phone' => [375], 'a tablet' => [768], 'a laptop' => [1024], 'a desktop' => [1350], 'a wide screen' => [2000]]);
+
+// Accounting undoes its decision on a receipt with a reason (lienzo AjDeshacer, C-29): it goes back to «Por revisar» and stays
+// in the history of the panel; the person is not told.
+it('undoes the acceptance of a receipt with its reason and keeps it in the history', function (bool $dark, bool $mobile): void {
+    $panel = expenseReviewPanel();
+    $panel['request']->forceFill(['status' => RequestStatus::Approved])->save();
+    ExpenseLine::query()->where('request_id', $panel['request']->id)->update(['status' => 'accepted', 'reviewed_at' => now()]);
+    $open = 'aside[aria-label="Comprobante abierto"]';
+
+    visitPage('expenses/request', "{$panel['url']}/{$panel['request']->id}", $dark, $mobile)
+        ->click("{$open} button:has-text(\"Deshacer\")")
+        ->assertSee('¿Deshacer la decisión sobre Hospedaje?')
+        ->assertSee('Hospedaje vuelve a «Por revisar» y la solicitud deja de estar lista para pagar. Solo lo ve contabilidad: la persona no recibe aviso.')
+        ->assertSee('Queda en el historial del panel con su nombre y la hora.')
+        ->type('[role=dialog] textarea[name=reason]', 'Me equivoqué de tope.')
+        ->click('[role=dialog] button:has-text("Deshacer decisión")')
+        ->assertSee('Revisión deshecha: el comprobante vuelve a «Por revisar».')
+        ->assertSee('En revisión')
+        ->assertSeeIn('section[aria-labelledby="expense-history"]', 'Aceptación del comprobante de Hospedaje')
+        ->assertSeeIn('section[aria-labelledby="expense-history"]', 'Motivo: Me equivoqué de tope.')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+
+    expect($panel['line']->refresh()->status->value)->toBe('pending');
+})->with($looks);
+
+it('undoes a payment marked by mistake, and asks for a reason before anything changes', function (): void {
+    $panel = expenseReviewPanel();
+    $panel['request']->forceFill(['status' => RequestStatus::Settled, 'settled_by' => 'paid', 'settled_at' => now()])->save();
+    ExpenseLine::query()->where('request_id', $panel['request']->id)->update(['status' => 'accepted', 'reviewed_at' => now()]);
+
+    visitPage('expenses/request', "{$panel['url']}/{$panel['request']->id}")
+        ->click('Deshacer pago')
+        ->assertSee('¿Deshacer el pago del reembolso?')
+        ->click('[role=dialog] button:has-text("Deshacer decisión")')
+        ->assertSee('Liquidada')
+        ->type('[role=dialog] textarea[name=reason]', 'Se marcó antes de la transferencia.')
+        ->click('[role=dialog] button:has-text("Deshacer decisión")')
+        ->assertSee('Pago deshecho.')
+        ->assertSee('Marcar como pagado')
+        ->assertSeeIn('section[aria-labelledby="expense-history"]', 'Pago del reembolso')
+        ->assertNoJavaScriptErrors();
+
+    expect($panel['request']->refresh()->status)->toBe(RequestStatus::Approved);
+});

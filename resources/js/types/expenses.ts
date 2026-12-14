@@ -129,6 +129,8 @@ export type ReviewExpenseLine = PortalExpenseLine & {
     satCheckedAt: string | null;
     /** What its invoice says of taxes and payment, and the notices for accounting (C-23 to C-25); null without one. */
     taxes: ExpenseInvoiceTaxes | null;
+    /** To accounting, while its review can still be undone (C-29): until which day (Y-m-d), or null without a limit. */
+    undo: { until: string | null } | null;
 };
 
 /**
@@ -290,4 +292,6 @@ export type ExpenseApprovalStep = {
     /** The day it was decided in Mexico City, Y-m-d. */
     decidedOn: string;
     reason: string | null;
+    /** Accounting undid it (C-29): only accounting reads it, anyone else does not see the step. */
+    undone: boolean;
 };

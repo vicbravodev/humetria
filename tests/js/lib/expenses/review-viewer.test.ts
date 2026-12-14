@@ -26,6 +26,7 @@ const LINE: ReviewExpenseLine = {
     noInvoiceRequest: null,
     satCheckedAt: null,
     taxes: null,
+    undo: null,
 };
 
 describe('the viewer of a receipt', () => {

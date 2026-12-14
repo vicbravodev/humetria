@@ -33,6 +33,7 @@ const LINE: ReviewExpenseLine = {
     noInvoiceRequest: null,
     satCheckedAt: null,
     taxes: null,
+    undo: null,
 };
 
 const TRIP = { startsOn: '2026-11-09', endsOn: '2026-11-11' };

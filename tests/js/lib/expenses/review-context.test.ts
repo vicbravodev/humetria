@@ -43,6 +43,7 @@ const APPROVED: ExpenseApprovalStep = {
     decisionLabel: 'Aprobó',
     decidedOn: '2026-11-05',
     reason: null,
+    undone: false,
 };
 
 describe('the strip over the review of a request', () => {
