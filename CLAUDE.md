@@ -343,6 +343,12 @@ No hay SMS. WhatsApp sale solo por `Messaging`.
 - Subagentes: Opus por omisión; Fable solo para análisis genuinamente difícil. En paralelo solo sobre archivos disjuntos,
   cada uno en su worktree (`composer worktree:setup`). Todo brief lleva la regla de tests acotados.
 - Las notas de memoria sobre el estado del proyecto envejecen: verifícalas contra git antes de actuar.
+- Lecciones de sesiones pasadas en `docs/memoria/` (la nube no tiene `~/.claude`); léelas al tocar el tema:
+  `feedback-pr-and-push-workflow` antes de commitear, empujar o abrir PR; `feedback-agents-and-heavy-runs` antes de
+  subagentes o corridas pesadas; `feedback-testing-and-mutation` al tocar pruebas, mutación, shards o CI;
+  `feedback-engineering-standards` antes de backend, listas o dependencias; `feedback-design-process` antes de UI o
+  lienzos; `reference-worktree-test-env` solo en la Mac (Sail, Postgres de Docker, worktrees).
+  @docs/memoria/feedback-communication-style.md
 
 ## Flujo de trabajo: un PR por trabajo, commits atómicos
 
