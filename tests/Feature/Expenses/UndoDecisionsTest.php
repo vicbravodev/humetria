@@ -396,7 +396,7 @@ it('takes a reimbursement ready to be paid back to review, waiting from today, a
 });
 
 /** An advance of Ana: $4,200 given, proven with a hotel of $3,000 and a taxi of `$taxi`, both accepted on Friday 20. */
-function provenAdvance(RequestStatus $status, int $taxi, array $attributes = []): ExpenseRequest
+function advanceProven(RequestStatus $status, int $taxi, array $attributes = []): ExpenseRequest
 {
     $advance = ExpenseRequest::factory()->status($status)->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id, 'amount_cents' => 4_200_00, 'released_cents' => 4_200_00, 'settled_at' => $status === RequestStatus::Settled ? '2026-11-20 18:00:00' : null, ...$attributes]);
     receipt($advance, 'Hospedaje', 3_000_00, LineStatus::Accepted);
@@ -406,7 +406,7 @@ function provenAdvance(RequestStatus $status, int $taxi, array $attributes = [])
 }
 
 it('takes an advance waiting for its return back to review', function (): void {
-    $advance = provenAdvance(RequestStatus::Approved, 350_00);
+    $advance = advanceProven(RequestStatus::Approved, 350_00);
 
     undoReceipt(hotelOf($advance));
 
@@ -414,7 +414,7 @@ it('takes an advance waiting for its return back to review', function (): void {
 });
 
 it('reopens an advance proven to the cent, with nothing returned nor missing', function (): void {
-    $advance = provenAdvance(RequestStatus::Settled, 1_200_00, ['settled_by' => SettledBy::Proven]);
+    $advance = advanceProven(RequestStatus::Settled, 1_200_00, ['settled_by' => SettledBy::Proven]);
 
     undoReceipt(hotelOf($advance));
 
@@ -431,17 +431,17 @@ it('undoes no receipt of a request paid or closed: what closed it is undone firs
         ->and(ExpenseReversal::query()->count())->toBe(0);
 })->with([
     'a reimbursement paid' => [fn () => reviewed(RequestStatus::Settled, taxi: LineStatus::Accepted, attributes: ['settled_at' => '2026-11-20 18:00:00']), 'Primero deshaz el pago del reembolso.'],
-    'an advance returned' => [fn () => provenAdvance(RequestStatus::Settled, 350_00, ['settled_by' => SettledBy::Returned, 'returned_cents' => 850_00]), 'Primero deshaz la devolución del anticipo.'],
-    'an advance resolved as overdue' => [fn () => provenAdvance(RequestStatus::Settled, 350_00, ['settled_by' => SettledBy::Overdue, 'overdue_at' => '2026-11-19 06:50:00', 'overdue_resolution' => OverdueResolution::Payroll]), 'Este anticipo ya se cerró'],
-    'an advance cancelled by the person' => [fn () => provenAdvance(RequestStatus::Settled, 1_200_00, ['settled_by' => SettledBy::Cancelled, 'returned_cents' => 0]), 'Este anticipo ya se cerró'],
+    'an advance returned' => [fn () => advanceProven(RequestStatus::Settled, 350_00, ['settled_by' => SettledBy::Returned, 'returned_cents' => 850_00]), 'Primero deshaz la devolución del anticipo.'],
+    'an advance resolved as overdue' => [fn () => advanceProven(RequestStatus::Settled, 350_00, ['settled_by' => SettledBy::Overdue, 'overdue_at' => '2026-11-19 06:50:00', 'overdue_resolution' => OverdueResolution::Payroll]), 'Este anticipo ya se cerró'],
+    'an advance cancelled by the person' => [fn () => advanceProven(RequestStatus::Settled, 1_200_00, ['settled_by' => SettledBy::Cancelled, 'returned_cents' => 0]), 'Este anticipo ya se cerró'],
     'an advance with a reimbursement of what was missing' => [function () {
-        $advance = provenAdvance(RequestStatus::Settled, 1_500_00, ['settled_by' => SettledBy::Proven]);
+        $advance = advanceProven(RequestStatus::Settled, 1_500_00, ['settled_by' => SettledBy::Proven]);
         ExpenseRequest::factory()->reimbursement()->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id, 'parent_request_id' => $advance->id, 'amount_cents' => 300_00]);
 
         return $advance;
     }, 'Este anticipo ya se cerró'],
     'an advance the person cancelled still owing' => [function () {
-        $advance = provenAdvance(RequestStatus::Approved, 350_00);
+        $advance = advanceProven(RequestStatus::Approved, 350_00);
         receipt($advance, 'Comida', 200_00, LineStatus::Rejected, ['voided_at' => '2026-11-21 18:00:00']);
 
         return $advance;
@@ -467,7 +467,7 @@ it('undoes no review it cannot tell the day of: one decided before it was kept',
 });
 
 it('undoes no receipt of a request still with the person, nor of one rejected whole', function (): void {
-    $released = provenAdvance(RequestStatus::Released, 350_00);
+    $released = advanceProven(RequestStatus::Released, 350_00);
     $rejected = reviewed(RequestStatus::Rejected);
 
     expect(fn () => undoReceipt(hotelOf($released)))->toThrow(AlreadyDecided::class)
@@ -526,7 +526,7 @@ it('undoes the review of a receipt from the panel and says so, never of another 
 // The release of an advance.
 
 /** An advance of Ana of $4,200 approved by her manager and released by accounting on Friday 20 November. */
-function releasedAdvance(array $attributes = []): ExpenseRequest
+function advanceReleased(array $attributes = []): ExpenseRequest
 {
     $advance = ExpenseRequest::factory()->status(RequestStatus::Released)->create(['tenant_id' => test()->tenant->id, 'employee_id' => test()->ana->id, 'released_at' => '2026-11-20 18:00:00', 'proof_due_on' => '2026-12-07', 'proof_reminded_at' => '2026-12-02 15:00:00', 'step_started_on' => '2026-11-10', ...$attributes]);
     ExpenseApproval::factory()->create(['tenant_id' => test()->tenant->id, 'request_id' => $advance->id, 'decided_at' => '2026-11-18 18:00:00']);
@@ -549,7 +549,7 @@ function undoRelease(ExpenseRequest $advance, ?Decider $by = null, string $reaso
 }
 
 it('undoes the release of an advance: it waits for accounting again, nothing given, and its approval no longer counts', function (): void {
-    $advance = releasedAdvance();
+    $advance = advanceReleased();
     $approval = ExpenseApproval::query()->whereNull('level')->sole();
 
     undoRelease($advance);
@@ -571,7 +571,7 @@ it('undoes the release of an advance: it waits for accounting again, nothing giv
 });
 
 it('undoes the latest release that still counts, by when it was decided, never a rejection nor a manager\'s', function (): void {
-    $advance = releasedAdvance();
+    $advance = advanceReleased();
     $latest = ExpenseApproval::query()->whereNull('level')->sole();
     // A later release already undone, and a later rejection: neither is the release that counts.
     $undone = accountingDecided($advance, ApprovalDecision::Approved, '2026-11-21 18:00:00');
@@ -592,17 +592,17 @@ it('undoes a release only while nothing else happened after it', function (Closu
         ->and($advance->refresh()->released_cents)->not->toBeNull();
 })->with([
     'an expense proven' => [function () {
-        $advance = releasedAdvance();
+        $advance = advanceReleased();
         receipt($advance, 'Hospedaje', 1_000_00, LineStatus::Pending);
 
         return $advance;
     }, ValidationException::class],
-    'overdue' => [fn () => releasedAdvance(['overdue_at' => '2026-12-08 06:50:00']), ValidationException::class],
-    'its proof sent' => [fn () => releasedAdvance(['status' => RequestStatus::InReview]), AlreadyDecided::class],
+    'overdue' => [fn () => advanceReleased(['overdue_at' => '2026-12-08 06:50:00']), ValidationException::class],
+    'its proof sent' => [fn () => advanceReleased(['status' => RequestStatus::InReview]), AlreadyDecided::class],
 ]);
 
 it('keeps what was asked for ahead when it undoes a release', function (): void {
-    $advance = releasedAdvance();
+    $advance = advanceReleased();
     $estimate = ExpenseLine::factory()->create(['tenant_id' => $this->tenant->id, 'request_id' => $advance->id]);
 
     undoRelease($advance);
@@ -611,7 +611,7 @@ it('keeps what was asked for ahead when it undoes a release', function (): void 
 });
 
 it('undoes a release once, and of an advance released only', function (): void {
-    $advance = releasedAdvance();
+    $advance = advanceReleased();
     undoRelease($advance);
 
     expect(fn () => undoRelease($advance))->toThrow(AlreadyDecided::class)
@@ -619,7 +619,7 @@ it('undoes a release once, and of an advance released only', function (): void {
 });
 
 it('undoes no release it cannot find the approval of', function (): void {
-    $advance = releasedAdvance();
+    $advance = advanceReleased();
     ExpenseApproval::query()->whereNull('level')->delete();
 
     expect(fn () => undoRelease($advance))->toThrow(AlreadyDecided::class);
@@ -629,18 +629,18 @@ it('undoes a release within the term only', function (): void {
     undoDays(1);
     $this->travelTo('2026-11-24 06:00:00');
 
-    expect(fn () => undoRelease(releasedAdvance()))->toThrow(ValidationException::class, 'Ya pasó el plazo para deshacer esta decisión.');
+    expect(fn () => undoRelease(advanceReleased()))->toThrow(ValidationException::class, 'Ya pasó el plazo para deshacer esta decisión.');
 });
 
 it('never lets an accountant undo the release of their own advance', function (): void {
-    $advance = releasedAdvance();
+    $advance = advanceReleased();
     $this->carla->forceFill(['email' => 'ana@acme.test'])->save();
 
     expect(fn () => undoRelease($advance))->toThrow(AuthorizationException::class);
 });
 
 it('undoes a release from the panel and says so, never as the manager', function (): void {
-    $advance = releasedAdvance();
+    $advance = advanceReleased();
 
     $this->actingAs(memberOf($this->tenant, TenantRole::Hr))->post(route('tenant.expenses.requests.undo-release', [$this->tenant, $advance]), ['reason' => UNDO_REASON])->assertForbidden();
     $this->actingAs($this->carla)->post(route('tenant.expenses.requests.undo-release', [$this->tenant, $advance]), ['reason' => str_repeat('a', 501)])->assertSessionHasErrors('reason');
@@ -715,7 +715,7 @@ it('undoes a rejection once, and only of a request rejected', function (): void 
     undoRejection($advance);
 
     expect(fn () => undoRejection($advance))->toThrow(AlreadyDecided::class)
-        ->and(fn () => undoRejection(releasedAdvance()))->toThrow(AlreadyDecided::class)
+        ->and(fn () => undoRejection(advanceReleased()))->toThrow(AlreadyDecided::class)
         ->and(ExpenseReversal::query()->count())->toBe(1);
 });
 
