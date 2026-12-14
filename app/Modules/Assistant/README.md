@@ -36,12 +36,12 @@ Humi lee otros módulos **solo por contratos públicos**: `Campaigns\Contracts\{
 `Results\Contracts\RiskResults`, `Telework\Contracts\TeleworkStanding`, `Interventions\Contracts\ProgramStandings`,
 `Disclosure\Contracts\DisclosureStanding`, `Seating\Contracts\SeatingRoute`, `Leave\Contracts\PendingRequests`,
 `Complaints\Contracts\{ComplaintChannels,ComplaintsToAcknowledge}`, `Engagement\Contracts\EngagementStanding`,
-`Attendance\Contracts\AttendanceStanding`, `Organization\Contracts\Headcount`, `Instruments\Contracts\Nom035Guides`, `Compensation\Contracts\CompensationStanding`, `Expenses\Contracts\ExpenseOverview`,
+`Attendance\Contracts\AttendanceStanding`, `Organization\Contracts\{Headcount,SignupInbox}`, `Instruments\Contracts\Nom035Guides`, `Compensation\Contracts\CompensationStanding`, `Expenses\Contracts\ExpenseOverview`,
 `Signatures\Contracts\SignatureRecords` (conteos de actas), `Tenancy\Contracts\{Companies,Members,WorkCenters,CompanyAccess}`.
 
 **Todo módulo de la empresa le llega.** Cada uno tiene su lector en `Support/Readers` (una línea en el estado de
 cumplimiento) y sus criterios de `docs/normas` entran solos al buscador. Roles y permisos no son un módulo pero toda empresa
-los tiene: `AccessReader` le dice a cada quien su nivel por área y al dueño los conteos de roles (`docs/normas/permisos`). `ModuleCoverageTest` falla si un módulo nuevo no
+los tiene: `AccessReader` le dice a cada quien su nivel por área y al dueño los conteos de roles (`docs/normas/permisos`). Las solicitudes de alta por enlace son de Empleados, que toda empresa tiene: `SignupReader` las cuenta a quien administra la organización, solo mientras un enlace recibe registros o algo espera revisión. `ModuleCoverageTest` falla si un módulo nuevo no
 se conecta; eximir uno exige su razón ahí (hoy: Sso, Demos, Responses, WorkerAccess).
 
 **Fuentes, paso siguiente y datos vivos.** Una herramienta pone en su `ToolCard` `sources` (de dónde salió la cifra:

@@ -303,6 +303,8 @@ return [
             'tenant.telework.notices.show' => 'the demo has no notice of a teleworker',
             'tenant.expenses.requests.show' => 'the demo has Gastos on without a story of expenses yet: no request to open',
             'tenant.expenses.lines.file' => 'the demo has Gastos on without a story of expenses yet: no receipt to open',
+            'tenant.employees.signup-links.poster' => 'the demo has no signup link yet: no poster to open',
+            'tenant.employees.signup-links.poster.print' => 'the demo has no signup link yet: no poster to print',
             // ponytail: the «Por jefe» list of such a pulse still links each manager to this 404 (Engagement, not the demo).
             'tenant.pulse.managers.show' => 'the demo\'s pulses ask nothing about the manager: no manager of theirs has results to open',
             'tenant.telework.committee.act' => $noFile,

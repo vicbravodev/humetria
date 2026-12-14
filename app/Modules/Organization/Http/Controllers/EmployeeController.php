@@ -11,6 +11,7 @@ use App\Modules\Organization\Actions\DeactivateEmployee;
 use App\Modules\Organization\Actions\ListEmployees;
 use App\Modules\Organization\Actions\ReactivateEmployee;
 use App\Modules\Organization\Actions\UpdateEmployee;
+use App\Modules\Organization\Contracts\SignupInbox;
 use App\Modules\Organization\Data\EmployeeFilters;
 use App\Modules\Organization\Enums\Gender;
 use App\Modules\Organization\Enums\StaffGroup;
@@ -36,7 +37,7 @@ final class EmployeeController extends Controller
 {
     public function __construct(private readonly WorkCenters $workCenters, private readonly CompanyLimits $limits, private readonly CurrentTenant $currentTenant) {}
 
-    public function index(Request $request, ListEmployees $listEmployees, CountEmployees $countEmployees): Response
+    public function index(Request $request, ListEmployees $listEmployees, CountEmployees $countEmployees, SignupInbox $signups): Response
     {
         Gate::authorize('manage-organization');
 
@@ -49,6 +50,8 @@ final class EmployeeController extends Controller
             'counts' => $countEmployees->handle(),
             // What the plan covers and how much of it the company uses; null for a company without a plan.
             'plan_limit' => $this->limits->limit($this->currentTenant->id(), CompanyLimits::SEATS)?->toArray(),
+            // The requests by link that wait for review, for the header's button to them (a union has no links: the page hides it).
+            'signup_waiting' => $signups->waiting(),
             'employees' => $listEmployees->handle($filters)->through(fn (Employee $employee): array => [
                 'id' => $employee->id,
                 // A person a union loaded may have no name: the company's employee number identifies them.

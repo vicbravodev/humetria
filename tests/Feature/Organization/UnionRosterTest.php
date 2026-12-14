@@ -166,7 +166,9 @@ it('lists a union person by company ID when they have no name, with the union pr
             ->where('employees.data.0.employee_number', 'E-001')
             ->where('employees.data.0.work_center', '')
             ->where('employees.data.0.area', '')
-            ->where('counts.active', 1));
+            ->where('counts.active', 1)
+            // A union loads its roster: nobody signs up by a link, nothing waits, and its header shows no button to the requests.
+            ->where('signup_waiting', 0));
 });
 
 it('lets a union search areas and job grades for the form', function (): void {

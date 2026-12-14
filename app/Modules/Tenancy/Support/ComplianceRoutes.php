@@ -47,6 +47,9 @@ final class ComplianceRoutes
             'tenant.pending.*',
             // An account signs documents of the tools above (spec «Firma por documento»); a union has none of them.
             'tenant.signatures.*',
+            // A union loads its roster; its people do not sign up through a link.
+            'tenant.employees.signup-links.*',
+            'tenant.employees.signup-requests.*',
         ];
     }
 }

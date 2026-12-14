@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Modules\Organization\Models\Area;
 use App\Modules\Organization\Models\Employee;
+use App\Modules\Organization\Models\SignupLink;
+use App\Modules\Organization\Models\SignupRequest;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
@@ -55,6 +57,20 @@ it('lists the employees with their contact, center and area', function (bool $da
         ->assertSee('55 8765 4321')
         ->assertSee('Planta Norte')
         ->assertSee('1 persona no tiene correo');
+})->with($looks);
+
+it('opens the requests by link from the header, with how many wait', function (bool $dark, bool $mobile): void {
+    acmeWithEmployees();
+    $tenant = Tenant::query()->where('slug', 'acme')->sole();
+    $link = SignupLink::factory()->create(['tenant_id' => $tenant->id, 'work_center_id' => WorkCenter::query()->withoutGlobalScopes()->where('tenant_id', $tenant->id)->value('id')]);
+    SignupRequest::factory()->count(3)->create(['tenant_id' => $tenant->id, 'signup_link_id' => $link->id]);
+
+    visitPage('organization/employees', '/admin/acme/employees', $dark, $mobile)
+        ->assertSee('Enlaces de alta')
+        ->assertSee('Solicitudes de alta')
+        ->assertSee('3')
+        ->click('a[href="/admin/acme/employees/signup-requests"]')
+        ->assertPathIs('/admin/acme/employees/signup-requests');
 })->with($looks);
 
 it('fits the search, the filters and the status tabs inside the page at every width', function (): void {

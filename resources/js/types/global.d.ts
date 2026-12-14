@@ -104,6 +104,8 @@ declare module '@inertiajs/core' {
                 code: string | null;
                 /** The link as a QR (an SVG data URI), for the app's «Escanear invitación». */
                 qr: string;
+                /** Hours until the link stops working, when the page says so. */
+                hours?: number;
             };
             /** A delicate form of the person was not taken: they prove it is them (this step) and it is sent again. */
             proofRequired?: ProofStep;

@@ -131,5 +131,5 @@ it('reaches the inbox of Pendientes of a company with Ingreso', function (): voi
     // Reloaded: the company in memory still says it has no module rows, which would give it every module.
     workIn($this->tenant->refresh());
 
-    expect(resolve(PendingInbox::class)->counts($this->hr))->toBe(['onboarding' => 1]);
+    expect(resolve(PendingInbox::class)->counts($this->hr))->toBe(['signups' => 0, 'onboarding' => 1]);
 });

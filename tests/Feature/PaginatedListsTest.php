@@ -342,6 +342,19 @@ it('sends each list of records as a paginator', function (string $component, Clo
         return route('workers.show', (string) resolve(App\Modules\Disclosure\Actions\IssuePageLink::class)->handle(auth()->id() ?? 0)->token());
     }, ['centers']],
     'employees' => ['organization/employees', fn () => route('tenant.employees.index', listsCompany()[0]), ['employees']],
+    'signup links' => ['organization/signup-links', function () {
+        [$tenant, $plant] = listsCompany();
+        App\Modules\Organization\Models\SignupLink::factory()->create(['tenant_id' => $tenant->id, 'work_center_id' => $plant->id]);
+
+        return route('tenant.employees.signup-links.index', $tenant);
+    }, ['links']],
+    'signup requests' => ['organization/signup-requests', function () {
+        [$tenant, $plant] = listsCompany();
+        $link = App\Modules\Organization\Models\SignupLink::factory()->create(['tenant_id' => $tenant->id, 'work_center_id' => $plant->id]);
+        App\Modules\Organization\Models\SignupRequest::factory()->create(['tenant_id' => $tenant->id, 'signup_link_id' => $link->id, 'work_center_id' => $plant->id]);
+
+        return route('tenant.employees.signup-requests.index', $tenant);
+    }, ['requests']],
     'org chart' => ['organization/org-chart', function () {
         [$tenant] = listsCompany();
         $boss = Database\Factories\Organization\EmployeeFactory::new()->create(['tenant_id' => $tenant->id]);

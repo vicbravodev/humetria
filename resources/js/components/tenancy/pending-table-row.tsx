@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 import {
     Briefcase,
     Calendar,
+    ClipboardList,
     Clock,
     Inbox,
     Laptop,
@@ -23,6 +24,7 @@ const ICONS: Record<string, LucideIcon> = {
     expenses: Receipt,
     attendance: Clock,
     onboarding: UserPlus,
+    signups: ClipboardList,
     recruitment: Briefcase,
     complaints: MessageSquareWarning,
     telework: Laptop,

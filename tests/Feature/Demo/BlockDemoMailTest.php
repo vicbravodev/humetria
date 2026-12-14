@@ -14,6 +14,8 @@ use App\Modules\Engagement\Actions\AnnounceUpcomingPulses;
 use App\Modules\Engagement\Models\PulseSchedule;
 use App\Modules\Interventions\Actions\SendProgramDigests;
 use App\Modules\Interventions\Models\Program;
+use App\Modules\Organization\Actions\SendSignupDigests;
+use App\Modules\Organization\Models\SignupRequest;
 use App\Modules\Results\Actions\RemindReferrals;
 use App\Modules\Results\Models\ScreeningReferral;
 use App\Modules\Seating\Actions\RemindStandingQuestions;
@@ -123,4 +125,5 @@ it('skips the demo in the digests and reminders', function (string $action, Clos
     'seating digests' => [SendSeatingDigests::class, fn (): string => StandingPosition::factory()->create()->tenant_id],
     'accident reminders' => [RemindUnansweredAccidents::class, fn (): string => WorkerNotice::factory()->create()->tenant_id],
     'telework digests' => [SendTeleworkDigests::class, fn (): string => Teleworker::factory()->create()->tenant_id],
+    'signup digests' => [SendSignupDigests::class, fn (): string => SignupRequest::factory()->create()->tenant_id],
 ]);

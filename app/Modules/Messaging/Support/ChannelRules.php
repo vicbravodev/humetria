@@ -6,6 +6,7 @@ namespace App\Modules\Messaging\Support;
 
 use App\Modules\Messaging\Contracts\ChannelConsent;
 use App\Modules\Messaging\Contracts\ChannelPicker;
+use App\Modules\Messaging\Contracts\WorkerInviteChannel;
 use App\Modules\Messaging\Models\OptOut;
 use App\Modules\Tenancy\Contracts\CompanyChannels;
 use App\Modules\Tenancy\Contracts\CompanyNoticeTopics;
@@ -21,7 +22,7 @@ use App\Support\PhoneNumber;
  * job runs it just before sending); `route` loads the company's settings and opt-outs once and compares in memory, because a
  * launch asks it for every person.
  */
-final class ChannelRules implements ChannelConsent, ChannelPicker
+final class ChannelRules implements ChannelConsent, ChannelPicker, WorkerInviteChannel
 {
     /** @var array<string, array{settings: list<ChannelSetting>, whatsAppOpen: bool, demo: bool, optOuts: array<string, true>, topics: array<string, NoticeTopicSetting>}> */
     private array $routing = [];
@@ -91,6 +92,11 @@ final class ChannelRules implements ChannelConsent, ChannelPicker
         }
 
         return $routes;
+    }
+
+    public function byWhatsApp(string $tenantId): bool
+    {
+        return config()->boolean('whatsapp.templates.worker_invite_v2') && $this->whatsAppOpen($tenantId, $this->channels->settings($tenantId));
     }
 
     /**

@@ -15,6 +15,7 @@ use App\Modules\Demos\Notifications\DemoRequested;
 use App\Modules\Disclosure\Notifications\DisclosureDigest;
 use App\Modules\Disclosure\Notifications\PolicyToConfirm;
 use App\Modules\Interventions\Notifications\ProgramDigest;
+use App\Modules\Organization\Notifications\SignupRequestsDigest;
 use App\Modules\Results\Notifications\ClosingSummary;
 use App\Modules\Results\Notifications\ReferralFollowUp;
 use App\Modules\Results\Notifications\SupportWaiting;
@@ -84,6 +85,7 @@ function inventory(): array
         'risks to confirm' => [fn () => new RisksToConfirm($url, 'Ana', $company), true],
         'standing questions' => [fn () => new App\Modules\Seating\Notifications\StandingQuestions($company, 'Aitor', $url), true],
         'seating digest' => [fn () => new SeatingDigest($company, 'Olga', ['1 puesto sin evaluar.'], $url), true],
+        'signup requests digest' => [fn () => new SignupRequestsDigest($company, 'Olga', 2, ['Planta Apodaca: 2'], $url), true],
         'accident reported' => [fn () => new AccidentReported($company, 'Hugo', 'Planta', '25 feb', $url), true],
         'documents to confirm' => [fn () => new DocumentsToConfirm($url, 'Cora', $company, ['Política · versión 1']), true],
         'notice answered' => [fn () => new NoticeAnswered($url, 'Ana', $company), true],
@@ -190,4 +192,5 @@ it('names the panel in the button of the digests', function (Closure $make): voi
     'program' => [fn () => new ProgramDigest(inventoryCompany(), 'Olga', ['1 acción vencida.'], 'https://humetria.test/x')],
     'seating' => [fn () => new SeatingDigest(inventoryCompany(), 'Olga', ['1 puesto sin evaluar.'], 'https://humetria.test/x')],
     'telework' => [fn () => new TeleworkDigest(inventoryCompany(), 'Olga', ['1 lista por revisar.'], 'https://humetria.test/x')],
+    'signup requests' => [fn () => new SignupRequestsDigest(inventoryCompany(), 'Olga', 2, ['Planta Apodaca: 2'], 'https://humetria.test/x')],
 ]);

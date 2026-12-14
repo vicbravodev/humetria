@@ -107,7 +107,7 @@ it('reaches the inbox of Pendientes of a company with the complaints channel', f
     // Reloaded: the company in memory still says it has no module rows, which would give it every module.
     workIn($this->tenant->refresh());
 
-    expect(resolve(PendingInbox::class)->counts($this->hr))->toBe(['complaints' => 1]);
+    expect(resolve(PendingInbox::class)->counts($this->hr))->toBe(['signups' => 0, 'complaints' => 1]);
 });
 
 it('skips a complaint purged between the count and its rows, and still lists the rest', function (): void {
