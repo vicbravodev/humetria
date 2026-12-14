@@ -10,22 +10,22 @@
 #
 # `ci` is the job of .github/workflows/tests.yml that waits for every other job, the only check the ruleset of main requires.
 merge_queue:
-  max_parallel_checks: 1
+    max_parallel_checks: 1
 
 queue_rules:
-  - name: default
-    merge_method: merge
-    update_method: merge
-    queue_conditions:
-      - base = main
-      - -draft
-      - check-success = ci
-    merge_conditions:
-      - base = main
-      - -draft
-      - check-success = ci
+    - name: default
+      merge_method: merge
+      update_method: merge
+      queue_conditions:
+          - base = main
+          - -draft
+          - check-success = ci
+      merge_conditions:
+          - base = main
+          - -draft
+          - check-success = ci
 
 commands_restrictions:
-  queue:
-    conditions:
-      - sender = vicbravodev
+    queue:
+        conditions:
+            - sender = vicbravodev
