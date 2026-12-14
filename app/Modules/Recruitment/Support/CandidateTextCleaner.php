@@ -58,9 +58,11 @@ final readonly class CandidateTextCleaner
             // Without a path, only a known TLD in lowercase after a first label of two letters or more, so «ASP.NET»,
             // «S.A. de C.V.», «U.N.A.M.», «Node.js» and «a.io» are not links. Known limit: a bare domain in capitals without
             // a path («JOSEPEREZ.COM») stays as written. A stack with a slash («Node.js/Express») is taken as a link.
-            // The labels are taken whole and never given back; a lookbehind then reads the last one as the TLD.
-            '/(?<![\w.-])[\w-]++(?:\.[\w-]++)++(?<=\.[a-z]{2,24})\/[^\s,;()<>\[\]]*/iu' => '[enlace]',
-            '/(?<![\w.-])[\w-]{2,}+(?:\.[\w-]++)*+(?<=\.(?:com|mx|net|org|io|dev|me|co|app|page|site|tech|xyz|info|ai|es|ar|cl|pe|us))/u' => '[enlace]',
+            // The labels are taken whole with their dot and never given back; the last one is the TLD: 2 to 24 letters right
+            // before the slash, or, without a path, one of the known TLDs, which a lookbehind checks. Every lookbehind has a
+            // fixed length per alternative, so the patterns compile on PCRE2 before 10.43 too (Ubuntu 24.04 ships 10.42).
+            '/(?<![\w.-])(?:[\w-]++\.)++[a-z]{2,24}+\/[^\s,;()<>\[\]]*/iu' => '[enlace]',
+            '/(?<![\w.-])[\w-]{2,}+(?:\.[\w-]++)*+(?<=\.com|\.mx|\.net|\.org|\.io|\.dev|\.me|\.co|\.app|\.page|\.site|\.tech|\.xyz|\.info|\.ai|\.es|\.ar|\.cl|\.pe|\.us)/u' => '[enlace]',
             '/(?<![\w.+-])[\w.+-]*@[\w.-]+/u' => '[enlace]',
             // Possessive spaces (`\s*+`): a long run of blanks after a month is read once, never given back piece by piece.
             '/'.self::DAY.'\s*+(?:(?:de|[\/.-])\s*+)?'.self::MONTH.'\s*+(?:(?:,|del?|[\/.-])\s*+)?\d{4}\b/iu' => '[fecha]',
