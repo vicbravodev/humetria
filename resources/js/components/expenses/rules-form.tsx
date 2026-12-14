@@ -57,7 +57,11 @@ export default function RulesForm({
                     error={form.errors.proof_business_days}
                     set={set}
                 />
-                <RulesAccounting rules={form.data} set={set} />
+                <RulesAccounting
+                    rules={form.data}
+                    error={form.errors.undo_days}
+                    set={set}
+                />
             </div>
             <RulesPreview rules={form.data} />
             {/* In the column of the settings, and as far from the end of the page as it floats from the bottom: with the

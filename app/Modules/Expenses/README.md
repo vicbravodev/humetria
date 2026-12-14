@@ -48,6 +48,21 @@ Niveles, umbral, días del plan B, plazo de comprobación y bloqueo de anticipos
 por nivel de puesto o grupo solo van los topes de la política (pasarse no bloquea: marca «excede la política») y si se
 acepta hasta el tope.
 
+## Deshacer (C-29)
+
+Solo `approve-expenses-accounting`, nunca en su propia solicitud (ni el dueño solo; `AccountingStep::holdToUndo`, sin la
+excepción del dueño), con motivo de 5 a 500 caracteres: `UndoReceiptReview` (el comprobante vuelve a `pending` y la
+solicitud a `in_review`; no si el reembolso está pagado o el anticipo cerrado de otra forma que `settled_by = proven`),
+`UndoPayment` y `UndoReturn` (`settled_by` `paid` o `returned` → `approved`), `UndoRelease` (sin comprobantes ni vencido →
+`awaiting_accounting`) y `UndoRejection` (la última aprobación de contabilidad, por `decided_at` e id; las partidas
+estimadas vuelven a vivir; no si `block_open_advances` bloquea). `ResolveOverdue` **no** se deshace. Cada una toma el
+candado de la solicitud y relee dentro de él, vuelve a contar el paso desde hoy (`step_started_on`, `owner_alerted_at`) y
+nunca llama `closeIfDone` ni `settle`. El plazo es `expense_settings.undo_days` (null: sin límite; 1 a 365 días hábiles de la
+Ciudad de México desde la decisión, `UndoWindow`). Cada una guarda un `expense_reversals` (tipo, partida y cómo estaba,
+aprobación, motivo, quién, cuándo se decidió y cuándo se deshizo) y audita `expenses.decision_undone` con `by_owner`, nunca
+el motivo. **Es interno**: la persona no recibe aviso, y los avisos en cola de la decisión revisan el estado y ya no salen;
+la solicitud solo le da `undo`, `reversals` y las aprobaciones deshechas a contabilidad.
+
 ## Comprobantes y CFDI
 
 El XML se lee al subirlo (`CfdiReader`, sin DTD ni entidades, con tamaño máximo): CFDI de ingreso timbrado, RFC receptor
@@ -109,7 +124,8 @@ decisiones de contabilidad y del dueño, marcar pagado, resolver un vencido, exp
 descarga desde el panel (`expenses.receipt_viewed`, con la partida y su tipo); los que descargan la persona y su jefe desde
 el portal, no. También cada factura que contabilidad o el dueño buscan por su folio (`expenses.invoice_looked_up`, con
 los últimos 4 caracteres del folio y si estaba en una solicitud, en los gastos por enviar de alguien o en ningún lado; la
-solicitud como sujeto solo cuando estaba en una), lo mismo en el log, nunca el folio completo, la persona ni su nombre. Las pantallas de Gastos no
+solicitud como sujeto solo cuando estaba en una), lo mismo en el log, nunca el folio completo, la persona ni su nombre. Deshacer una decisión va a la bitácora (`expenses.decision_undone`) y al log con ids, nunca el motivo (C-29).
+Las pantallas de Gastos no
 se graban (`UNRECORDED`). Los avisos a la persona y a su jefe salen por correo y, cuando la empresa y la persona lo tienen encendido, por WhatsApp
 (`WorkerAccess\Contracts\PortalNotices`, plantillas `expense_*`); los de la rutina de la madrugada esperan a las 8:00
 (`PortalNotice::morning`). Contabilidad y el dueño, solo por correo. Sin avisos push. La limpieza de los gastos por enviar

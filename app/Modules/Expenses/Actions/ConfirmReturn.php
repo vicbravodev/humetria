@@ -8,6 +8,7 @@ use App\Actions\RecordAudit;
 use App\Modules\Expenses\Data\Decider;
 use App\Modules\Expenses\Enums\RequestKind;
 use App\Modules\Expenses\Enums\RequestStatus;
+use App\Modules\Expenses\Enums\SettledBy;
 use App\Modules\Expenses\Exceptions\AlreadyDecided;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Support\AccountingStep;
@@ -43,7 +44,7 @@ final readonly class ConfirmReturn
                 throw ValidationException::withMessages(['request' => 'Un reembolso no se devuelve: márcalo como pagado.']);
             }
 
-            $request->update(['status' => RequestStatus::Settled, 'settled_at' => now(), 'returned_cents' => ProofClosing::owed($request)]);
+            $request->update(['status' => RequestStatus::Settled, 'settled_at' => now(), 'settled_by' => SettledBy::Returned, 'returned_cents' => ProofClosing::owed($request)]);
             $this->audit->handle($by->isOwner ? 'expenses.decided_by_owner' : 'expenses.return_confirmed', $request, [
                 'employee_id' => $request->employee_id,
                 'returned_cents' => $request->returned_cents,

@@ -8,6 +8,7 @@ use App\Actions\RecordAudit;
 use App\Modules\Expenses\Data\Decider;
 use App\Modules\Expenses\Enums\OverdueResolution;
 use App\Modules\Expenses\Enums\RequestStatus;
+use App\Modules\Expenses\Enums\SettledBy;
 use App\Modules\Expenses\Exceptions\AlreadyDecided;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Support\AccountingStep;
@@ -48,6 +49,7 @@ final readonly class ResolveOverdue
             $request->update([
                 'status' => RequestStatus::Settled,
                 'settled_at' => now(),
+                'settled_by' => SettledBy::Overdue,
                 'overdue_resolution' => $how,
                 'returned_cents' => $how === OverdueResolution::Returned ? ProofClosing::owed($request) : null,
             ]);

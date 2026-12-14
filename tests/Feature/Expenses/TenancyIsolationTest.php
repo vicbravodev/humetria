@@ -112,6 +112,18 @@ it('does not read or change the requests, lines and approvals of another company
         ->and(App\Modules\Expenses\Models\ExpenseApproval::query()->count())->toBe(1);
 });
 
+it('does not read or change the decisions another company undid, nor their reasons, with a query (C-29)', function (): void {
+    $a = Tenant::factory()->create();
+    $reversalOfB = App\Modules\Expenses\Models\ExpenseReversal::factory()->create();
+
+    workIn($a);
+    expect(App\Modules\Expenses\Models\ExpenseReversal::query()->find($reversalOfB->id))->toBeNull()
+        ->and(App\Modules\Expenses\Models\ExpenseReversal::query()->whereKey($reversalOfB->id)->update(['reason' => 'Tomada por A']))->toBe(0);
+
+    workIn(Tenant::query()->findOrFail($reversalOfB->tenant_id));
+    expect(App\Modules\Expenses\Models\ExpenseReversal::query()->sole()->reason)->toBe('Se marcó pagada antes de la transferencia.');
+});
+
 it('does not read or change the expenses a person of another company keeps to ask for later, with a query', function (): void {
     $a = Tenant::factory()->create();
     $draftOfB = App\Modules\Expenses\Models\ExpenseDraft::factory()->create();

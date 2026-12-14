@@ -12,7 +12,10 @@ const TONES: Record<
     escalated: 'secondary',
 };
 
-/** Each step a request went through, the first first: the level or accounting, who, what and when, and why a rejection. */
+/**
+ * Each step a request went through, the first first: the level or accounting, who, what and when, and why a rejection. To
+ * accounting, a decision of its own it undid is marked so (C-29).
+ */
 export default function RequestApprovals({
     approvals,
 }: {
@@ -35,9 +38,16 @@ export default function RequestApprovals({
                                 <span className="font-medium">
                                     {approval.step} · {approval.who}
                                 </span>
-                                <Badge variant={TONES[approval.decision]}>
-                                    {approval.decisionLabel}
-                                </Badge>
+                                <span className="flex flex-wrap gap-2">
+                                    {approval.undone && (
+                                        <Badge variant="outline">
+                                            Deshecha
+                                        </Badge>
+                                    )}
+                                    <Badge variant={TONES[approval.decision]}>
+                                        {approval.decisionLabel}
+                                    </Badge>
+                                </span>
                             </span>
                             <span className="text-sm text-muted-foreground">
                                 {shortDate(approval.decidedOn)}

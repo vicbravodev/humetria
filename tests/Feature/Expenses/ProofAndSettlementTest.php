@@ -18,6 +18,7 @@ use App\Modules\Expenses\Enums\LineStatus;
 use App\Modules\Expenses\Enums\PaidWith;
 use App\Modules\Expenses\Enums\RequestKind;
 use App\Modules\Expenses\Enums\RequestStatus;
+use App\Modules\Expenses\Enums\SettledBy;
 use App\Modules\Expenses\Exceptions\AlreadyDecided;
 use App\Modules\Expenses\Exceptions\DraftsRefused;
 use App\Modules\Expenses\Exceptions\RequestRefused;
@@ -122,6 +123,14 @@ it('rejects a receipt with its reason, tells the person, and the request stays a
     $entry = AuditEntry::query()->sole();
     expect($entry->event)->toBe('expenses.receipt_rejected')->and(json_encode($entry->metadata))->not->toContain('fecha');
 });
+
+// From when accounting may undo it (C-29): the moment it decided, whatever it decided.
+it('keeps when a receipt was reviewed, accepted or rejected', function (bool $accept): void {
+    $line = lineOf(inReview(), $this->hotel);
+
+    expect($line->reviewed_at)->toBeNull()
+        ->and(reviewLine($line, $accept)->fresh()?->reviewed_at?->toIso8601String())->toBe(now()->toIso8601String());
+})->with(['accepted' => [true], 'rejected' => [false]]);
 
 it('asks for the reason of a rejected receipt, 5 to 500 characters', function (?string $reason): void {
     $line = lineOf(inReview(), $this->hotel);
@@ -667,13 +676,13 @@ it('waits for the $800 left over of an advance of $5,000 proven with $4,200, and
 
     acceptAll($advance);
 
-    expect($advance->refresh()->only(['status', 'returned_cents', 'settled_at']))->toBe(['status' => RequestStatus::Approved, 'returned_cents' => null, 'settled_at' => null])
+    expect($advance->refresh()->only(['status', 'returned_cents', 'settled_at', 'settled_by']))->toBe(['status' => RequestStatus::Approved, 'returned_cents' => null, 'settled_at' => null, 'settled_by' => null])
         ->and(ExpenseRequest::query()->where('parent_request_id', $advance->id)->exists())->toBeFalse();
 
     $this->travel(2)->days();
     confirmReturn($advance);
 
-    expect($advance->refresh()->only(['status', 'returned_cents']))->toBe(['status' => RequestStatus::Settled, 'returned_cents' => 800_00])
+    expect($advance->refresh()->only(['status', 'returned_cents', 'settled_by']))->toBe(['status' => RequestStatus::Settled, 'returned_cents' => 800_00, 'settled_by' => SettledBy::Returned])
         ->and($advance->settled_at?->toIso8601String())->toBe(now()->toIso8601String());
     expect(AuditEntry::query()->where('event', 'expenses.return_confirmed')->sole()->metadata)->toEqual(['employee_id' => $this->ana->id, 'returned_cents' => 800_00]);
 });
@@ -723,7 +732,7 @@ it('settles an advance proven to the cent with nothing to return', function (): 
 
     acceptAll($advance);
 
-    expect($advance->refresh()->only(['status', 'returned_cents']))->toBe(['status' => RequestStatus::Settled, 'returned_cents' => null]);
+    expect($advance->refresh()->only(['status', 'returned_cents', 'settled_by']))->toBe(['status' => RequestStatus::Settled, 'returned_cents' => null, 'settled_by' => SettledBy::Proven]);
 });
 
 it('asks for the $600 missing as a reimbursement tied to the advance, with the threshold on $5,600, and settles the advance', function (): void {
@@ -735,7 +744,7 @@ it('asks for the $600 missing as a reimbursement tied to the advance, with the t
     acceptAll($advance);
 
     $child = ExpenseRequest::query()->where('parent_request_id', $advance->id)->sole();
-    expect($advance->refresh()->only(['status', 'returned_cents']))->toBe(['status' => RequestStatus::Settled, 'returned_cents' => null])
+    expect($advance->refresh()->only(['status', 'returned_cents', 'settled_by']))->toBe(['status' => RequestStatus::Settled, 'returned_cents' => null, 'settled_by' => SettledBy::Proven])
         ->and($child->only(['kind', 'status', 'employee_id', 'amount_cents', 'required_levels', 'current_level', 'approver_employee_id', 'reason', 'project_id']))->toBe([
             'kind' => RequestKind::Reimbursement, 'status' => RequestStatus::AwaitingManager, 'employee_id' => $this->ana->id, 'amount_cents' => 600_00,
             // $600 alone is under the threshold; the advance and the shortfall together are not.
@@ -818,6 +827,7 @@ it('rejects the hotel, takes its new receipt, approves the reimbursement and mar
     markPaid($request);
 
     expect($request->refresh()->status)->toBe(RequestStatus::Settled)
+        ->and($request->settled_by)->toBe(SettledBy::Paid)
         ->and($request->settled_at?->toIso8601String())->toBe(now()->toIso8601String());
     expect(AuditEntry::query()->where('event', 'expenses.marked_paid')->sole()->metadata)->toEqual(['employee_id' => $this->ana->id, 'kind' => 'reimbursement', 'amount_cents' => 3_350_00, 'paid_cents' => 3_350_00]);
 });

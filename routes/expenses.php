@@ -42,6 +42,12 @@ Route::get('admin/{tenant:slug}/expenses/requests/{expenseRequest}/lines/{line}/
 // An advance not proven by its day: how it was resolved (returned, deducted from the payroll, or income of the person).
 Route::post('admin/{tenant:slug}/expenses/requests/{expenseRequest}/overdue', [RequestsController::class, 'resolveOverdue'])->where('tenant', $notReserved)->whereUuid('expenseRequest')->name('tenant.expenses.requests.overdue');
 Route::post('admin/{tenant:slug}/expenses/requests/{expenseRequest}/paid', [RequestsController::class, 'paid'])->where('tenant', $notReserved)->whereUuid('expenseRequest')->name('tenant.expenses.requests.paid');
+// Accounting undoes one of its decisions, with its reason, within the term of the company (C-29): never the person's notice.
+Route::post('admin/{tenant:slug}/expenses/requests/{expenseRequest}/paid/undo', [RequestsController::class, 'undoPaid'])->where('tenant', $notReserved)->whereUuid('expenseRequest')->name('tenant.expenses.requests.undo-paid');
+Route::post('admin/{tenant:slug}/expenses/requests/{expenseRequest}/returned/undo', [RequestsController::class, 'undoReturned'])->where('tenant', $notReserved)->whereUuid('expenseRequest')->name('tenant.expenses.requests.undo-returned');
+Route::post('admin/{tenant:slug}/expenses/requests/{expenseRequest}/lines/{line}/undo', [RequestsController::class, 'undoLine'])->where('tenant', $notReserved)->whereUuid(['expenseRequest', 'line'])->name('tenant.expenses.lines.undo');
+Route::post('admin/{tenant:slug}/expenses/requests/{expenseRequest}/release/undo', [RequestsController::class, 'undoRelease'])->where('tenant', $notReserved)->whereUuid('expenseRequest')->name('tenant.expenses.requests.undo-release');
+Route::post('admin/{tenant:slug}/expenses/requests/{expenseRequest}/reject/undo', [RequestsController::class, 'undoReject'])->where('tenant', $notReserved)->whereUuid('expenseRequest')->name('tenant.expenses.requests.undo-reject');
 
 // What whoever manages Gastos sets: the rules, the centers where it is on and who approves for a person.
 Route::get('admin/{tenant:slug}/expenses/settings', [SettingsController::class, 'show'])->where('tenant', $notReserved)->name('tenant.expenses.settings.show');

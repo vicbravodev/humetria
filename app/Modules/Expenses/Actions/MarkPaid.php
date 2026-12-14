@@ -8,6 +8,7 @@ use App\Actions\RecordAudit;
 use App\Modules\Expenses\Data\Decider;
 use App\Modules\Expenses\Enums\RequestKind;
 use App\Modules\Expenses\Enums\RequestStatus;
+use App\Modules\Expenses\Enums\SettledBy;
 use App\Modules\Expenses\Exceptions\AlreadyDecided;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use App\Modules\Expenses\Support\AccountingStep;
@@ -42,7 +43,7 @@ final readonly class MarkPaid
             if ($request->kind !== RequestKind::Reimbursement) {
                 throw ValidationException::withMessages(['request' => 'Un anticipo no se paga: confirma su devolución.']);
             }
-            $request->update(['status' => RequestStatus::Settled, 'settled_at' => now()]);
+            $request->update(['status' => RequestStatus::Settled, 'settled_at' => now(), 'settled_by' => SettledBy::Paid]);
             $this->audit->handle($by->isOwner ? 'expenses.decided_by_owner' : 'expenses.marked_paid', $request, [
                 'employee_id' => $request->employee_id,
                 'kind' => $request->kind->value,

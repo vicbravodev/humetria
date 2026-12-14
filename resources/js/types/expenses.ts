@@ -10,6 +10,8 @@ export type ExpenseSettingData = {
     blockOpenAdvances: boolean;
     /** Whether accounting is told of the caps of the LISR beside each invoice (C-25). */
     isrCapWarnings: boolean;
+    /** The business days accounting has to undo one of its decisions (C-29); null, no limit. */
+    undoDays: number | null;
 };
 
 /** A work center in use: whether Gastos is on there, its active people and its requests still open. */
@@ -127,6 +129,8 @@ export type ReviewExpenseLine = PortalExpenseLine & {
     satCheckedAt: string | null;
     /** What its invoice says of taxes and payment, and the notices for accounting (C-23 to C-25); null without one. */
     taxes: ExpenseInvoiceTaxes | null;
+    /** To accounting, while its review can still be undone (C-29): until which day (Y-m-d), or null without a limit. */
+    undo: { until: string | null } | null;
 };
 
 /**
@@ -208,6 +212,8 @@ export type ExpenseQueueRow = {
     askedOn: string;
     /** The last day to prove a released advance; null for the rest. */
     proofDueOn: string | null;
+    /** What is paid of a reimbursement to be paid: what was accepted of it; null for the rest. */
+    toPay: string | null;
 };
 
 /** One request opened in the panel. */
@@ -252,6 +258,8 @@ export type ExpenseRequestDetail = {
     parentId: string | null;
     /** How an advance not proven by its day was resolved, as the panel says it; null for the rest. */
     overdueResolution: string | null;
+    /** What is paid of a reimbursement to be paid: what was accepted of it, never what it asked for; null for the rest. */
+    toPay: string | null;
 };
 
 /** The reimbursement of what an advance did not cover: who has it now and when it was asked, approved or paid. */
@@ -284,4 +292,6 @@ export type ExpenseApprovalStep = {
     /** The day it was decided in Mexico City, Y-m-d. */
     decidedOn: string;
     reason: string | null;
+    /** Accounting undid it (C-29): only accounting reads it, anyone else does not see the step. */
+    undone: boolean;
 };

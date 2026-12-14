@@ -388,7 +388,8 @@ conteos, **nunca** el motivo, la descripción, por qué se pasó de la política
 marcar pagado, resolver un vencido, exportar y descargar un comprobante desde el panel quedan en la bitácora. **Humi** solo sabe conteos y montos totales (qué espera,
 qué está vencido, lo comprobado del mes por categoría por lo reconocido de cada comprobante, facturas canceladas o no encontradas,
 y de las facturas aceptadas del mes cuántas son, el IVA que desglosan, las retenciones por enterar y el impuesto sobre
-hospedaje, C-26; de lo comprobado del mes, cuánto pagó la empresa con su tarjeta y con su monedero, C-27), y solo se lo dice a quien puede ver gastos: nunca nombres, motivos, RFC ni folios. Tampoco busca facturas por su folio
+hospedaje, C-26; de lo comprobado del mes, cuánto pagó la empresa con su tarjeta y con su monedero, C-27), y solo se lo dice a quien puede ver gastos: nunca nombres, motivos, RFC ni folios.
+Cuántas decisiones deshizo contabilidad en el mes (C-29) solo se lo dice a quien aprueba como contabilidad. Tampoco busca facturas por su folio
 (C-08): eso es solo de contabilidad y el dueño, en el panel.
 
 **Por qué.** Lo que una persona gastó y por qué es información personal: la ve quien la necesita para decidir.
@@ -571,6 +572,44 @@ señal, y la persona lo pide cuando junta lo del viaje (decisiones de Victor, 20
 guarda para siempre: el aviso le da tiempo a la persona de pedirlo, y el de la baja, a la empresa de tomarlo en cuenta en el
 finiquito (decisiones de Victor, 2026-12-11).
 
+## I. Deshacer una decisión de contabilidad
+
+### C-29. Contabilidad deshace sus decisiones con un motivo, dentro del plazo de la empresa · Humetría
+
+**Qué hacemos.** Contabilidad (permiso `approve-expenses-accounting`) puede deshacer una decisión suya desde la solicitud en
+el panel. Siempre pide un motivo (de 5 a 500 caracteres), que queda en el historial del panel con el nombre de quien la
+deshizo, la hora y el día en que se había decidido. Se puede deshacer:
+
+- **La revisión de un comprobante** (aceptado, aceptado hasta el tope o rechazado): vuelve a «Por revisar», sin lo
+  aceptado ni el motivo de rechazo, mientras el reembolso no esté pagado ni el anticipo cerrado. Si la solicitud ya estaba
+  aprobada (lista para pagar o por devolver) o era un anticipo cerrado con su comprobación completa, vuelve a «En
+  revisión». Un anticipo cerrado con devolución, por nómina, por cancelación o con un reembolso por lo que se pasó ya no se
+  reabre por un comprobante: primero se deshace la devolución, si la hubo.
+- **El pago de un reembolso** y **la devolución confirmada de un anticipo**: la solicitud vuelve a «Aprobada» (por pagar o
+  por devolver).
+- **La entrega de un anticipo**, mientras la persona no haya empezado a comprobarlo ni esté vencido: vuelve a contabilidad.
+- **El rechazo de un anticipo** que hizo contabilidad (nunca el de un jefe): vuelve a contabilidad con lo que se pidió por
+  adelantado, salvo que la regla de anticipos abiertos bloquee porque la persona ya tiene otro.
+
+Cada una regresa al paso anterior solo si nada más pasó después; deshacer nunca cierra ni liquida nada, y el plazo de los
+días de la solicitud vuelve a contar desde hoy. **Nadie más deshace**: el jefe no deshace su aprobación; el dueño deshace
+solo porque también aprueba como contabilidad (queda marcado en la bitácora), y nadie deshace nada de su propia solicitud,
+ni el dueño que la decidió solo. Lo que se resolvió de un
+anticipo vencido (C-15) no se deshace. Dos clics a la vez deshacen una sola vez.
+
+**El plazo.** Se pone en Reglas › Contabilidad: sin límite (por omisión) o hasta un número de días hábiles (de 1 a 365)
+desde la decisión, contados en días hábiles de la Ciudad de México, el último incluido, con la regla vigente.
+
+**Es interno.** La persona no recibe ningún aviso (ni correo, ni WhatsApp, ni push), y si el aviso de la decisión no había
+salido, ya no sale; nunca ve el motivo. Solo contabilidad, y nunca en su propia solicitud, ve lo que se puede deshacer, el
+historial con sus motivos y la aprobación deshecha marcada; para nadie más existe. La bitácora guarda
+`expenses.decision_undone` con la persona, el tipo y si fue el dueño, y el log solo ids: nunca el motivo. Humi le dice a
+contabilidad cuántas decisiones deshizo en el mes, sin qué, de quién ni por qué (C-20).
+
+**Por qué.** Contabilidad se equivoca (un tope, un pago marcado antes de la transferencia) y hoy no tiene cómo regresarlo
+sin pedir ayuda. Lo que se deshace es su propio trabajo, por eso es interno: la persona solo ve el resultado final. El
+motivo y el plazo dejan rastro y un límite que la empresa decide (plan revisado de «Deshacer», 2026-12-14).
+
 ## Historial
 
 - Versión 1 (2026-11-27): primera versión, con el módulo.
@@ -607,3 +646,7 @@ finiquito (decisiones de Victor, 2026-12-11).
   partida está, en los gastos por enviar de quién y desde cuándo, o que nadie la tiene, con la búsqueda en la bitácora; el
   aviso a quien la quiere usar dice que solo esa persona puede quitarla. C-28, contabilidad sabe de quién es un gasto por
   enviar solo cuando busca su folio, y queda en la bitácora. C-20, Humi no ve folios ni nombres (decisiones de Victor).
+- Versión 14 (2026-12-14): C-29, contabilidad deshace sus decisiones (la revisión de un comprobante, el pago, la devolución
+  confirmada, la entrega y su rechazo de un anticipo) con un motivo y dentro del plazo en días hábiles que fija la empresa;
+  es interno: la persona no recibe aviso ni ve el motivo. C-20, Humi le dice a contabilidad cuántas deshizo en el mes
+  (plan revisado de «Deshacer»).

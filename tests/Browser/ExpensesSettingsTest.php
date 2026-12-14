@@ -64,6 +64,26 @@ it('turns off the notices of the caps of the LISR, which are on by default, and 
     expect(ExpenseSetting::query()->where('tenant_id', $tenant->id)->firstOrFail()->isr_cap_warnings)->toBeFalse();
 });
 
+// C-29: accounting may undo its decisions without limit until the company sets one (lienzo AjDeshacer).
+it('sets how long accounting has to undo a decision, without limit by default, and saves it', function (): void {
+    [$tenant, $url] = expensesBrowserCompany();
+
+    visitPage('expenses/settings', "{$url}/settings")
+        ->assertSee('Plazo para deshacer una decisión')
+        ->assertSee('Sin límite')
+        ->assertMissing('#undo_days')
+        ->click('Hasta')
+        ->assertValue('#undo_days', '5')
+        ->assertSee('Cambiaste «Plazo para deshacer una decisión».')
+        ->click('button[aria-label="Subir días hábiles para deshacer"]')
+        ->assertValue('#undo_days', '6')
+        ->press('Guardar cambios')
+        ->waitForText('Ajustes guardados.')
+        ->assertNoJavaScriptErrors();
+
+    expect(ExpenseSetting::query()->where('tenant_id', $tenant->id)->firstOrFail()->undo_days)->toBe(6);
+});
+
 it('keeps the last card whole above the save bar at the bottom, and the bar inside the column of the form', function (int $width): void {
     [, $url] = expensesBrowserCompany();
 

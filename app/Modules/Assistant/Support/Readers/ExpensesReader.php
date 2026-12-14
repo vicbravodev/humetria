@@ -17,7 +17,9 @@ use App\Support\Mxn;
  * requests in review and the reimbursements to pay, linked to the first tab that holds one. The requests still with their
  * managers are told but do not make it pending; this month's cancelled or unknown invoices and its largest category too,
  * and of the invoices accepted this month the IVA they break down, the retentions the company is to pay and the lodging tax
- * (C-26), and what the company paid this month with its card and its wallet (C-27). Counts, a category of the catalog and those sums only: never who asked, why, an RFC nor a folio.
+ * (C-26), and what the company paid this month with its card and its wallet (C-27). To accounting alone, how many of its
+ * decisions it undid this month (C-29). Counts, a category of the catalog and those sums only: never who asked, why, an RFC
+ * nor a folio.
  */
 final readonly class ExpensesReader implements ComplianceReader
 {
@@ -48,6 +50,7 @@ final readonly class ExpensesReader implements ComplianceReader
             $now->monthByCategory === [] ? null : "Lo más comprobado del mes: {$now->monthByCategory[0]['category']}.",
             self::taxes($now),
             self::companyPaid($now),
+            self::undone($scope->canSee('approve-expenses-accounting') ? $this->expenses->undoneThisMonth() : 0),
         ]));
 
         return $waiting === []
@@ -80,6 +83,12 @@ final readonly class ExpensesReader implements ComplianceReader
         ]));
 
         return $parts === [] ? null : 'De lo comprobado del mes, la empresa pagó '.self::listed($parts).'.';
+    }
+
+    /** «Este mes, contabilidad deshizo 2 de sus decisiones.» (C-29): a count alone, never what, whose, who nor why. */
+    private static function undone(int $count): ?string
+    {
+        return $count === 0 ? null : "Este mes, contabilidad deshizo {$count} de sus decisiones.";
     }
 
     /** @param  non-empty-list<string>  $parts */

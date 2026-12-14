@@ -32,6 +32,7 @@ export const ADVANCE: ExpenseRequestDetail = {
     shortfall: null,
     parentId: null,
     overdueResolution: null,
+    toPay: null,
     center: 'Oficinas Querétaro',
     area: 'Ventas',
 };

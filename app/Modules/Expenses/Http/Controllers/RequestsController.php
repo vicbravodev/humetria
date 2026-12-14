@@ -13,6 +13,11 @@ use App\Modules\Expenses\Actions\RejectRequest;
 use App\Modules\Expenses\Actions\ReleaseAdvance;
 use App\Modules\Expenses\Actions\ResolveOverdue;
 use App\Modules\Expenses\Actions\ReviewLine;
+use App\Modules\Expenses\Actions\UndoPayment;
+use App\Modules\Expenses\Actions\UndoReceiptReview;
+use App\Modules\Expenses\Actions\UndoRejection;
+use App\Modules\Expenses\Actions\UndoRelease;
+use App\Modules\Expenses\Actions\UndoReturn;
 use App\Modules\Expenses\Data\Decider;
 use App\Modules\Expenses\Enums\OverdueResolution;
 use App\Modules\Expenses\Exceptions\AlreadyDecided;
@@ -33,7 +38,8 @@ use Inertia\Response;
 /**
  * The panel's requests of Gastos: whoever views expenses reads them; accounting, or the owner in its place, releases or
  * rejects a whole advance, reviews its receipts one by one, confirms the return of what was left over of an advance,
- * records how an overdue advance was resolved and marks a reimbursement paid. A request of another company, or
+ * records how an overdue advance was resolved and marks a reimbursement paid, and undoes some of those decisions with their
+ * reason (C-29), never telling the person. A request of another company, or
  * a receipt of another request, is a 404.
  */
 final class RequestsController extends Controller
@@ -63,9 +69,19 @@ final class RequestsController extends Controller
         return $this->answer($expenseRequest, 'Anticipo liberado.', fn (Decider $by) => $release->handle($expenseRequest, $by, $request->releasedCents()), $request, $tenant, $company, $members);
     }
 
+    public function undoRelease(AccountingDecisionRequest $request, mixed $tenant, string $expenseRequest, UndoRelease $undo, CurrentTenant $company, MemberLookup $members): RedirectResponse
+    {
+        return $this->answer($expenseRequest, 'Entrega deshecha: el anticipo vuelve a contabilidad.', fn (Decider $by) => $undo->handle($expenseRequest, $by, $request->string('reason')->toString()), $request, $tenant, $company, $members);
+    }
+
     public function reject(AccountingDecisionRequest $request, mixed $tenant, string $expenseRequest, RejectRequest $reject, CurrentTenant $company, MemberLookup $members): RedirectResponse
     {
         return $this->answer($expenseRequest, 'Solicitud rechazada.', fn (Decider $by) => $reject->handle($expenseRequest, $by, $request->string('reason')->toString()), $request, $tenant, $company, $members);
+    }
+
+    public function undoReject(AccountingDecisionRequest $request, mixed $tenant, string $expenseRequest, UndoRejection $undo, CurrentTenant $company, MemberLookup $members): RedirectResponse
+    {
+        return $this->answer($expenseRequest, 'Rechazo deshecho: el anticipo vuelve a contabilidad.', fn (Decider $by) => $undo->handle($expenseRequest, $by, $request->string('reason')->toString()), $request, $tenant, $company, $members);
     }
 
     public function accept(AccountingDecisionRequest $request, mixed $tenant, string $expenseRequest, string $line, ReviewLine $review, CurrentTenant $company, MemberLookup $members): RedirectResponse
@@ -98,9 +114,26 @@ final class RequestsController extends Controller
         return $this->answer($expenseRequest, 'Comprobante rechazado.', fn (Decider $by) => $review->handle($line, false, $by, $request->string('reason')->toString()), $request, $tenant, $company, $members);
     }
 
+    public function undoLine(AccountingDecisionRequest $request, mixed $tenant, string $expenseRequest, string $line, UndoReceiptReview $undo, CurrentTenant $company, MemberLookup $members): RedirectResponse
+    {
+        self::lineOf($expenseRequest, $line);
+
+        return $this->answer($expenseRequest, 'Revisión deshecha: el comprobante vuelve a «Por revisar».', fn (Decider $by) => $undo->handle($line, $by, $request->string('reason')->toString()), $request, $tenant, $company, $members);
+    }
+
     public function paid(AccountingDecisionRequest $request, mixed $tenant, string $expenseRequest, MarkPaid $pay, CurrentTenant $company, MemberLookup $members): RedirectResponse
     {
         return $this->answer($expenseRequest, 'Reembolso marcado como pagado.', fn (Decider $by) => $pay->handle($expenseRequest, $by), $request, $tenant, $company, $members);
+    }
+
+    public function undoPaid(AccountingDecisionRequest $request, mixed $tenant, string $expenseRequest, UndoPayment $undo, CurrentTenant $company, MemberLookup $members): RedirectResponse
+    {
+        return $this->answer($expenseRequest, 'Pago deshecho.', fn (Decider $by) => $undo->handle($expenseRequest, $by, $request->string('reason')->toString()), $request, $tenant, $company, $members);
+    }
+
+    public function undoReturned(AccountingDecisionRequest $request, mixed $tenant, string $expenseRequest, UndoReturn $undo, CurrentTenant $company, MemberLookup $members): RedirectResponse
+    {
+        return $this->answer($expenseRequest, 'Devolución deshecha.', fn (Decider $by) => $undo->handle($expenseRequest, $by, $request->string('reason')->toString()), $request, $tenant, $company, $members);
     }
 
     public function confirmReturn(AccountingDecisionRequest $request, mixed $tenant, string $expenseRequest, ConfirmReturn $confirm, CurrentTenant $company, MemberLookup $members): RedirectResponse

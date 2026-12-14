@@ -103,7 +103,7 @@ final readonly class ExpensesStory implements DemoStory
         $accounting = Decider::owner($context->owner->id);
 
         DemoClock::at('-60 days', function () use ($context): void {
-            $this->settings->handle(1, null, 3, 10, false, true);
+            $this->settings->handle(1, null, 3, 10, false, true, null);
             $this->category->handle(self::PARTS, ['4014']);
             $caps = array_combine(array_map($this->categoryId(...), array_keys(self::CAPS)), self::CAPS);
             $this->policy->handle('Viajes y gastos de operación', PolicyScope::Default, null, null, 500_00, $caps);

@@ -9,6 +9,7 @@ use App\Modules\Expenses\Enums\LineStatus;
 use App\Modules\Expenses\Enums\PaidWith;
 use App\Modules\Expenses\Enums\RequestKind;
 use App\Modules\Expenses\Enums\RequestStatus;
+use App\Modules\Expenses\Enums\SettledBy;
 use App\Modules\Expenses\Models\ExpenseLine;
 use App\Modules\Expenses\Models\ExpenseRequest;
 use Carbon\CarbonImmutable;
@@ -78,7 +79,7 @@ final readonly class ProofClosing
         $child = $proven > $given ? $this->shortfall($advance, $given, $proven - $given) : null;
 
         // What was left over is owed: the advance waits for accounting to confirm its return (ConfirmReturn).
-        $advance->update($given > $proven ? ['status' => RequestStatus::Approved] : ['status' => RequestStatus::Settled, 'settled_at' => now()]);
+        $advance->update($given > $proven ? ['status' => RequestStatus::Approved] : ['status' => RequestStatus::Settled, 'settled_at' => now(), 'settled_by' => SettledBy::Proven]);
 
         $this->notifier->moved($advance);
         Log::info('expenses.advance_proven', ['request_id' => $advance->id, 'employee_id' => $advance->employee_id, 'status' => $advance->status->value, 'released_cents' => $given, 'proven_cents' => $proven, 'shortfall_request_id' => $child?->id]);

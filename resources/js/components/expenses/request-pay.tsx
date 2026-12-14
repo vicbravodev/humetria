@@ -5,7 +5,10 @@ import { pesosWithCode } from '@/lib/expenses/pesos';
 import { paid } from '@/routes/tenant/expenses/requests';
 import type { ExpenseRequestDetail } from '@/types';
 
-/** Accounting records that an approved reimbursement was paid: the platform moves no money. */
+/**
+ * Accounting records that an approved reimbursement was paid: what was accepted of it, never what it asked for. The
+ * platform moves no money.
+ */
 export default function RequestPay({
     request,
 }: {
@@ -20,7 +23,7 @@ export default function RequestPay({
                     Marcar como pagado
                 </Button>
             }
-            title={`¿Marcar como pagados ${pesosWithCode(request.amount)} a ${request.name}?`}
+            title={`¿Marcar como pagados ${pesosWithCode(request.toPay ?? request.amount)} a ${request.name}?`}
             description="Registra que se le pagó el reembolso. La plataforma no mueve dinero."
             confirmLabel="Sí, marcar pagado"
             dismissLabel="Volver"

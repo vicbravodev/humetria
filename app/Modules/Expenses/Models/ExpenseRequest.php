@@ -11,6 +11,7 @@ use App\Modules\Expenses\Enums\LineStatus;
 use App\Modules\Expenses\Enums\OverdueResolution;
 use App\Modules\Expenses\Enums\RequestKind;
 use App\Modules\Expenses\Enums\RequestStatus;
+use App\Modules\Expenses\Enums\SettledBy;
 use Carbon\CarbonImmutable;
 use Closure;
 use Database\Factories\Expenses\ExpenseRequestFactory;
@@ -52,11 +53,12 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * @property CarbonImmutable|null $overdue_at
  * @property OverdueResolution|null $overdue_resolution
  * @property CarbonImmutable|null $settled_at
+ * @property SettledBy|null $settled_by
  * @property CarbonImmutable|null $cancelled_at
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
-#[Fillable(['tenant_id', 'employee_id', 'kind', 'status', 'reason', 'project_id', 'starts_on', 'ends_on', 'amount_cents', 'required_levels', 'current_level', 'approver_employee_id', 'step_started_on', 'owner_alerted_at', 'released_cents', 'released_at', 'proof_due_on', 'proof_reminded_at', 'returned_cents', 'parent_request_id', 'overdue_at', 'overdue_resolution', 'settled_at', 'cancelled_at'])]
+#[Fillable(['tenant_id', 'employee_id', 'kind', 'status', 'reason', 'project_id', 'starts_on', 'ends_on', 'amount_cents', 'required_levels', 'current_level', 'approver_employee_id', 'step_started_on', 'owner_alerted_at', 'released_cents', 'released_at', 'proof_due_on', 'proof_reminded_at', 'returned_cents', 'parent_request_id', 'overdue_at', 'overdue_resolution', 'settled_at', 'settled_by', 'cancelled_at'])]
 #[UseFactory(ExpenseRequestFactory::class)]
 final class ExpenseRequest extends Model
 {
@@ -96,6 +98,7 @@ final class ExpenseRequest extends Model
             'overdue_at' => 'immutable_datetime',
             'overdue_resolution' => OverdueResolution::class,
             'settled_at' => 'immutable_datetime',
+            'settled_by' => SettledBy::class,
             'cancelled_at' => 'immutable_datetime',
         ];
     }
