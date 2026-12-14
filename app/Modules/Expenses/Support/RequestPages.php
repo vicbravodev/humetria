@@ -327,7 +327,7 @@ final readonly class RequestPages
             'id' => $reversal->id,
             'kind' => $reversal->kind->value,
             'what' => match ($reversal->kind) {
-                ReversalKind::Receipt => ($reversal->line_status === LineStatus::Rejected ? 'Rechazo' : 'Aceptación').' del comprobante de '.($categories[$reversal->line_id] ?? 'un gasto'),
+                ReversalKind::Receipt => ($reversal->line_status === LineStatus::Rejected ? 'Rechazo' : 'Aceptación').' del comprobante de '.($reversal->line_id === null ? 'un gasto' : $categories[$reversal->line_id] ?? 'un gasto'),
                 ReversalKind::Payment => 'Pago del reembolso',
                 ReversalKind::Return => 'Devolución confirmada',
                 ReversalKind::Release => 'Entrega del anticipo',
