@@ -14,4 +14,14 @@ interface WorkerInvitations
 {
     /** `$issuedBy` is the RH user who invites. */
     public function send(string $employeeId, int $issuedBy): InvitationOutcome;
+
+    /**
+     * Queues the invitation of each active person of the company given whom a channel reaches (their email, or a WhatsApp
+     * the company may send it by): the link is made in the worker, never here. Who no channel reaches is only counted, for
+     * RH to hand theirs over from Accesos.
+     *
+     * @param  list<string>  $employeeIds
+     * @return array{queued: int, unreachable: int}
+     */
+    public function queue(array $employeeIds, int $issuedBy): array;
 }

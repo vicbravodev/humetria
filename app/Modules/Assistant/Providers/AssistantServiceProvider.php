@@ -28,6 +28,7 @@ use App\Modules\Assistant\Support\Readers\PulseReader;
 use App\Modules\Assistant\Support\Readers\RecruitmentReader;
 use App\Modules\Assistant\Support\Readers\SeatingReader;
 use App\Modules\Assistant\Support\Readers\SignaturesReader;
+use App\Modules\Assistant\Support\Readers\SignupReader;
 use App\Modules\Assistant\Support\Readers\SurveysReader;
 use App\Modules\Assistant\Support\Readers\VacationsReader;
 use App\Modules\Assistant\Support\Readers\WhatsAppReader;
@@ -88,6 +89,8 @@ final class AssistantServiceProvider extends ServiceProvider
             $app->make(RecruitmentReader::class),
             // Ingreso goes with Reclutamiento: told only to a company that has it.
             $app->make(OnboardingReader::class),
+            // Solicitudes de alta are of Empleados, which every company has: told only while a link takes requests or one waits.
+            $app->make(SignupReader::class),
             // Nor are the actas: each module's line is told only to a company that has it and to whoever sees its area.
             $app->make(SignaturesReader::class),
             // Roles y permisos are not a module: every company has them.
@@ -99,7 +102,7 @@ final class AssistantServiceProvider extends ServiceProvider
         ], [Nom035Reader::class => 'nom035', DisclosureReader::class => 'nom035', Nom037Reader::class => 'nom037', SeatingReader::class => 'seating', VacationsReader::class => 'vacations', ComplaintsReader::class => 'complaints', PulseReader::class => 'pulse', ClimateReader::class => 'climate', SurveysReader::class => 'custom_surveys', AttendanceReader::class => 'attendance', OrgChartReader::class => 'org_chart', CompensationReader::class => 'compensation', ExpensesReader::class => 'expenses', RecruitmentReader::class => 'recruitment', OnboardingReader::class => 'onboarding'], [
             // What each area asks to be seen in the panel (RoutePermissions). Quejas and Compensación keep their figures
             // from whoever may not see them themselves; Roles y permisos tells each person their own.
-            BrandReader::class => 'manage-members', WhatsAppReader::class => 'manage-members',
+            BrandReader::class => 'manage-members', WhatsAppReader::class => 'manage-members', SignupReader::class => 'manage-organization',
             Nom035Reader::class => 'view-nom035-route', DisclosureReader::class => 'view-disclosure', Nom037Reader::class => 'view-telework', SeatingReader::class => 'view-seating', VacationsReader::class => 'view-vacations', PulseReader::class => 'view-pulse', ClimateReader::class => 'view-climate', SurveysReader::class => 'view-surveys', AttendanceReader::class => 'view-attendance', OrgChartReader::class => 'view-org-chart', ExpensesReader::class => 'view-expenses', RecruitmentReader::class => 'view-recruitment', OnboardingReader::class => 'view-onboarding',
         ]));
 

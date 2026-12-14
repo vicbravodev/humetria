@@ -40,7 +40,9 @@ use App\Modules\Messaging\Actions\ResumeWhatsApp;
 use App\Modules\Messaging\Actions\WatchFailures;
 use App\Modules\Onboarding\Actions\RemindNewcomers;
 use App\Modules\Operations\Contracts\SchedulerHeartbeat;
+use App\Modules\Organization\Actions\PurgeSignupRequests;
 use App\Modules\Organization\Actions\RehashIdentityDocuments;
+use App\Modules\Organization\Actions\SendSignupDigests;
 use App\Modules\Recruitment\Actions\RemindExpiringOffers;
 use App\Modules\Recruitment\Actions\RemindInterviews;
 use App\Modules\Recruitment\Actions\RemindPendingRequisitions;
@@ -418,6 +420,18 @@ Artisan::command('conversations:purge', function (PurgeConversations $purge): in
 })->purpose('Delete the demo conversations whose last message is past the retention, with their messages and files; the STOP stays');
 
 Schedule::command('conversations:purge')->dailyAt('03:35')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
+
+Artisan::command('organization:send-signup-digests', function (SendSignupDigests $sendDigests): void {
+    $this->info('Resúmenes enviados: '.$sendDigests->handle());
+})->purpose('Email whoever manages the organization the requests that came by a signup link in the last day');
+
+Schedule::command('organization:send-signup-digests')->dailyAt('08:45')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
+
+Artisan::command('organization:purge-signup-requests', function (PurgeSignupRequests $purge): void {
+    $this->info('Solicitudes de alta borradas: '.$purge->handle());
+})->purpose('Erase the signup requests RH decided 30 days ago or more; each company\'s audit trail keeps how many');
+
+Schedule::command('organization:purge-signup-requests')->dailyAt('03:55')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
 Schedule::command('announcements:refresh')->everyMinute()->onOneServer()->withoutOverlapping();
 
 // A data request of a person (ARCO): by hand, with the phone asked for on a hidden prompt so it stays out of the terminal history.

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Modules\WorkerAccess\Actions;
 
 use App\Actions\RecordAudit;
-use App\Modules\Messaging\Contracts\ChannelPicker;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Organization\Data\RosterEntry;
 use App\Modules\Tenancy\Contracts\CurrentTenant;
@@ -13,6 +12,7 @@ use App\Modules\Tenancy\Contracts\WorkCenters;
 use App\Modules\WorkerAccess\Contracts\WorkerCredentials;
 use App\Modules\WorkerAccess\Jobs\SendWorkerInvitation;
 use App\Modules\WorkerAccess\Models\WorkerAccessLink;
+use App\Modules\WorkerAccess\Support\InvitationReach;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\Log;
  */
 final readonly class InviteCenter
 {
-    public function __construct(private WorkCenters $workCenters, private Roster $roster, private WorkerCredentials $credentials, private CurrentTenant $tenant, private RecordAudit $audit, private ChannelPicker $channels) {}
+    public function __construct(private WorkCenters $workCenters, private Roster $roster, private WorkerCredentials $credentials, private CurrentTenant $tenant, private RecordAudit $audit, private InvitationReach $reach) {}
 
     /**
      * @return array{sent: int, without_email: int, with_key: int, with_link: int}|null null when the center is not one in use of the company
@@ -47,7 +47,7 @@ final readonly class InviteCenter
             $outcome = match (true) {
                 ($keys[$person->id]->active ?? 0) > 0 => 'with_key',
                 isset($links[$person->id]) && $links[$person->id]->open() => 'with_link',
-                ! $this->reachable($person) => 'without_email',
+                ! $this->reach->reaches($person) => 'without_email',
                 default => 'sent',
             };
             $counts[$outcome]++;
@@ -67,11 +67,5 @@ final readonly class InviteCenter
         }
 
         return $counts;
-    }
-
-    /** Whether a channel reaches the person: their email, or a WhatsApp the company may send them the invitation by. */
-    private function reachable(RosterEntry $person): bool
-    {
-        return $person->email !== null || $this->channels->route(null, $person->mobile, config()->boolean('whatsapp.templates.worker_invite_v2')) !== [];
     }
 }

@@ -96,6 +96,7 @@ Http/{Controllers,Requests,Middleware}/  Listeners/  Jobs/  Notifications/  Exce
   el enlace personal (`/s/r/{token}`) toma una sola respuesta y el abierto con su QR (`/s/{token}`) sirve a todos mientras la
   aplicación esté abierta; su tableta (`/s/k/{slug}/…`) entra con la cookie cifrada que dejó el panel, buena para una sola
   aplicación, con throttle por dirección; `complaints-public.php`, el canal de denuncias;
+  `organization-signup-public.php`, el formulario de alta de un centro (`/alta/{token}`), sin sesión ni cookies, con boleto firmado;
   `worker-api.php`, la API de la app de la persona (`/api/worker/v1`), sin cuenta, cookies ni CSRF: la invitación va en el
   cuerpo, se entra firmando con la llave del teléfono y la sesión es un `Bearer` (`RequireAppSession`, nunca el usuario de la
   petición); `recruitment-public.php`, la página de empleos de cada empresa, la postulación y el seguimiento del candidato;
@@ -139,7 +140,8 @@ Http/{Controllers,Requests,Middleware}/  Listeners/  Jobs/  Notifications/  Exce
   la llave (ver su README).
 - `Operations`: consola de la plataforma para el superadmin: salud del sistema (colas, trabajos fallidos, latido del
   programador, webhooks) y mensajería en conteos; sin tablas, nunca datos de personas.
-- `Organization`: áreas, empleados, niveles de puesto, líneas de reporte (organigrama).
+- `Organization`: áreas, empleados, niveles de puesto, líneas de reporte (organigrama), enlaces de alta por centro y sus
+  solicitudes (ver su README).
 - `Recruitment`: reclutamiento: requisiciones, vacantes y página de empleos, candidatos y su proceso, entrevistas, ofertas,
   IA de apoyo, privacidad y retención de candidatos (ver su README).
 - `Responses`: respuestas anónimas y tamizaje de Guía I.
@@ -316,8 +318,12 @@ No hay SMS. WhatsApp sale solo por `Messaging`.
 - La app corre en Sail (`./vendor/bin/sail up -d` → `http://localhost`, con Vite, Horizon y el scheduler): comandos de la app
   con `sail artisan …`, `sail npm …`. Los tests corren en local contra el Postgres de Docker (5433); cada worktree tiene su
   base (`composer worktree:setup`). Configuración nueva → `config/*.php` + `.env.example`, sin secretos.
+- En la nube (`CLAUDE_CODE_REMOTE=true`) no hay Sail: los comandos van directo (`php artisan …`, `npm …`) y los tests contra
+  el Postgres de 5433 que deja `scripts/bootstrap-cloud.sh --setup`; las líneas de abajo que mandan a Sail no aplican ahí.
+  Si el aviso de inicio dice que falta algo, se arregla antes de correr tests.
 - Hooks de Claude: Pint/PHPStan y `vp fmt`/`vp lint` al editar; al terminar, Pint `--test`, PHPStan, `npm run check` y
-  `types:check` sobre lo cambiado. No corren tests. Detalle (primera vez, worktrees, colas, correo): `docs/setup.md`.
+  `types:check` sobre lo cambiado. No corren tests. Si un hook avisa que no pudo correr, falta una herramienta, no es error
+  del código. Detalle (primera vez, nube, worktrees, colas, correo): `docs/setup.md`.
 
 ## Excepciones a AGENTS.md
 

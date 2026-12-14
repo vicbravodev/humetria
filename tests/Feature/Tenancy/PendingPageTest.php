@@ -183,7 +183,7 @@ it('accepts every tool of the inbox', function (string $tool): void {
     $this->actingAs($this->person)
         ->get(route('tenant.pending.index', [$this->tenant, 'tool' => $tool]))
         ->assertOk();
-})->with(['vacations', 'expenses', 'attendance', 'onboarding', 'recruitment', 'complaints', 'telework', 'screenings']);
+})->with(['vacations', 'expenses', 'attendance', 'onboarding', 'recruitment', 'complaints', 'telework', 'screenings', 'signups']);
 
 it('answers 404 for a company the person is not in', function (): void {
     tagPendingWork(pendingWorkSource('vacations', []));

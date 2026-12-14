@@ -8,6 +8,8 @@ use App\Modules\Organization\Enums\Gender;
 use App\Modules\Organization\Http\Controllers\EmployeeController;
 use App\Modules\Organization\Models\Area;
 use App\Modules\Organization\Models\Employee;
+use App\Modules\Organization\Models\SignupLink;
+use App\Modules\Organization\Models\SignupRequest;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
@@ -156,10 +158,20 @@ it('lists the page with a fixed number of queries', function (): void {
     $owner = $this->owner->fresh();
 
     // Superadmin check, company, membership, role, permission cache (2), the user's permissions and roles there, work
-    // centers, the company's plan limit (one), the company's counts, count, page, the page's areas and the user's first companies with their count: none per row.
-    $this->expectsDatabaseQueryCount(17);
+    // centers, the company's plan limit (one), the company's counts, count, page, the page's areas, the requests by link that
+    // wait (the button to them) and the user's first companies with their count: none per row.
+    $this->expectsDatabaseQueryCount(18);
 
     $this->actingAs($owner)->get(route('tenant.employees.index', $this->tenant))->assertOk();
+});
+
+it('tells the header how many requests by link wait for review, for its button to them', function (): void {
+    $link = SignupLink::factory()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id]);
+    SignupRequest::factory()->count(2)->create(['tenant_id' => $this->tenant->id, 'signup_link_id' => $link->id]);
+    SignupRequest::factory()->rejected()->create(['tenant_id' => $this->tenant->id, 'signup_link_id' => $link->id]);
+
+    $this->actingAs($this->owner)->get(route('tenant.employees.index', $this->tenant))
+        ->assertInertia(fn (Assert $page) => $page->where('signup_waiting', 2));
 });
 
 it('is for those who manage the organization, never a viewer', function (): void {

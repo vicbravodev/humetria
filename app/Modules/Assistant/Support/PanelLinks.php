@@ -126,6 +126,18 @@ final readonly class PanelLinks
         return $this->path('tenant.attendance.overtime.index');
     }
 
+    /** «Solicitudes de alta»: the requests that came by a link and wait for RH. */
+    public function signupRequests(): string
+    {
+        return $this->path('tenant.employees.signup-requests.index');
+    }
+
+    /** «Enlaces de alta»: a link per work center for people to sign up by themselves. */
+    public function signupLinks(): string
+    {
+        return $this->path('tenant.employees.signup-links.index');
+    }
+
     public function orgChart(): string
     {
         return $this->path('tenant.org-chart.index');

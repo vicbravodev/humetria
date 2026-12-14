@@ -13,7 +13,7 @@ export default function EmployeeManagerField({
     manager,
 }: {
     error: string | undefined;
-    choices: EmployeeChoices;
+    choices: Pick<EmployeeChoices, 'managersUrl'>;
     except: string | undefined;
     manager: ChoiceOption | null;
 }) {

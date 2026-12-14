@@ -8,10 +8,13 @@ export default function EmployeeGenderField({
     genders,
     defaultValue,
     error,
+    legend = 'Género',
 }: {
     genders: ChoiceOption[];
     defaultValue: string | undefined;
     error: string | undefined;
+    /** What the field is called where the page says it another way (a request of «Enlaces de alta» says «Sexo»). */
+    legend?: string;
 }) {
     return (
         <fieldset
@@ -24,7 +27,7 @@ export default function EmployeeGenderField({
             }
         >
             <legend className="mb-2 text-sm leading-5 font-medium">
-                Género
+                {legend}
             </legend>
             <div className="grid grid-cols-3 gap-2">
                 {genders.map((gender) => (

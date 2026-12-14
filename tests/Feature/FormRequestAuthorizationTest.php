@@ -21,6 +21,10 @@ it('refuses a viewer before validating what they sent', function (string $method
 })->with([
     'add an employee' => ['post', 'tenant.employees.store', []],
     'edit an employee' => ['put', 'tenant.employees.update', ['employee' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c']],
+    'create a signup link' => ['post', 'tenant.employees.signup-links.store', []],
+    'approve a signup request' => ['post', 'tenant.employees.signup-requests.approve', ['signupRequest' => '00000000-0000-4000-8000-000000000000']],
+    'approve signup requests at once' => ['post', 'tenant.employees.signup-requests.approve-many', []],
+    'reject signup requests at once' => ['post', 'tenant.employees.signup-requests.reject-many', []],
     'add a work center' => ['post', 'tenant.work-centers.store', []],
     'edit a work center' => ['put', 'tenant.work-centers.update', ['workCenter' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c']],
     'invite a member' => ['post', 'tenant.members.invitations.store', []],

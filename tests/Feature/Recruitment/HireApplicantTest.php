@@ -73,6 +73,12 @@ beforeEach(function (): void {
 
             return new InvitationOutcome(InvitationOutcome::SENT);
         }
+
+        /** Hiring invites one person at a time: a batch never comes here. */
+        public function queue(array $employeeIds, int $issuedBy): array
+        {
+            throw new LogicException('Hiring never queues invitations in a batch.');
+        }
     });
 });
 
