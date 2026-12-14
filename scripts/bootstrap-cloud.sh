@@ -6,7 +6,7 @@
 #   scripts/bootstrap-cloud.sh          SessionStart hook: starts the cluster if it exists and says, in a few lines,
 #                                       what is still missing. Fast, and never fails the session.
 #   scripts/bootstrap-cloud.sh --setup  Once per environment (its setup script, or by hand): cluster, .env, composer
-#                                       install, app key, npm ci. Only in the cloud: on a Mac, npm ci would replace the
+#                                       install, app key, npm ci, Chromium for the browser tests. Only in the cloud: on a Mac, npm ci would replace the
 #                                       node_modules Sail uses. --setup --force runs it anywhere.
 #
 # `npm run build` runs `php artisan wayfinder:generate` (so it needs vendor/) and fetches fonts from fonts.bunny.net (so
@@ -128,6 +128,10 @@ setup() {
     fi
 
     npm ci --no-audit --no-fund
+    # The browser tests need Chromium, as the CI installs it (.github/actions/setup/action.yml), in the version of the
+    # playwright package that package.json pins. The environment's network must allow Playwright's download hosts.
+    npx playwright install --with-deps chromium >/dev/null 2>&1 \
+        || echo "bootstrap-cloud: no se instaló Chromium (¿la red permite cdn.playwright.dev y playwright.download.prss.microsoft.com?); no corren las pruebas de navegador."
     if [ -x vendor/bin/pest ]; then
         npm run build >/dev/null 2>&1 \
             || echo "bootstrap-cloud: npm run build falló (¿la red del entorno permite fonts.bunny.net?); sin el manifiesto de Vite fallan las pruebas que pintan páginas."
@@ -157,6 +161,11 @@ status() {
     # A warning, not a gap: --setup cannot fix the system's PCRE2, and everything but those tests runs.
     if php_ok && ! pcre_ok; then
         echo "Aviso: el PHP de este entorno usa PCRE2 $(php -r 'echo strtok(PCRE_VERSION, " ");' 2>/dev/null) (hace falta 10.43+); fallan las pruebas de CandidateTextCleaner."
+    fi
+
+    # A warning too: without Chromium only the browser tests fail, and a blocked download host is not --setup's to fix.
+    if [ -d node_modules/playwright ] && ! node -e "process.exit(require('fs').existsSync(require('playwright').chromium.executablePath()) ? 0 : 1)" 2>/dev/null; then
+        echo "Aviso: falta Chromium de Playwright; no corren las pruebas de navegador (--setup lo instala)."
     fi
 
     if [ ${#missing[@]} -eq 0 ]; then
