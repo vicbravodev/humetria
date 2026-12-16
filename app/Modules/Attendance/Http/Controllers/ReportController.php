@@ -102,20 +102,21 @@ final readonly class ReportController
     public function export(ReportRequest $request, BuildAuthorityReport $report, AuditReport $audit): StreamedResponse
     {
         $center = PanelScope::center($this->workCenters, $request->centerId()) ?? abort(404);
+        $employer = $this->workCenters->profile($center->id) ?? abort(404);
         $from = $request->from();
         $to = $request->to();
         $slug = Str::slug($center->name) ?: 'centro';
 
         // Audited before the first row, so a download cut off halfway is on the trail; the rows go to the log at the end. A
         // client that leaves does not stop the stream midway, nor does the time limit.
-        return response()->streamDownload(function () use ($report, $audit, $center, $from, $to): void {
+        return response()->streamDownload(function () use ($report, $audit, $center, $employer, $from, $to): void {
             ignore_user_abort(true);
             set_time_limit(0);
             $audit->handle('export', $center->id, $from, $to);
             $out = fopen('php://output', 'wb');
 
             if ($out !== false) {
-                $rows = AuthorityCsv::write($report->handle($center->id, $from, $to), $out);
+                $rows = AuthorityCsv::write($report->handle($center->id, $from, $to), $out, $employer);
                 fclose($out);
                 $audit->completed($center->id, $from, $to, $rows);
             }

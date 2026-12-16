@@ -6,6 +6,7 @@ namespace App\Modules\Attendance\Support;
 
 use App\Modules\Attendance\Actions\BuildAuthorityReport;
 use App\Modules\Attendance\Data\AuthorityRow;
+use App\Modules\Tenancy\Data\WorkCenterProfile;
 
 /**
  * The report for the authority as a spreadsheet opens it: UTF-8 with a BOM (Excel reads the accents), commas, LF, a header
@@ -15,12 +16,15 @@ use App\Modules\Attendance\Data\AuthorityRow;
  * decision, 2026-11-24). The last says where the day's overtime stands when the person's base center asks to authorize it
  * (criterio 2.10), never the reason: information, not a warning, so never in «Avisos». Minutes as integers and again as h:mm for people. Free text
  * (names, job titles, reasons) cannot run as a formula: a cell that starts with =, +, -, @, a tab or a carriage return
- * gets a single quote first (OWASP, CSV injection).
+ * gets a single quote first (OWASP, CSV injection). Every row opens with who the employer is (legal name, RFC and the
+ * center's employer registration with the IMSS) and who the person is (name and CURP), as the Disposiciones de la STPS ask
+ * of the record (Cuarta II y III): a spreadsheet filtered or cut keeps them on each line.
  */
 final class AuthorityCsv
 {
     public const array HEADER = [
-        'Persona', 'Puesto', 'Fecha', 'Inicio', 'Fin', 'Fecha de fin', 'Zona horaria', 'Pausas (min)', // @pest-mutate-ignore: RemoveArrayItem
+        'Razón social', 'RFC del patrón', 'Registro patronal', 'Persona', 'CURP', 'Puesto', // @pest-mutate-ignore: RemoveArrayItem
+        'Fecha', 'Inicio', 'Fin', 'Fecha de fin', 'Zona horaria', 'Pausas (min)', // @pest-mutate-ignore: RemoveArrayItem
         'Trabajado (min)', 'Trabajado (h:mm)', 'Ordinarias (min)', 'Ordinarias (h:mm)', // @pest-mutate-ignore: RemoveArrayItem
         'Extra doble (min)', 'Extra doble (h:mm)', 'Extra triple (min)', 'Extra triple (h:mm)', // @pest-mutate-ignore: RemoveArrayItem
         'Día de descanso (min)', 'Día de descanso (h:mm)', // @pest-mutate-ignore: RemoveArrayItem
@@ -36,15 +40,17 @@ final class AuthorityCsv
      *
      * @param  iterable<AuthorityRow>  $rows
      * @param  resource  $out
+     * @param  WorkCenterProfile  $employer  the center the report is of, with its company's legal name and RFC
      * @return int the rows written, the header aside
      */
-    public static function write(iterable $rows, $out): int
+    public static function write(iterable $rows, $out, WorkCenterProfile $employer): int
     {
         fwrite($out, "\u{FEFF}".self::line(self::HEADER));
         $count = 0;
+        $who = [$employer->legalName, $employer->rfc, $employer->employerRegistration ?? ''];
 
         foreach ($rows as $row) {
-            fwrite($out, self::line(self::cells($row)));
+            fwrite($out, self::line([...$who, ...self::cells($row)]));
             $count++;
         }
 
@@ -59,7 +65,7 @@ final class AuthorityCsv
         $minutes = fn (int $value): array => [(string) $value, sprintf('%d:%02d', intdiv($value, 60), $value % 60)];
 
         return [
-            $row->personName, $row->jobTitle, $row->localDate, $row->start ?? '', $row->end ?? '', $row->endDate ?? '', $row->timezone, (string) $row->breakMinutes,
+            $row->personName, $row->curp, $row->jobTitle, $row->localDate, $row->start ?? '', $row->end ?? '', $row->endDate ?? '', $row->timezone, (string) $row->breakMinutes,
             ...$minutes($row->workedMinutes), ...$minutes($row->ordinaryMinutes),
             ...$minutes($row->doubleMinutes), ...$minutes($row->tripleMinutes), ...$minutes($row->restDayMinutes),
             $row->evidence, (string) count($row->corrections), implode('; ', $row->corrections), $row->confirmation, $row->weekDigest, implode('; ', $row->flags),
