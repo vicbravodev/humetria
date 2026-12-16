@@ -394,8 +394,8 @@ en su siguiente marca):
 
 *Justificación:* sin esa vía, quien no tiene teléfono no podría aceptar el registro y su registro no sería «acordado»
 (1.3). Una aceptación con gafete y PIN prueba el acuerdo **con menos fuerza** que una llave de acceso: un gafete y un PIN se
-pueden prestar. Por eso su evidencia es Media (5.3) y conviene que un abogado lea esta vía antes del primer cliente que la
-use.
+pueden prestar. Por eso su evidencia es Media (5.3) y conviene que la revisión legal (9.4) lea esta vía antes del primer
+cliente que la use.
 
 *Llave del teléfono (app)* · Humetría · decisión del dueño, 2026-12-04 · en la app de la persona, su llave es una **llave del
 teléfono**: ECDSA P-256 que la app crea en el hardware seguro (Secure Enclave o Android Keystore), no se puede extraer y solo
@@ -683,6 +683,9 @@ al llegar a producción, el estado pasa a «cumple»):
 - **JSON:** la Séptima V pide JSON **o** CSV, y PDF; el CSV ya existe. El JSON no es obligatorio.
 - **Plazo de respuesta de RH** a correcciones y objeciones: la Sexta no lo fija; se agrega de todos modos como control
   interno (PR 8).
+- **Revisión legal** (decisión del dueño, 2026-12-16): no la hace una persona sino un agente de revisión legal (modelo
+  Fable 5.2) contra fuentes oficiales (DOF, LFT, LFPDPPP), citando cada artículo. Revisa el PR 3, el aviso de privacidad,
+  la cláusula de contratos y las hipótesis de abajo; lo que no pueda sostener con una fuente oficial queda como hipótesis.
 - *Hipótesis por validar con revisión legal:* que los 15 días de la Sexta son naturales; que bastan identificación
   individual, bitácora de solo inserción y huella verificable para el no repudio (sin NOM-151 ni e.firma); y que los
   biométricos, por ser datos sensibles, piden además consentimiento expreso conforme a la LFPDPPP (no revisada).
