@@ -9,6 +9,7 @@ use App\Modules\Attendance\Models\AttendanceCenterMode;
 use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\AttendanceZone;
 use App\Modules\Attendance\Models\KioskDevice;
+use App\Modules\Organization\Contracts\IdentityDocuments;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Organization\Data\RosterEntry;
 use App\Modules\Organization\Data\RosterQuery;
@@ -20,7 +21,7 @@ use Carbon\CarbonImmutable;
 /**
  * How far the company is from the first mark, for RH's «Puesta en marcha»: a person marks once their center has a zone
  * (and, when the policy asks for the QR on site, a screen that shows the code), they have a schedule and they linked their
- * phone, and the policy was reviewed. A center in the field needs no zone nor screen. The registro is mandatory from 1 January 2027 (LFT art. 132-XXXIV). Only counts and
+ * phone, and the policy was reviewed; each person's CURP, which the record for the authority asks. A center in the field needs no zone nor screen. The registro is mandatory from 1 January 2027 (LFT art. 132-XXXIV). Only counts and
  * a few names: never a position, a device or an email. Six queries, whatever the number of centers or people.
  */
 final readonly class SetupProgress
@@ -33,7 +34,7 @@ final readonly class SetupProgress
 
     private const int LISTED = 5; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
-    public function __construct(private Roster $roster, private WorkerCredentials $credentials, private Timezones $timezones) {}
+    public function __construct(private Roster $roster, private WorkerCredentials $credentials, private Timezones $timezones, private IdentityDocuments $identity) {}
 
     /**
      * @param  array<string, string>  $names  the centers in use, by id, by name
@@ -71,6 +72,8 @@ final readonly class SetupProgress
         }
 
         $unscheduled = array_values(array_filter($people, fn (string $id): bool => ! isset($scheduled[$id])));
+        // The record for the authority names each person by their CURP (Disposiciones de la STPS, Cuarta III).
+        $withoutCurp = $this->identity->withoutCurp($people);
 
         return [
             'deadline' => self::DEADLINE,
@@ -79,6 +82,7 @@ final readonly class SetupProgress
             'centers' => ['done' => count($names) - count($pending), 'total' => count($names), 'pending' => array_slice($pending, 0, self::LISTED)],
             'schedules' => ['done' => count($people) - count($unscheduled), 'total' => count($people), 'pending' => $this->names($unscheduled)],
             'devices' => ['done' => count($linked), 'total' => count($people)],
+            'identity' => ['done' => count($people) - count($withoutCurp), 'total' => count($people), 'pending' => $this->names($withoutCurp)],
             'policy' => ['done' => $policy->exists ? 1 : 0, 'total' => 1],
             'findings' => array_slice($findings, 0, self::LISTED),
         ];
