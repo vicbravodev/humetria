@@ -1,6 +1,6 @@
 # Criterios de aplicación de la reforma de jornada y registro electrónico en Humetría
 
-Versión 0.20 · 16 de diciembre de 2026 · Base: Decreto DOF 01/05/2026 que reforma la Ley Federal del Trabajo
+Versión 0.21 · 16 de diciembre de 2026 · Base: Decreto DOF 01/05/2026 que reforma la Ley Federal del Trabajo
 «en materia de reducción de la jornada laboral» (texto literal en [`fuentes/`](fuentes/README.md)).
 
 Este documento explica **cómo aplica Humetría la reforma y por qué**. Manda sobre cualquier otro documento del
@@ -532,6 +532,15 @@ Mientras no se revisa, la marca cuenta. Recursos Humanos se entera de las que ti
 verificar (`attendance.offline.review_age_days`) en «Necesita tu atención» del panel y por Humi, que solo da el conteo;
 no hay correo.
 
+*Lo que respondió cada persona* · Humetría · decisión del dueño, 2026-12-16 (plan de las Disposiciones, 9.3) · la fila de
+una semana en la conformidad (5.2) es solo su estado de hoy y se vacía cuando la semana vuelve a pendiente. Para que el
+historial de lo que la persona respondió sea inalterable (Séptima III y Novena de las Disposiciones), cada confirmación,
+objeción, resolución de Recursos Humanos y reapertura se escribe además en un registro de **solo inserción**
+(`attendance_week_answers`, con trigger de Postgres como las marcas): quién firmó (llave, gafete con PIN o acta), la versión de
+la semana que leyó (la huella), su motivo y la nota de Recursos Humanos, en el orden en que ocurrieron. Antes, la respuesta
+dada en la tableta con gafete y PIN, que no deja acta, se perdía al reabrirse la semana: solo quedaba la bitácora con ids. El
+motivo y la nota **nunca** van a logs ni a la bitácora (5.2); solo viven en este registro, que lee quien puede leer la semana.
+
 *Nadie decide sobre su propio registro* · Humetría · decisión del dueño, 2026-12-01 · quien tiene cuenta en el panel y es
 también una persona de la empresa (su cuenta y su expediente comparten el correo) no resuelve su propia solicitud de
 corrección, no corrige, agrega ni anula sus propias marcas, no revisa sus propias marcas sin conexión, no resuelve su propia
@@ -653,12 +662,12 @@ al llegar a producción, el estado pasa a «cumple»):
 | Sexta | consulta y aclaración en 15 días desde el registro | 5.2, 5.4, 8.1 | cumple | la persona corrige hasta 35 días atrás (`RequestCorrection::MAX_AGE_DAYS`); plazo de respuesta de RH, ver 9.4 (PR 8) |
 | Séptima I | fecha y hora exactas automáticas | 3.3 | cumple | |
 | Séptima II | identificación individual | 4, 5.1, 5.3, 5.5 | cumple | |
-| Séptima III | respaldo, inalterabilidad y trazabilidad | 5.4 | parcial | confirmaciones y solicitudes de corrección modificables (PR 5) |
+| Séptima III | respaldo, inalterabilidad y trazabilidad | 5.4 | cumple | lo que respondió cada persona queda en un registro de solo inserción (PR 5); la solicitud de corrección conserva su original y la decisión de RH queda en la bitácora |
 | Séptima IV | seguridad y LFPDPPP | 3.4, 7.2 | parcial | aviso de privacidad (PR 7) |
 | Séptima V | exportar **JSON o CSV, y PDF** | 6.1 | parcial | PDF en el servidor (PR 1); JSON opcional; descarga propia de la persona (PR 1) |
 | Séptima VI | registro alternativo ante fallas, incorporado después con su fecha y hora originales | 3.3.1 | parcial | teléfono cumple; la tableta del centro no (PR 4) |
 | Octava | conservar el último año y un año tras la extinción | 7.1 | cumple | alinear el texto del acuerdo (PR 7) |
-| Novena | autenticidad, integridad, no repudio | 5.1, 5.2, 5.4 | cumple en lo firmado con llave | ver Séptima III (PR 5) |
+| Novena | autenticidad, integridad, no repudio | 5.1, 5.2, 5.4 | cumple | el historial de respuestas ya no depende de que haya acta (PR 5) |
 | Décima | biométricos estrictamente necesarios, con aviso previo | 5.1 | cumple | Humetría no captura biometría: la llave vive en el teléfono; aviso (PR 7) |
 | Décima Primera I | adecuar los contratos de trabajo | 5.1 | falta | cláusula tipo (PR 7) |
 | Décima Primera II | jornada híbrida | 4.2, 4.3 | parcial | modo por día (PR 6) |
@@ -875,3 +884,4 @@ de esa pantalla se ajusta con el PR 3.
 - 2026-12-16 · v0.20 · **9** (nuevo): la STPS publicó las Disposiciones (DOF 16/12/2026); se copian a `fuentes/` y se traza
   cada una contra los criterios, con las decisiones del plan aprobado por el dueño. **Encabezado**: ya no se espera a la STPS.
   No cambia ningún comportamiento: 1.2, 4.1 y 4.4 siguen como están hasta el PR 3.
+- 2026-12-16 · v0.21 · **5.4**, «Lo que respondió cada persona» (decisión del dueño, 2026-12-16): cada respuesta a una semana se guarda además en un registro de solo inserción. **9.3**: Séptima III y Novena pasan a «cumple».

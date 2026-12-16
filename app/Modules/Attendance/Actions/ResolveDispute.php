@@ -11,6 +11,7 @@ use App\Modules\Attendance\Exceptions\WeekRejected;
 use App\Modules\Attendance\Jobs\SendDisputeAnswer;
 use App\Modules\Attendance\Models\WeeklyConfirmation;
 use App\Modules\Attendance\Support\OwnRecord;
+use App\Modules\Attendance\Support\WeekAnswerHistory;
 use App\Modules\Tenancy\Contracts\Members;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -26,7 +27,7 @@ final readonly class ResolveDispute
 {
     public const int MIN_NOTE = 10; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
-    public function __construct(private Members $members, private RecordAudit $audit, private OwnRecord $own) {}
+    public function __construct(private Members $members, private RecordAudit $audit, private OwnRecord $own, private WeekAnswerHistory $answers) {}
 
     /**
      * @throws WeekRejected
@@ -57,6 +58,7 @@ final readonly class ResolveDispute
                 'status' => WeekStatus::Pending, ...WeeklyConfirmation::NO_SIGNER, 'digest' => null,
                 'resolution_note' => $note, 'resolved_by' => $userId, 'resolved_at' => CarbonImmutable::now()->utc(),
             ]);
+            $this->answers->resolved($week);
             $this->audit->handle('attendance.week_dispute_resolved', $week, $this->ids($week));
 
             return $week;
