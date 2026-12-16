@@ -22,4 +22,13 @@ interface IdentityDocuments
 
     /** The person's documents; null outside the company. */
     public function for(string $employeeId): ?IdentityDocumentsData;
+
+    /**
+     * The CURP of each of these people of the company, by their id and in the order given, in one query: who has none, is
+     * of another company or is no id at all is left out.
+     *
+     * @param  list<string>  $employeeIds
+     * @return array<string, string>
+     */
+    public function curps(array $employeeIds): array;
 }

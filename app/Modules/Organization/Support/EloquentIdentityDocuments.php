@@ -78,6 +78,26 @@ final class EloquentIdentityDocuments implements IdentityDocuments
         return $employee === null ? null : new IdentityDocumentsData($employee->curp, $employee->rfc, $employee->nss);
     }
 
+    public function curps(array $employeeIds): array
+    {
+        $ids = array_values(array_filter($employeeIds, Str::isUuid(...)));
+
+        if ($ids === []) {
+            return [];
+        }
+
+        $found = Employee::query()->whereIn('id', $ids)->whereNotNull('curp')->pluck('curp', 'id')->all();
+        $curps = [];
+
+        foreach ($ids as $id) {
+            if (is_string($found[$id] ?? null)) {
+                $curps[$id] = $found[$id];
+            }
+        }
+
+        return $curps;
+    }
+
     private static function valid(string $field, string $value): bool
     {
         return match ($field) {

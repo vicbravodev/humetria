@@ -149,3 +149,20 @@ it('records on no one when the id is not a UUID', function (): void {
 it('reads no one when the id is not a UUID', function (): void {
     expect($this->documents->for('not-a-uuid'))->toBeNull();
 });
+
+it('reads the CURP of many people of the company in one query, by person, leaving out who has none and anyone of another company', function (): void {
+    $luis = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id]);
+    $eva = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id]);
+    $this->documents->record($this->ana->id, new IdentityDocumentsData(IDENTITY_CURP, null, null));
+    $this->documents->record($luis->id, new IdentityDocumentsData('GODE561231HDFRRN00', null, null));
+    $this->documents->record($eva->id, new IdentityDocumentsData(null, IDENTITY_RFC, null));
+    $outsider = EmployeeFactory::new()->create(['tenant_id' => Tenant::factory()->create()->id]);
+    DB::table('employees')->where('id', $outsider->id)->update(['curp' => encrypt('MAPE800101MDFRRS02', false)]);
+
+    DB::enableQueryLog();
+    $curps = $this->documents->curps([$this->ana->id, $luis->id, $eva->id, $outsider->id, 'not-a-uuid']);
+
+    expect($curps)->toBe([$this->ana->id => IDENTITY_CURP, $luis->id => 'GODE561231HDFRRN00'])
+        ->and(DB::getQueryLog())->toHaveCount(1)
+        ->and($this->documents->curps([]))->toBe([]);
+});
