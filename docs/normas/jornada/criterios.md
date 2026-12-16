@@ -1,18 +1,20 @@
 # Criterios de aplicación de la reforma de jornada y registro electrónico en Humetría
 
-Versión 0.19 · 10 de diciembre de 2026 · Base: Decreto DOF 01/05/2026 que reforma la Ley Federal del Trabajo
+Versión 0.20 · 16 de diciembre de 2026 · Base: Decreto DOF 01/05/2026 que reforma la Ley Federal del Trabajo
 «en materia de reducción de la jornada laboral» (texto literal en [`fuentes/`](fuentes/README.md)).
 
 Este documento explica **cómo aplica Humetría la reforma y por qué**. Manda sobre cualquier otro documento del
 repositorio en cuanto a su interpretación: si el código o un diseño lo contradicen, se corrige el código o el diseño, o
 se actualiza este documento con su justificación.
 
-> **Estado: aprobado** por el usuario el 2026-11-07 (incluidos 2.8 y 7.1). Falta que la STPS publique las
-> disposiciones generales del art. 132-XXXIV (ámbito de aplicación y excepciones). Hasta entonces el sistema **supone que todas las personas
-> trabajadoras deben registrar su jornada** (la lectura más estricta) y guarda las reglas como datos configurables.
-> Las páginas públicas dicen la fecha como «entra en vigor» y que la STPS definirá a qué empresas aplica y si será gradual
-> (la prensa reporta una adopción gradual, empezando por grandes y medianas); la multa del art. 994-IV Bis aplica a quien
-> la STPS determine como obligado. Aprobado por el usuario el 2026-11-17.
+> **Estado: aprobado** por el usuario el 2026-11-07 (incluidos 2.8 y 7.1). La STPS **publicó** el 2026-12-16 las
+> «Disposiciones de carácter general que determinan el ámbito de aplicación y excepción del Registro Electrónico de la
+> Jornada Laboral» (DOF 16/12/2026; texto en [`fuentes/`](fuentes/README.md); su trazado contra Humetría, en la sección 9).
+> Entran en vigor el 1 de enero de 2027 y obligan por tamaño de empresa (grandes el 1 de mayo de 2027). **Hasta que el
+> trabajo de la sección 9 llegue a producción, el sistema sigue suponiendo que todas las personas trabajadoras registran su
+> jornada** (la lectura más estricta, 1.2) y guarda las reglas como datos configurables. Las páginas públicas dicen la fecha
+> como «entra en vigor»; la multa del art. 994-IV Bis aplica a quien la STPS determine como obligado. Aprobado por el
+> usuario el 2026-11-17.
 
 Cada criterio indica su **tipo**: **Norma** (lo dice la ley), **Interpretación** (la ley no lo resuelve y Humetría
 adopta la lectura más apegada al texto) o **Humetría** (va más allá de la ley para que el registro sea defendible).
@@ -625,6 +627,61 @@ de la decisión; decidir no reabre la semana confirmada.
 curso y la anterior, y confirma u objeta (5.2). Para corregir una marca **objeta con el motivo**, y Recursos Humanos la
 agrega o corrige (5.4); la tableta no tiene un formulario de corrección.
 
+## 9. Las Disposiciones de la STPS (DOF 16/12/2026) contra Humetría
+
+**9.1 Qué son** · Norma · publicadas el 2026-12-16, firmadas el 8-dic-2026. Texto íntegro en `fuentes/`. Sustituyen la
+espera de 1.2: la STPS ya fijó el ámbito y las excepciones. La excepción es **solo de registrar de forma electrónica**: no
+cambia los límites de la jornada, los descansos, el tiempo extra ni la conservación (Quinta, último párrafo), y quien está
+exceptuado puede adoptar el sistema de forma voluntaria.
+
+**9.2 Calendario** · Norma · Transitorio segundo, por **número de personas trabajadoras**: grandes (251 o más) el 1 de mayo de
+2027; medianas (51 a 250) el 1 de enero de 2029; pequeñas (11 a 50) el 1 de enero de 2030. Micro (1 a 10) está exceptuada
+(Quinta, I), contada **por centro de trabajo**. *Interpretación (hipótesis, sin criterio oficial):* el tramo del calendario se
+mide por empresa y la excepción micro por centro; las fechas son desde cuando la obligación es exigible. La Décima Segunda
+deja la interpretación a la STPS: si publica un criterio, se cambia aquí.
+
+**9.3 Trazado** · cada disposición, su criterio y su estado el 2026-12-16 (el trabajo pendiente se hace en su PR del plan;
+al llegar a producción, el estado pasa a «cumple»):
+
+| Disposición | Exige | Criterio | Estado | Pendiente (PR del plan) |
+|---|---|---|---|---|
+| Tercera | entregar a la autoridad el documento electrónico con los datos de la Cuarta | 6.1 | parcial | los datos de la Cuarta en el reporte (PR 1) |
+| Cuarta I | fecha, inicio y fin, horas ordinarias y extra, incidencias, descansos | 2, 3, 6.1 | parcial | incidencias más allá de vacaciones y permiso, días sin marca, pausas con inicio y fin (PR 2) |
+| Cuarta II | nombre o razón social, RFC o registro patronal del patrón | 6.1 | falta | razón social y RFC al reporte; campo de registro patronal (PR 1) |
+| Cuarta III | nombre, CURP y puesto de la persona | 6.1 | parcial | CURP al reporte (PR 1) |
+| Quinta | excepciones por tamaño y actividad | 1.2, 4.1, 4.4 | falta | clasificación y excepciones por grupo (PR 3) |
+| Sexta | consulta y aclaración en 15 días desde el registro | 5.2, 5.4, 8.1 | cumple | la persona corrige hasta 35 días atrás (`RequestCorrection::MAX_AGE_DAYS`); plazo de respuesta de RH, ver 9.4 (PR 8) |
+| Séptima I | fecha y hora exactas automáticas | 3.3 | cumple | |
+| Séptima II | identificación individual | 4, 5.1, 5.3, 5.5 | cumple | |
+| Séptima III | respaldo, inalterabilidad y trazabilidad | 5.4 | parcial | confirmaciones y solicitudes de corrección modificables (PR 5) |
+| Séptima IV | seguridad y LFPDPPP | 3.4, 7.2 | parcial | aviso de privacidad (PR 7) |
+| Séptima V | exportar **JSON o CSV, y PDF** | 6.1 | parcial | PDF en el servidor (PR 1); JSON opcional; descarga propia de la persona (PR 1) |
+| Séptima VI | registro alternativo ante fallas, incorporado después con su fecha y hora originales | 3.3.1 | parcial | teléfono cumple; la tableta del centro no (PR 4) |
+| Octava | conservar el último año y un año tras la extinción | 7.1 | cumple | alinear el texto del acuerdo (PR 7) |
+| Novena | autenticidad, integridad, no repudio | 5.1, 5.2, 5.4 | cumple en lo firmado con llave | ver Séptima III (PR 5) |
+| Décima | biométricos estrictamente necesarios, con aviso previo | 5.1 | cumple | Humetría no captura biometría: la llave vive en el teléfono; aviso (PR 7) |
+| Décima Primera I | adecuar los contratos de trabajo | 5.1 | falta | cláusula tipo (PR 7) |
+| Décima Primera II | jornada híbrida | 4.2, 4.3 | parcial | modo por día (PR 6) |
+| Décima Primera III | capacitar a todas las personas | | falta | material de capacitación (PR 7) |
+
+**9.4 Decisiones del plan** · Humetría · decisión del dueño, 2026-12-16 (plan aprobado):
+- **Exceptuados:** se exige registro a todos hasta que el dueño de cada empresa elija exceptuar; equivocarse al eximir pone
+  en riesgo a la empresa. 1.2 y 4.4 cambian con el PR 3.
+- **Tableta sin luz o internet:** bitácora local cifrada que Recursos Humanos revisa como las marcas sin conexión del
+  teléfono; hoy la tableta marca solo con conexión (3.3.1, «Tableta del centro»). El diseño de seguridad va con el PR 4.
+- **Conservación:** las marcas se conservan; el texto del acuerdo se cambia para decirlo en vez de prometer un plazo que el
+  código no ejecuta (5.1 y 7.1; PR 7). La Octava fija un mínimo, no un máximo.
+- **JSON:** la Séptima V pide JSON **o** CSV, y PDF; el CSV ya existe. El JSON no es obligatorio.
+- **Plazo de respuesta de RH** a correcciones y objeciones: la Sexta no lo fija; se agrega de todos modos como control
+  interno (PR 8).
+- *Hipótesis por validar con revisión legal:* que los 15 días de la Sexta son naturales; que bastan identificación
+  individual, bitácora de solo inserción y huella verificable para el no repudio (sin NOM-151 ni e.firma); y que los
+  biométricos, por ser datos sensibles, piden además consentimiento expreso conforme a la LFPDPPP (no revisada).
+
+**9.5 La fecha del 1 de enero de 2027** · la configuración de Asistencia (`SetupProgress::DEADLINE`) cuenta hasta el 1 de
+enero de 2027, fecha de entrada en vigor; la obligación de las grandes es el 1 de mayo de 2027 y el resto, después. El texto
+de esa pantalla se ajusta con el PR 3.
+
 ## Historial
 
 - 2026-11-07 · v0.1 · borrador a partir del decreto del DOF 01/05/2026. Decisiones del usuario incorporadas: enlace
@@ -815,3 +872,6 @@ agrega o corrige (5.4); la tableta no tiene un formulario de corrección.
   en cada marca y sin ella no marca (decisión del dueño, 2026-12-10). **5.1**: el acuerdo lo dice en *Qué se guarda* («En la
   tableta se guarda en qué pantalla marcó y la ubicación de la tableta…; sin ubicación no se registra la marca, salvo en
   teletrabajo»): versión nueva, todos vuelven a aceptar.
+- 2026-12-16 · v0.20 · **9** (nuevo): la STPS publicó las Disposiciones (DOF 16/12/2026); se copian a `fuentes/` y se traza
+  cada una contra los criterios, con las decisiones del plan aprobado por el dueño. **Encabezado**: ya no se espera a la STPS.
+  No cambia ningún comportamiento: 1.2, 4.1 y 4.4 siguen como están hasta el PR 3.
