@@ -98,6 +98,19 @@ final class EloquentIdentityDocuments implements IdentityDocuments
         return $curps;
     }
 
+    public function withoutCurp(array $employeeIds): array
+    {
+        $ids = array_values(array_filter($employeeIds, Str::isUuid(...)));
+
+        if ($ids === []) {
+            return [];
+        }
+
+        $missing = array_flip(array_filter(Employee::query()->whereIn('id', $ids)->whereNull('curp')->pluck('id')->all(), is_string(...)));
+
+        return array_values(array_filter($ids, fn (string $id): bool => isset($missing[$id])));
+    }
+
     private static function valid(string $field, string $value): bool
     {
         return match ($field) {

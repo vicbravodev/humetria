@@ -31,4 +31,13 @@ interface IdentityDocuments
      * @return array<string, string>
      */
     public function curps(array $employeeIds): array;
+
+    /**
+     * Who of these people of the company has no CURP recorded, in the order given, in one query and without decrypting
+     * any: who is of another company or is no id at all is left out.
+     *
+     * @param  list<string>  $employeeIds
+     * @return list<string>
+     */
+    public function withoutCurp(array $employeeIds): array;
 }

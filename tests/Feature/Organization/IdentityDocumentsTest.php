@@ -166,3 +166,19 @@ it('reads the CURP of many people of the company in one query, by person, leavin
         ->and(DB::getQueryLog())->toHaveCount(1)
         ->and($this->documents->curps([]))->toBe([]);
 });
+
+it('says who of many people of the company has no CURP, in their order and in one query, without decrypting any', function (): void {
+    $luis = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id]);
+    $eva = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id]);
+    $this->documents->record($luis->id, new IdentityDocumentsData(IDENTITY_CURP, null, null));
+    $this->documents->record($eva->id, new IdentityDocumentsData(null, IDENTITY_RFC, null));
+    $outsider = EmployeeFactory::new()->create(['tenant_id' => Tenant::factory()->create()->id]);
+
+    DB::enableQueryLog();
+    $missing = $this->documents->withoutCurp([$eva->id, $this->ana->id, $luis->id, $outsider->id, 'not-a-uuid']);
+
+    expect($missing)->toBe([$eva->id, $this->ana->id])
+        ->and(DB::getQueryLog())->toHaveCount(1)
+        ->and(DB::getQueryLog()[0]['query'])->not->toContain('"curp",')
+        ->and($this->documents->withoutCurp([]))->toBe([]);
+});
