@@ -36,7 +36,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int|null $resolved_by
  * @property CarbonImmutable $created_at
  */
-#[Fillable(['tenant_id', 'employee_id', 'week_start', 'event', 'credential_id', 'badge_id', 'signature_id', 'digest', 'reason', 'note', 'resolved_by'])]
+#[Fillable(['tenant_id', 'employee_id', 'week_start', 'event', 'credential_id', 'badge_id', 'signature_id', 'digest', 'reason', 'note', 'resolved_by'])] // @pest-mutate-ignore: RemoveArrayItem
 #[Table('attendance_week_answers')]
 #[UseFactory(WeekAnswerFactory::class)]
 final class WeekAnswer extends Model

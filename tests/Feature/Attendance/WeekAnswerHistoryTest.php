@@ -10,6 +10,7 @@ use App\Modules\Attendance\Enums\MarkType;
 use App\Modules\Attendance\Enums\WeekAnswerEvent;
 use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\WeekAnswer;
+use App\Modules\Attendance\Support\WeekAnswerHistory;
 use App\Modules\Attendance\Support\WeekDigest;
 use App\Modules\Attendance\Support\WeekPeriod;
 use App\Modules\Tenancy\Enums\TenantRole;
@@ -19,10 +20,11 @@ use App\Modules\WorkerAccess\Models\WorkerBadge;
 use App\Modules\WorkerAccess\Models\WorkerCredential;
 use Carbon\CarbonImmutable;
 use Database\Factories\Organization\EmployeeFactory;
+use Database\Factories\Signatures\SignatureFactory;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Queue;
 
-mutates(ConfirmWeek::class, DisputeWeek::class, ResolveDispute::class, ReopenWeeks::class, WeekAnswer::class);
+mutates(ConfirmWeek::class, DisputeWeek::class, ResolveDispute::class, ReopenWeeks::class, WeekAnswer::class, WeekAnswerHistory::class);
 
 beforeEach(function (): void {
     // Wednesday 11 November 2026, 12:00 in Mexico City: the week of 2 November is over.
@@ -66,6 +68,17 @@ describe('what is written when the person answers', function (): void {
             ->badge_id->toBe($this->badge->id)
             ->credential_id->toBeNull()
             ->reason->toBe('El martes salí a las 18:00, no a las 17:00.');
+    });
+
+    it('keeps a confirmation signed with an acta by that acta, with no key nor badge', function (): void {
+        $acta = SignatureFactory::new()->createOne(['tenant_id' => $this->tenant->id, 'signer_employee_id' => $this->ana->id, 'kind' => 'attendance.week']);
+
+        resolve(ConfirmWeek::class)->handle($this->ana->id, $this->monday, null, ($this->digest)(), signatureId: $acta->id);
+
+        expect(WeekAnswer::query()->sole())
+            ->signature_id->toBe($acta->id)
+            ->credential_id->toBeNull()
+            ->badge_id->toBeNull();
     });
 
     it('does not write again when a confirmed week is confirmed again', function (): void {
