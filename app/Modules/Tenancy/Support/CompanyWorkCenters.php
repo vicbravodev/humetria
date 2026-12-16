@@ -77,6 +77,7 @@ final class CompanyWorkCenters implements WorkCenters
             $workCenter->municipality,
             $workCenter->state->label(),
             $workCenter->postal_code,
+            $workCenter->employer_registration,
         );
     }
 
