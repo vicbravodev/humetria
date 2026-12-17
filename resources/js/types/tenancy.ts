@@ -278,3 +278,18 @@ export type TimezoneRules = {
     municipalities: Record<string, Record<string, string>>;
     fallback: string;
 };
+
+/** The legal name, RFC and trade name of the company («Datos legales»). */
+export type CompanyLegalData = {
+    legalName: string;
+    rfc: string;
+    tradeName: string;
+};
+
+/** A center in use and the employer registration its report names: its own, the company's (`fromCompany`), or none. */
+export type LegalCenterRow = {
+    id: string;
+    name: string;
+    registration: string | null;
+    fromCompany: boolean;
+};

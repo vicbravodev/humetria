@@ -245,6 +245,7 @@ return [
     ],
 
     'attributes' => [
+        'employer_registration' => 'registro patronal',
         // Signing a document: the drawn signature, the person's answer, and the signature begun.
         'stroke' => 'trazo',
         'answer' => 'respuesta',
