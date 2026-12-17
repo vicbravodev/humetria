@@ -66,7 +66,10 @@ export default function MyRecordSheet({
                     {state === 'failed' ? 'Intentar de nuevo' : 'Descargar PDF'}
                 </Button>
                 {state === 'preparing' && (
-                    <p role="status" className="text-sm text-muted-foreground">
+                    <p
+                        role="status"
+                        className="text-base text-muted-foreground"
+                    >
                         Preparando su PDF…
                     </p>
                 )}

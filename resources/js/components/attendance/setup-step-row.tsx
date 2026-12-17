@@ -51,7 +51,7 @@ export default function SetupStepRow({
                     {step.text}
                 </p>
                 {step.due !== null && (
-                    <p className="text-caption font-semibold text-warning-foreground">
+                    <p className="text-caption text-warning-foreground">
                         {step.due}
                     </p>
                 )}

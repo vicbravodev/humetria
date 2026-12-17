@@ -68,7 +68,7 @@ export default function EmployeeCurpField({
                 autoCapitalize="characters"
                 autoComplete="off"
                 spellCheck={false}
-                className="font-mono uppercase"
+                className="font-mono"
             />
         </div>
     );

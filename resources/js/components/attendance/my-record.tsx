@@ -14,9 +14,9 @@ export default function MyRecord({ offer }: { offer: RecordOffer }) {
         <section
             data-test="my-record"
             aria-labelledby="my-record-title"
-            className="flex flex-col gap-2.5 rounded-xl border bg-card p-4 text-card-foreground"
+            className="flex flex-col gap-2.5 card p-6 text-card-foreground"
         >
-            <h2 id="my-record-title" className="text-base font-semibold">
+            <h2 id="my-record-title" className="text-card-title">
                 Mi registro
             </h2>
             <p className="text-base text-muted-foreground">

@@ -24,14 +24,14 @@ export default function DocumentCurpReading({
     return (
         <div
             data-test="curp-reading"
-            className="flex flex-col gap-2.5 rounded-lg border p-4"
+            className="flex flex-col gap-2.5 rounded-lg border bg-card p-4"
         >
             <div className="flex flex-wrap items-center gap-2">
                 <span className="font-medium">{view.title}</span>
                 <Badge variant={view.badge.variant}>{view.badge.label}</Badge>
             </div>
             {view.curp !== null && (
-                <span className="ph-mask font-mono text-lg tracking-wide break-all">
+                <span className="ph-mask font-mono text-lg break-all">
                     {view.curp}
                 </span>
             )}
