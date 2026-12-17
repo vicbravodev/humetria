@@ -368,3 +368,28 @@ it('keeps a long choice of a Combobox from widening its column in a row of equal
             }
             JS, true);
 });
+
+it('writes a person\'s CURP in their file, says it is pending without one and shows only its last four characters once kept', function (): void {
+    acmeWithEmployees();
+
+    visit('/admin/acme/employees')
+        ->click('[aria-label="Acciones de Ana López"]')->click('Editar')
+        ->assertSeeIn('[data-slot="sheet-content"]', 'Pendiente')
+        ->assertSee('El registro de jornada que entregas a la autoridad la pide (Disposición Cuarta, fr. III).')
+        ->type('#employee-curp', 'hegg560427mvzrrl05')
+        ->click('[data-slot="sheet-content"] button[type="submit"]')
+        ->assertSee('La CURP no tiene un formato válido.')
+        ->clear('#employee-curp')
+        ->type('#employee-curp', 'hegg560427mvzrrl04')
+        ->click('[data-slot="sheet-content"] button[type="submit"]')
+        ->assertSee('Empleado actualizado.')
+        ->click('[aria-label="Acciones de Ana López"]')->click('Editar')
+        ->assertSee('••••••••••••••RL04')
+        ->assertDontSee('HEGG560427')
+        ->click('Cambiar')
+        ->assertVisible('#employee-curp')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+
+    expect(Employee::query()->withoutGlobalScopes()->where('name', 'Ana López')->sole()->curp)->toBe('HEGG560427MVZRRL04');
+});

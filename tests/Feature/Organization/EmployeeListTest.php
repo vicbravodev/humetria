@@ -53,7 +53,7 @@ it('lists the active employees by name, with their center and area', function ()
                 'gender' => 'female', 'gender_label' => 'Mujer', 'work_center_id' => $this->office->id, 'work_center' => 'Oficinas',
                 'area' => 'Ventas', 'job_title' => 'Vendedora', 'employee_number' => 'A-1', 'deactivated_on' => null, 'deactivation_reason' => null,
                 'job_category' => '', 'job_level' => '', 'hired_on' => null, 'staff_group' => '', 'state' => '',
-                'seniority_on' => null, 'manager' => null, 'direct_reports' => 0,
+                'seniority_on' => null, 'manager' => null, 'direct_reports' => 0, 'curp_tail' => null,
             ])
             ->where('filters', ['q' => '', 'work_center' => null, 'area' => null, 'status' => 'active', 'without_email' => false])
             // Work centers and areas are searched on the server as they are chosen, never sent whole.
@@ -159,8 +159,9 @@ it('lists the page with a fixed number of queries', function (): void {
 
     // Superadmin check, company, membership, role, permission cache (2), the user's permissions and roles there, work
     // centers, the company's plan limit (one), the company's counts, count, page, the page's areas, the requests by link that
-    // wait (the button to them) and the user's first companies with their count: none per row.
-    $this->expectsDatabaseQueryCount(18);
+    // wait (the button to them), the user's first companies with their count, and the centers and people that size the
+    // company for the day its CURP is due, with its time zone (3): none per row.
+    $this->expectsDatabaseQueryCount(21);
 
     $this->actingAs($owner)->get(route('tenant.employees.index', $this->tenant))->assertOk();
 });

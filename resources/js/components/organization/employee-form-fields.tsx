@@ -1,4 +1,5 @@
 import FormField from '@/components/form-field';
+import EmployeeCurpField from '@/components/organization/employee-curp-field';
 import EmployeeFormSection from '@/components/organization/employee-form-section';
 import EmployeeGenderField from '@/components/organization/employee-gender-field';
 import EmployeePayScaleFields from '@/components/organization/employee-pay-scale-fields';
@@ -65,6 +66,14 @@ export default function EmployeeFormFields({
                         maxLength={50}
                     />
                 </div>
+                <EmployeeCurpField
+                    tail={employee?.curp_tail ?? null}
+                    due={choices.curpDue}
+                    error={errors['curp']}
+                    pending={
+                        employee !== undefined && employee.curp_tail === null
+                    }
+                />
                 <EmployeeGenderField
                     genders={choices.genders}
                     defaultValue={employee?.gender}

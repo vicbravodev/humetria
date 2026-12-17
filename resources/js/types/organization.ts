@@ -40,7 +40,12 @@ export type EmployeeRow = {
     deactivated_on: string | null;
     /** Why the relationship ended, in words; null while active (or when it was not said). */
     deactivation_reason: string | null;
+    /** The last four characters of their CURP, to recognize it; null without one. The CURP itself never travels. */
+    curp_tail: string | null;
 };
+
+/** The day the record for the authority asks each person's CURP (Y-m-d) and the days left to it. */
+export type CurpDue = { day: string; daysLeft: number };
 
 /** A choice of a list (a work center, an area, a gender): what the form sends and what the person reads. */
 export type ChoiceOption = { value: string; label: string };
@@ -58,6 +63,8 @@ export type EmployeeChoices = {
     genders: ChoiceOption[];
     staffGroups: ChoiceOption[];
     states: ChoiceOption[];
+    /** The day the record asks for the CURP; null for a company of up to ten people. */
+    curpDue: CurpDue | null;
 };
 
 /** A person in the org chart: who they are, where, and the size of their team. Never contact data. */

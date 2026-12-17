@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Organization\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Attendance\Contracts\CurpDeadline;
 use App\Modules\Organization\Actions\CountEmployees;
 use App\Modules\Organization\Actions\CreateEmployee;
 use App\Modules\Organization\Actions\DeactivateEmployee;
@@ -37,12 +38,13 @@ final class EmployeeController extends Controller
 {
     public function __construct(private readonly WorkCenters $workCenters, private readonly CompanyLimits $limits, private readonly CurrentTenant $currentTenant) {}
 
-    public function index(Request $request, ListEmployees $listEmployees, CountEmployees $countEmployees, SignupInbox $signups): Response
+    public function index(Request $request, ListEmployees $listEmployees, CountEmployees $countEmployees, SignupInbox $signups, CurpDeadline $curpDeadline): Response
     {
         Gate::authorize('manage-organization');
 
         $filters = $this->filters($request);
         $centers = $this->workCenters->all();
+        $curpDue = $curpDeadline->current();
         $centerNames = array_column(array_map(fn (WorkCenterSummary $center): array => ['id' => $center->id, 'name' => $center->name], $centers), 'name', 'id');
 
         return Inertia::render('organization/employees', [
@@ -75,6 +77,8 @@ final class EmployeeController extends Controller
                 'seniority_on' => $employee->seniority_on?->toDateString(),
                 'manager' => $employee->manager === null ? null : ['value' => $employee->manager->id, 'label' => $employee->manager->label()],
                 'direct_reports' => $employee->getAttributeValue('direct_reports'),
+                // Only whether there is a CURP and its last four characters, to recognize it: never the CURP.
+                'curp_tail' => $employee->curp === null ? null : mb_substr($employee->curp, -4),
             ]),
             // Each chosen filter with its name, for the fields that search them on the server.
             'filters' => [
@@ -84,6 +88,9 @@ final class EmployeeController extends Controller
                 'status' => $filters->active ? 'active' : 'inactive',
                 'without_email' => $filters->withoutEmail,
             ],
+            // The day the record for the authority asks each person's CURP (Disposiciones de la STPS, Cuarta III and
+            // Transitorio Segundo); null for a company of up to ten people.
+            'curp_due' => $curpDue === null ? null : ['day' => $curpDue->day, 'daysLeft' => $curpDue->daysLeft],
             'genders' => array_map(fn (Gender $gender): array => ['value' => $gender->value, 'label' => $gender->label()], Gender::cases()),
             'staff_groups' => array_map(fn (StaffGroup $group): array => ['value' => $group->value, 'label' => $group->label()], StaffGroup::cases()),
             'states' => array_map(fn (string $code, string $label): array => ['value' => $code, 'label' => $label], array_keys($states = $this->workCenters->states()), $states),
