@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import TenantField from '@/components/tenancy/tenant-field';
+import WorkCenterRegistrationField from '@/components/tenancy/work-center-registration-field';
 import WorkCenterStateField from '@/components/tenancy/work-center-state-field';
 import WorkCenterTimezoneField from '@/components/tenancy/work-center-timezone-field';
 import type { MexicanStateOption, WorkCenterRow } from '@/types';
@@ -106,6 +107,10 @@ export default function WorkCenterFormFields({
                 label="Actividad principal"
                 required
                 maxLength={200}
+            />
+            <WorkCenterRegistrationField
+                saved={workCenter?.employer_registration}
+                errors={errors}
             />
         </div>
     );
