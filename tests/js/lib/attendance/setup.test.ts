@@ -209,7 +209,7 @@ describe('setupHref', () => {
             '/admin/acme/attendance/policy',
         );
         expect(setupHref('acme', { page: 'employees' })).toBe(
-            '/admin/acme/employees',
+            '/admin/acme/employees?without_curp=1',
         );
     });
 });

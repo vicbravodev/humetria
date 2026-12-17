@@ -33,7 +33,12 @@ export default function EmployeesToolbar({
         count: status === 'active' ? counts.active : counts.inactive,
         active: filters.status === status,
         href: index.url(tenantSlug, {
-            query: employeeQuery({ ...filters, status, without_email: false }),
+            query: employeeQuery({
+                ...filters,
+                status,
+                without_email: false,
+                without_curp: false,
+            }),
         }),
     });
 

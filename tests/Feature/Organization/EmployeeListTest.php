@@ -55,7 +55,7 @@ it('lists the active employees by name, with their center and area', function ()
                 'job_category' => '', 'job_level' => '', 'hired_on' => null, 'staff_group' => '', 'state' => '',
                 'seniority_on' => null, 'manager' => null, 'direct_reports' => 0, 'curp_tail' => null,
             ])
-            ->where('filters', ['q' => '', 'work_center' => null, 'area' => null, 'status' => 'active', 'without_email' => false])
+            ->where('filters', ['q' => '', 'work_center' => null, 'area' => null, 'status' => 'active', 'without_email' => false, 'without_curp' => false])
             // Work centers and areas are searched on the server as they are chosen, never sent whole.
             ->missing('workCenters')
             ->missing('areas')
@@ -113,14 +113,14 @@ it('counts the active and deactivated people, the active ones without email and 
     $this->actingAs($this->owner)
         ->get(route('tenant.employees.index', ['tenant' => $this->tenant, 'work_center' => $this->plant->id, 'status' => 'inactive']))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('counts', ['active' => 3, 'inactive' => 1, 'without_email' => 1, 'work_centers' => 2]));
+            ->where('counts', ['active' => 3, 'inactive' => 1, 'without_email' => 1, 'without_curp' => 3, 'work_centers' => 2]));
 });
 
 it('counts nothing in a company without employees', function (): void {
     $this->actingAs($this->owner)
         ->get(route('tenant.employees.index', $this->tenant))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('counts', ['active' => 0, 'inactive' => 0, 'without_email' => 0, 'work_centers' => 0]));
+            ->where('counts', ['active' => 0, 'inactive' => 0, 'without_email' => 0, 'without_curp' => 0, 'work_centers' => 0]));
 });
 
 it('lists only the people without email when asked, since the surveys go out by email', function (): void {

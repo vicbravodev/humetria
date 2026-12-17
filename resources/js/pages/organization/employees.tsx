@@ -4,6 +4,7 @@ import PlanLimitNotice from '@/components/humetria/plan-limit-notice';
 import Pagination from '@/components/humetria/pagination';
 import EmployeesActions from '@/components/organization/employees-actions';
 import EmployeesEmpty from '@/components/organization/employees-empty';
+import EmployeesCurpNotice from '@/components/organization/employees-curp-notice';
 import EmployeesNotice from '@/components/organization/employees-notice';
 import EmployeesTable from '@/components/organization/employees-table';
 import EmployeesToolbar from '@/components/organization/employees-toolbar';
@@ -89,6 +90,13 @@ export default function Employees({
                         count={counts.without_email}
                     />
                 )}
+                {!union && counts.without_curp > 0 && (
+                    <EmployeesCurpNotice
+                        filters={filters}
+                        count={counts.without_curp}
+                        due={curpDue}
+                    />
+                )}
                 <EmployeesToolbar filters={filters} counts={counts} />
                 {employees.data.length === 0 ? (
                     <EmployeesEmpty
@@ -112,6 +120,7 @@ export default function Employees({
                     <EmployeesTable
                         employees={employees.data}
                         choices={choices}
+                        withoutCurp={filters.without_curp}
                     />
                 )}
                 <Pagination page={employees} label="Páginas de empleados" />

@@ -87,6 +87,7 @@ final class EmployeeController extends Controller
                 'area' => $filters->areaId === null ? null : ['value' => $filters->areaId, 'label' => Area::query()->find($filters->areaId, ['id', 'name'])->name ?? ''],
                 'status' => $filters->active ? 'active' : 'inactive',
                 'without_email' => $filters->withoutEmail,
+                'without_curp' => $filters->withoutCurp,
             ],
             // The day the record for the authority asks each person's CURP (Disposiciones de la STPS, Cuarta III and
             // Transitorio Segundo); null for a company of up to ten people.
@@ -142,6 +143,7 @@ final class EmployeeController extends Controller
             areaId: $uuid('area'),
             active: $request->string('status')->toString() !== 'inactive',
             withoutEmail: $request->boolean('without_email'),
+            withoutCurp: $request->boolean('without_curp'),
         );
     }
 

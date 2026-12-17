@@ -174,7 +174,7 @@ export function setupHref(
         case 'policy':
             return policy(tenantSlug).url;
         case 'employees':
-            return employees(tenantSlug).url;
+            return employees(tenantSlug, { query: { without_curp: '1' } }).url;
     }
 }
 

@@ -152,3 +152,24 @@ it('gives the page the day the record asks for the CURP, by the size of the comp
     'ten people' => [10, null],
     'eleven people' => [11, ['day' => '2030-01-01', 'daysLeft' => 1111]],
 ]);
+
+it('counts the active people without a CURP and lists only them with the filter, never of another company', function (): void {
+    curpEmployeeOf($this->tenant, $this->plant, 'HEGG560427MVZRRL04')->update(['name' => 'Ana Con']);
+    curpEmployeeOf($this->tenant, $this->plant)->update(['name' => 'Beto Sin']);
+    curpEmployeeOf($this->tenant, $this->plant)->update(['name' => 'Carla Sin']);
+    curpEmployeeOf($this->tenant, $this->plant)->update(['name' => 'Dora Baja', 'deactivated_at' => now()]);
+    $other = Tenant::factory()->create();
+    curpEmployeeOf($other, WorkCenter::factory()->for($other)->create());
+
+    $this->actingAs($this->owner)->get(route('tenant.employees.index', $this->tenant))
+        ->assertInertia(fn ($page) => $page
+            ->where('counts.without_curp', 2)
+            ->where('filters.without_curp', false)
+            ->where('employees.total', 3));
+
+    $this->actingAs($this->owner)->get(route('tenant.employees.index', ['tenant' => $this->tenant, 'without_curp' => 1]))
+        ->assertInertia(fn ($page) => $page
+            ->where('counts.without_curp', 2)
+            ->where('filters.without_curp', true)
+            ->where('employees.data', fn ($rows): bool => collect($rows)->pluck('name')->all() === ['Beto Sin', 'Carla Sin']));
+});

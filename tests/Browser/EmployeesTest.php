@@ -393,3 +393,24 @@ it('writes a person\'s CURP in their file, says it is pending without one and sh
 
     expect(Employee::query()->withoutGlobalScopes()->where('name', 'Ana López')->sole()->curp)->toBe('HEGG560427MVZRRL04');
 });
+
+it('shows only the people without a CURP, with a column that says so and never the CURP, and everyone again', function (bool $dark, bool $mobile): void {
+    $tenant = acmeWithEmployees();
+    Employee::query()->withoutGlobalScopes()->where('tenant_id', $tenant->id)->where('name', 'Beto Díaz')->sole()
+        ->forceFill(['curp' => 'HEGG560427MVZRRL04'])->save();
+
+    visitPage('organization/employees', '/admin/acme/employees', $dark, $mobile)
+        ->assertSeeIn('[data-test="curp-notice"]', 'A 2 personas les falta la CURP.')
+        ->assertSeeIn('[data-test="curp-notice"]', 'Disposición Cuarta, fr. III')
+        ->click('Ver a las 2')
+        ->waitForText('Sin CURP')
+        ->assertQueryStringHas('without_curp', '1')
+        ->assertSee('Ana López')
+        ->assertSee('Carla Ruiz')
+        ->assertDontSee('Beto Díaz')
+        ->assertDontSee('HEGG560427')
+        ->click('Ver a todas')
+        ->waitForText('Beto Díaz')
+        ->assertQueryStringMissing('without_curp')
+        ->assertNoJavaScriptErrors();
+})->with($looks);
