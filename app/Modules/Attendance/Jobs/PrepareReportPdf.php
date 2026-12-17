@@ -70,12 +70,13 @@ final class PrepareReportPdf implements ShouldQueue, ShouldQueueAfterCommit
         $now = CarbonImmutable::now($zone);
         $user = User::query()->find($pdf->requested_by);
         $folio = PrintedDocument::folio('AST', $pdf->id, $now);
-        $file = AuthorityPdf::render($rows, $employer, $pdf->from, $pdf->to, [
+        $file = AuthorityPdf::render([['employer' => $employer, 'rows' => $rows]], $pdf->from, $pdf->to, [
             'folio' => $folio,
             'generatedAt' => $now->format('d/m/Y H:i'),
             'generatedBy' => $user?->name,
             'timezone' => $timezones->label($zone),
             'digest' => $digest = self::digest($rows, $employer, $pdf),
+            'empty' => 'Nadie registró jornada en este centro en el periodo.',
         ]);
         $path = ReportPdfs::path($pdf);
 

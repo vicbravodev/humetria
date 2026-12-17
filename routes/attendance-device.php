@@ -17,6 +17,7 @@ use App\Modules\Attendance\Http\Controllers\CorrectionRequestController;
 use App\Modules\Attendance\Http\Controllers\KioskBadgeController;
 use App\Modules\Attendance\Http\Controllers\KioskController;
 use App\Modules\Attendance\Http\Controllers\MarkController;
+use App\Modules\Attendance\Http\Controllers\MyRecordController;
 use App\Modules\Attendance\Http\Controllers\OfflineController;
 use App\Modules\Attendance\Http\Controllers\WeekController;
 use App\Modules\Attendance\Http\Middleware\AttachOfflineTickets;
@@ -77,6 +78,8 @@ Route::middleware(['throttle:attendance-punch', ResolveDeviceTenant::class, Atta
 // «Mi semana»: a person sees one of their weeks and confirms or disputes it (no account). With a session opened with their key
 // the page brings the week; without one each read takes a signature, and each answer always does; the key alone names the person. Its own limiter, generous per address and per key.
 Route::middleware(['throttle:attendance-week', ResolveDeviceTenant::class, AttachOfflineTickets::class])->group(function (): void {
+    // «Mi registro»: the person's own record as a PDF, for a session opened with their key.
+    Route::get('me/{tenant:slug}/week/record', MyRecordController::class)->name('attendance.device.week.record');
     Route::get('me/{tenant:slug}/week/{start?}', [WeekController::class, 'show'])->where('start', '\d{4}-\d{2}-\d{2}')->name('attendance.device.week.show');
     Route::post('me/{tenant:slug}/week/options', [WeekController::class, 'options'])->name('attendance.device.week.options');
     Route::post('me/{tenant:slug}/week', [WeekController::class, 'read'])->name('attendance.device.week.read');

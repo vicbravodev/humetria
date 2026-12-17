@@ -14,24 +14,29 @@ use RuntimeException;
 /**
  * The report for the authority as a PDF the server lays out (Disposiciones de la STPS, Séptima V): letter landscape, who
  * the employer is (razón social, RFC and registro patronal), the center, and each person with their CURP and post, then
- * their days, as the printable sheet reads them (PrintableReport). It carries a folio, «Página n de m» on every page and
+ * their days, as the printable sheet reads them (PrintableReport). A center's report is one part; a person's own record
+ * («Mi registro») has one for each center they worked in, each with its own employer registration. It carries a folio, «Página n de m» on every page and
  * the digest of its data: the sha256 of the same report downloaded as JSON, so an inspector can check one against the
  * other. Never a position nor a device. Nothing remote is fetched and no PHP in it runs.
  */
 final class AuthorityPdf
 {
     /**
-     * @param  list<AuthorityRow>  $rows  by person and date, with each person's CURP
-     * @param  array{folio: string, generatedAt: string, generatedBy: string|null, timezone: string, digest: string}  $document
+     * @param  list<array{employer: WorkCenterProfile, rows: list<AuthorityRow>}>  $sections  one per center, each with its rows
+     *                                                                                        by person and date and each person's CURP
+     * @param  array{folio: string, generatedAt: string, generatedBy: string|null, timezone: string, digest: string, empty: string}  $document
      * @return array{bytes: string, pages: int}
      */
-    public static function render(array $rows, WorkCenterProfile $employer, CarbonImmutable $from, CarbonImmutable $to, array $document): array
+    public static function render(array $sections, CarbonImmutable $from, CarbonImmutable $to, array $document): array
     {
         $html = view('attendance.report-pdf', [
-            'employer' => $employer,
-            'registration' => self::registration($employer->employerRegistration),
+            'title' => $sections === [] ? '' : $sections[0]['employer']->name,
+            'sections' => array_map(fn (array $section): array => [
+                'employer' => $section['employer'],
+                'registration' => self::registration($section['employer']->employerRegistration),
+                'report' => PrintableReport::of($section['rows']),
+            ], $sections),
             'period' => PrintableReport::period($from, $to),
-            'report' => PrintableReport::of($rows),
             ...$document,
         ])->render();
 

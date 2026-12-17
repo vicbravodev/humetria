@@ -2,6 +2,7 @@ import { Head } from '@inertiajs/react';
 import PortalTabBar from '@/components/humetria/portal-tab-bar';
 import WeekScreen from '@/components/attendance/week-screen';
 import { useWeek } from '@/hooks/use-week';
+import type { RecordOffer } from '@/lib/attendance/my-record';
 import type { PortalLinks } from '@/types';
 
 /**
@@ -18,6 +19,7 @@ export default function Week({
     optionsUrl,
     weekUrl,
     punchUrl,
+    record,
     correctionOptionsUrl,
     correctionUrl,
     frame,
@@ -32,6 +34,8 @@ export default function Week({
     optionsUrl: string;
     weekUrl: string;
     punchUrl: string;
+    /** «Mi registro»: where the person downloads their record and the periods it offers. */
+    record: RecordOffer;
     correctionOptionsUrl: string;
     correctionUrl: string;
     /** The portal's bar for a person this phone knows: its addresses, and what waits for the person of the session. */
@@ -54,6 +58,7 @@ export default function Week({
             <WeekScreen
                 company={company}
                 punchUrl={punchUrl}
+                record={record}
                 state={state}
                 bar={
                     frame === null ? undefined : (

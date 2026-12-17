@@ -2,7 +2,7 @@
 <html lang="es-MX">
     <head>
         <meta charset="utf-8">
-        <title>Registro electrónico de la jornada laboral · {{ $employer->name }} · {{ $period }}</title>
+        <title>Registro electrónico de la jornada laboral · {{ $title }} · {{ $period }}</title>
         {{-- Laid out by dompdf on the server: tables only (no flex nor grid), DejaVu Sans for every accent and dash. --}}
         <style>
             @page { margin: 16mm 12mm 18mm; }
@@ -50,56 +50,59 @@
                 </td>
             </tr>
         </table>
-        <table class="identity">
-            <tr>
-                <td style="border-left: 0"><span>Patrón · razón social</span><strong>{{ $employer->legalName }}</strong></td>
-                <td><span>RFC · registro patronal del IMSS</span><strong>{{ $employer->rfc }} · {{ $registration }}</strong></td>
-                <td><span>Centro de trabajo</span><strong>{{ $employer->name }}</strong><br><span>{{ $employer->address }}</span></td>
-            </tr>
-        </table>
-        @if ($report['people'] === [])
-            <p>Nadie registró jornada en este centro en el periodo.</p>
-        @else
-            <table class="days">
-                <thead>
-                    <tr><th class="c-day">Día</th><th class="c-times">Inicio – fin</th><th class="c-pause">Pausas</th><th class="c-hours">Horas</th><th class="c-extra">Extra</th><th class="c-level">Evidencia</th><th class="c-notes">Incidencias, correcciones y avisos</th><th class="c-week">Semana</th></tr>
-                </thead>
-                <tbody>
-                    @foreach ($report['people'] as $person)
-                        <tr class="person">
-                            <td colspan="8">
-                                <strong>{{ $person['name'] }}</strong> ·
-                                CURP @if ($person['curp'] === '')<span class="missing">Sin registrar</span>@else{{ $person['curp'] }}@endif ·
-                                {{ $person['jobTitle'] }} ·
-                                {{ $person['totals']['worked'] }} en {{ $person['totals']['days'] }} · confirmados {{ $person['totals']['confirmed'] }}
-                            </td>
-                        </tr>
-                        @foreach ($person['recurring'] as $notice)
-                            <tr class="recurring"><td colspan="8">{{ $notice }}</td></tr>
-                        @endforeach
-                        @foreach ($person['days'] as $day)
-                            <tr>
-                                <td>{{ $day['date'] }}</td>
-                                @if ($day['absence'] !== null)
-                                    <td colspan="5">{{ $day['absence'] }}</td>
-                                @else
-                                    <td>{{ $day['start'] }} – {{ $day['end'] }}</td>
-                                    <td>{{ $day['breaks'] }}</td>
-                                    <td>{{ $day['worked'] }}</td>
-                                    <td>@if ($day['double'] !== '—'){{ $day['double'] }} doble @endif @if ($day['triple'] !== '—'){{ $day['triple'] }} triple @endif @if ($day['double'] === '—' && $day['triple'] === '—')—@endif</td>
-                                    <td>{{ $day['evidence'] }}</td>
-                                @endif
-                                <td>{{ implode(' · ', $day['notes']) }}</td>
-                                <td>{{ $day['absence'] === null ? $day['answer'] : '' }}</td>
-                            </tr>
-                        @endforeach
-                    @endforeach
-                </tbody>
+        @foreach ($sections as $section)
+            @php(['employer' => $employer, 'registration' => $registration, 'report' => $report] = $section)
+            <table class="identity">
+                <tr>
+                    <td style="border-left: 0"><span>Patrón · razón social</span><strong>{{ $employer->legalName }}</strong></td>
+                    <td><span>RFC · registro patronal del IMSS</span><strong>{{ $employer->rfc }} · {{ $registration }}</strong></td>
+                    <td><span>Centro de trabajo</span><strong>{{ $employer->name }}</strong><br><span>{{ $employer->address }}</span></td>
+                </tr>
             </table>
-        @endif
-        <div class="close">
-            <p>Totales del centro: {{ $report['totals']['people'] }} · {{ $report['totals']['worked'] }} trabajadas ({{ $report['totals']['ordinary'] }} ordinarias, extra doble {{ $report['totals']['double'] }}, triple {{ $report['totals']['triple'] }}) · días confirmados {{ $report['totals']['confirmed'] }}.</p>
-            <p class="muted">Huella de los datos (SHA-256 del mismo reporte descargado en JSON): <span class="digest">{{ $digest }}</span></p>
-        </div>
+            @if ($report['people'] === [])
+                <p>{{ $empty }}</p>
+            @else
+                <table class="days">
+                    <thead>
+                        <tr><th class="c-day">Día</th><th class="c-times">Inicio – fin</th><th class="c-pause">Pausas</th><th class="c-hours">Horas</th><th class="c-extra">Extra</th><th class="c-level">Evidencia</th><th class="c-notes">Incidencias, correcciones y avisos</th><th class="c-week">Semana</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($report['people'] as $person)
+                            <tr class="person">
+                                <td colspan="8">
+                                    <strong>{{ $person['name'] }}</strong> ·
+                                    CURP @if ($person['curp'] === '')<span class="missing">Sin registrar</span>@else{{ $person['curp'] }}@endif ·
+                                    {{ $person['jobTitle'] }} ·
+                                    {{ $person['totals']['worked'] }} en {{ $person['totals']['days'] }} · confirmados {{ $person['totals']['confirmed'] }}
+                                </td>
+                            </tr>
+                            @foreach ($person['recurring'] as $notice)
+                                <tr class="recurring"><td colspan="8">{{ $notice }}</td></tr>
+                            @endforeach
+                            @foreach ($person['days'] as $day)
+                                <tr>
+                                    <td>{{ $day['date'] }}</td>
+                                    @if ($day['absence'] !== null)
+                                        <td colspan="5">{{ $day['absence'] }}</td>
+                                    @else
+                                        <td>{{ $day['start'] }} – {{ $day['end'] }}</td>
+                                        <td>{{ $day['breaks'] }}</td>
+                                        <td>{{ $day['worked'] }}</td>
+                                        <td>@if ($day['double'] !== '—'){{ $day['double'] }} doble @endif @if ($day['triple'] !== '—'){{ $day['triple'] }} triple @endif @if ($day['double'] === '—' && $day['triple'] === '—')—@endif</td>
+                                        <td>{{ $day['evidence'] }}</td>
+                                    @endif
+                                    <td>{{ implode(' · ', $day['notes']) }}</td>
+                                    <td>{{ $day['absence'] === null ? $day['answer'] : '' }}</td>
+                                </tr>
+                            @endforeach
+                        @endforeach
+                    </tbody>
+                </table>
+            @endif
+            <div class="close">
+                <p>Totales del centro: {{ $report['totals']['people'] }} · {{ $report['totals']['worked'] }} trabajadas ({{ $report['totals']['ordinary'] }} ordinarias, extra doble {{ $report['totals']['double'] }}, triple {{ $report['totals']['triple'] }}) · días confirmados {{ $report['totals']['confirmed'] }}.</p>
+            </div>
+        @endforeach
+        <p class="muted">Huella de los datos (SHA-256 del mismo reporte descargado en JSON): <span class="digest">{{ $digest }}</span></p>
     </body>
 </html>
