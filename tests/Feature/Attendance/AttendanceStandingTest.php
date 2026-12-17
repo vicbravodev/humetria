@@ -17,6 +17,8 @@ use App\Modules\Attendance\Models\AttendanceZone;
 use App\Modules\Attendance\Models\CorrectionRequest;
 use App\Modules\Attendance\Models\OvertimeDay;
 use App\Modules\Attendance\Support\CompanyAttendanceStanding;
+use App\Modules\Organization\Contracts\IdentityDocuments;
+use App\Modules\Organization\Data\IdentityDocumentsData;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
@@ -50,8 +52,8 @@ it('counts the people of the centers in use without a schedule and the correctio
     CorrectionRequest::factory()->count(2)->create(['tenant_id' => $this->b->id]);
     workIn($this->a);
 
-    // Its center has no zone yet (M7: Humi knows it too).
-    expect($this->standing->current())->toEqual(new AttendanceSetup(true, 2, 1, centersWithoutZones: 1));
+    // Its center has no zone yet (M7: Humi knows it too), and none of the three has a CURP (Disposiciones, Cuarta III).
+    expect($this->standing->current())->toEqual(new AttendanceSetup(true, 2, 1, centersWithoutZones: 1, withoutCurp: 3));
 });
 
 it('counts a person with several schedules once, and one whose first schedule has not started yet as without one', function (): void {
@@ -334,3 +336,33 @@ it('tells Humi how many days with overtime wait for RH, only of whoever\'s base 
 
     expect($this->standing->current()->overtimeToAuthorize)->toBe(0);
 });
+
+it('counts the active people of the centers in use without a CURP, which the record for the authority asks (Cuarta III), never of another company', function (): void {
+    $plant = WorkCenter::factory()->for($this->a)->create();
+    [$ana, $bob] = Employee::factory()->count(2)->create(['tenant_id' => $this->a->id, 'work_center_id' => $plant->id])->all();
+    Employee::factory()->deactivated()->create(['tenant_id' => $this->a->id, 'work_center_id' => $plant->id]);
+    Employee::factory()->create(['tenant_id' => $this->b->id, 'work_center_id' => WorkCenter::factory()->for($this->b)->create()->id]);
+    workIn($this->a);
+    resolve(IdentityDocuments::class)->record($ana->id, new IdentityDocumentsData('HEGG560427MVZRRL04', null, null));
+
+    expect($this->standing->current())
+        ->withoutCurp->toBe(1)
+        ->curpDue->toBeNull()
+        ->curpDaysLeft->toBeNull();
+});
+
+it('dates the CURP by the size of the company (Transitorio Segundo), with the days left in its time zone, and no date up to ten people', function (int $people, string $now, ?string $due, ?int $daysLeft): void {
+    $this->travelTo(CarbonImmutable::parse($now, 'UTC'));
+    $plant = WorkCenter::factory()->for($this->a)->create();
+    Employee::factory()->count($people)->create(['tenant_id' => $this->a->id, 'work_center_id' => $plant->id]);
+    workIn($this->a);
+
+    expect($this->standing->current())
+        ->curpDue->toBe($due)
+        ->curpDaysLeft->toBe($daysLeft);
+})->with([
+    'ten people: no date' => [10, '2029-12-30 18:00:00', null, null],
+    'eleven people, the evening before in Mexico City' => [11, '2030-01-01 05:00:00', '2030-01-01', 1],
+    'eleven people, the day itself' => [11, '2030-01-01 07:00:00', '2030-01-01', 0],
+    'eleven people, after it' => [11, '2030-02-01 18:00:00', '2030-01-01', 0],
+]);

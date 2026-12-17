@@ -599,8 +599,8 @@ avisa al marcar (decisión del dueño, 2026-12-01).
 reporte lleva la razón social y el RFC de la empresa, el registro patronal del IMSS del centro (el suyo o, si no tiene, el
 de la empresa: «Datos legales» y el diálogo del centro) y, de cada persona, su nombre, CURP y puesto. La Cuarta II pide RFC
 **o** registro patronal: con el RFC basta, y sin registro el reporte se descarga igual y dice «Sin registro patronal». Una
-persona sin CURP dice «Sin registrar» y la puesta en marcha la cuenta como pendiente, con la fecha que el Transitorio
-segundo fija por el tamaño de la empresa (9.2).
+persona sin CURP dice «Sin registrar»; la puesta en marcha (paso 5, con un aviso arriba) y Humi la cuentan como pendiente,
+con la fecha que el Transitorio segundo fija por el tamaño de la empresa (9.2); Humi solo da el conteo, nunca quién.
 **Los archivos** (Séptima V, decisión del dueño, 2026-12-16): CSV, JSON (mismas filas, para cargarlo en otro sistema) y PDF.
 El PDF lo prepara el servidor en segundo plano (un centro de cientos de personas no cabe en una petición), solo para un
 periodo que cabe en pantalla (hasta 93 días; uno más largo se descarga en CSV o JSON), para quien lo pidió y durante 24
@@ -670,7 +670,7 @@ al llegar a producción, el estado pasa a «cumple»):
 | Tercera | entregar a la autoridad el documento electrónico con los datos de la Cuarta | 6.1 | parcial | los datos de la Cuarta en el reporte: hechos (PR 1, por llegar a producción) |
 | Cuarta I | fecha, inicio y fin, horas ordinarias y extra, incidencias, descansos | 2, 3, 6.1 | parcial | incidencias más allá de vacaciones y permiso, días sin marca, pausas con inicio y fin (PR 2) |
 | Cuarta II | nombre o razón social, RFC o registro patronal del patrón | 6.1 | parcial | razón social, RFC y registro patronal por centro en el CSV, el JSON y el PDF: hechos (PR 1, por llegar a producción) |
-| Cuarta III | nombre, CURP y puesto de la persona | 6.1 | parcial | CURP en el CSV, el JSON y el PDF: hecho; capturarla en la ficha, el CSV de importación y el PDF de la CURP (PR 1) |
+| Cuarta III | nombre, CURP y puesto de la persona | 6.1 | parcial | CURP en el CSV, el JSON, el PDF y la hoja impresa, y pendiente con su fecha en la puesta en marcha y en Humi: hecho; capturarla en la ficha, el CSV de importación y el PDF de la CURP (PR 1) |
 | Quinta | excepciones por tamaño y actividad | 1.2, 4.1, 4.4 | falta | clasificación y excepciones por grupo (PR 3) |
 | Sexta | consulta y aclaración en 15 días desde el registro | 5.2, 5.4, 8.1 | cumple | la persona corrige hasta 35 días atrás (`RequestCorrection::MAX_AGE_DAYS`); plazo de respuesta de RH, ver 9.4 (PR 8) |
 | Séptima I | fecha y hora exactas automáticas | 3.3 | cumple | |

@@ -366,13 +366,50 @@ it('does not tell pulse nor climate to a company without them, and offers the ov
 })->with(['pulse', 'climate']);
 
 /** A zone in a center of the company, so the center is ready to mark and Humi has nothing to say of it. */
+/**
+ * The line of Asistencia once every person of the company has a CURP, so it tells the rest: the CURP leaves attendance
+ * pending on its own (Disposiciones de la STPS, Cuarta III), and its own test says so.
+ */
+function attendanceLine(object $test): ?array
+{
+    Employee::query()->withoutGlobalScopes()->where('tenant_id', $test->a->id)->whereNull('curp')
+        ->each(fn (Employee $person): bool => $person->forceFill(['curp' => 'HEGG560427MVZRRL04'])->save());
+
+    return overviewLine($test, 'attendance');
+}
+
+it('leaves attendance pending while people lack the CURP the record for the authority asks, with the date of its size, never who (Cuarta III)', function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-12-17 12:00', 'America/Mexico_City'));
+    App\Modules\Attendance\Models\AttendancePolicy::factory()->create(['tenant_id' => $this->a->id]);
+    $center = WorkCenter::factory()->for($this->a)->create();
+    attendanceZoneIn($this->a, $center->id);
+    $people = Employee::factory()->count(11)->create(['tenant_id' => $this->a->id, 'work_center_id' => $center->id, 'name' => 'Zafiro Luna']);
+    Employee::factory()->count(3)->create(['tenant_id' => $this->b->id]);
+    workIn($this->a);
+
+    foreach ($people as $person) {
+        App\Modules\Attendance\Models\AttendanceSchedule::factory()->create(['tenant_id' => $this->a->id, 'employee_id' => $person->id]);
+    }
+
+    $line = overviewLine($this, 'attendance');
+
+    expect($line)->toMatchArray([
+        'state' => 'pending',
+        'stateLabel' => 'Pendiente',
+        'summary' => '11 personas no tienen CURP registrada: el registro de la jornada que entregas a la autoridad la pide desde el 1 de enero de 2030 (quedan 1111 días).',
+        'link' => "/admin/{$this->a->slug}/attendance/setup",
+    ])->and(json_encode($line, JSON_THROW_ON_ERROR))->not->toContain('Zafiro');
+
+    expect(attendanceLine($this))->toMatchArray(['state' => 'up_to_date']);
+});
+
 function attendanceZoneIn(Tenant $tenant, string $centerId): void
 {
     App\Modules\Attendance\Models\AttendanceZone::factory()->create(['tenant_id' => $tenant->id, 'work_center_id' => $centerId]);
 }
 
 it('tells a company that has not started with attendance to review its policy', function (): void {
-    expect(overviewLine($this, 'attendance'))->toBe([
+    expect(attendanceLine($this))->toBe([
         'key' => 'attendance',
         'label' => 'Asistencia',
         'state' => 'pending',
@@ -391,7 +428,7 @@ it('counts the people without a schedule and the corrections waiting for RH, nev
     App\Modules\Attendance\Models\CorrectionRequest::factory()->count(3)->create(['tenant_id' => $this->b->id]);
     workIn($this->a);
 
-    $line = overviewLine($this, 'attendance');
+    $line = attendanceLine($this);
 
     expect($line)->toMatchArray([
         'state' => 'pending',
@@ -404,7 +441,7 @@ it('counts the people without a schedule and the corrections waiting for RH, nev
     App\Modules\Attendance\Models\CorrectionRequest::factory()->create(['tenant_id' => $this->a->id, 'employee_id' => $zafiro->id]);
     App\Modules\Attendance\Models\CorrectionRequest::factory()->create(['tenant_id' => $this->a->id, 'employee_id' => $zafiro->id, 'proposed_at' => now()->subDays(3)]);
 
-    expect(overviewLine($this, 'attendance')['summary'])->toBe('2 personas no tienen horario. Hay 2 correcciones de día por atender.');
+    expect(attendanceLine($this)['summary'])->toBe('2 personas no tienen horario. Hay 2 correcciones de día por atender.');
 });
 
 it('counts the disputed weeks waiting for RH and sends to them, never whose they are nor why', function (): void {
@@ -415,7 +452,7 @@ it('counts the disputed weeks waiting for RH and sends to them, never whose they
     App\Modules\Attendance\Models\WeeklyConfirmation::factory()->disputed()->create(['tenant_id' => $this->a->id, 'employee_id' => $zafiro->id]);
     workIn($this->a);
 
-    $line = overviewLine($this, 'attendance');
+    $line = attendanceLine($this);
 
     expect($line)->toMatchArray([
         'state' => 'pending',
@@ -430,14 +467,14 @@ it('sends to the setup while someone lacks a schedule, and puts attendance up to
     attendanceZoneIn($this->a, $person->work_center_id);
     workIn($this->a);
 
-    expect(overviewLine($this, 'attendance'))->toMatchArray(['state' => 'pending', 'summary' => '1 persona no tiene horario.', 'link' => "/admin/{$this->a->slug}/attendance/setup"]);
+    expect(attendanceLine($this))->toMatchArray(['state' => 'pending', 'summary' => '1 persona no tiene horario.', 'link' => "/admin/{$this->a->slug}/attendance/setup"]);
 
     App\Modules\Attendance\Models\AttendanceSchedule::factory()->create(['tenant_id' => $this->a->id, 'employee_id' => $person->id]);
 
-    expect(overviewLine($this, 'attendance'))->toMatchArray([
+    expect(attendanceLine($this))->toMatchArray([
         'state' => 'up_to_date',
         'stateLabel' => 'Al día',
-        'summary' => 'Tu política está revisada, todos los centros tienen zona, todas las personas tienen horario, la semana pasada nadie rebasó los topes de los arts. 66 y 68 ni quedó sin confirmar, y no hay correcciones ni objeciones por atender ni marcas sin conexión por verificar.',
+        'summary' => 'Tu política está revisada, todos los centros tienen zona, todas las personas tienen horario y CURP, la semana pasada nadie rebasó los topes de los arts. 66 y 68 ni quedó sin confirmar, y no hay correcciones ni objeciones por atender ni marcas sin conexión por verificar.',
         'link' => "/admin/{$this->a->slug}/attendance",
     ]);
 });
@@ -464,9 +501,9 @@ it('tells today and this week\'s overtime against the cap in counts, without mak
     $mark($people[3], App\Modules\Attendance\Enums\MarkType::Start, '2026-12-01 08:00');
     workIn($this->a);
 
-    expect(overviewLine($this, 'attendance'))->toMatchArray([
+    expect(attendanceLine($this))->toMatchArray([
         'state' => 'up_to_date',
-        'summary' => 'Tu política está revisada, todos los centros tienen zona, todas las personas tienen horario, la semana pasada nadie rebasó los topes de los arts. 66 y 68 ni quedó sin confirmar, y no hay correcciones ni objeciones por atender ni marcas sin conexión por verificar. '
+        'summary' => 'Tu política está revisada, todos los centros tienen zona, todas las personas tienen horario y CURP, la semana pasada nadie rebasó los topes de los arts. 66 y 68 ni quedó sin confirmar, y no hay correcciones ni objeciones por atender ni marcas sin conexión por verificar. '
             .'Hoy: 2 personas sin llegar, 1 con retardo y 1 jornada de ayer sin salida. Esta semana 1 persona está cerca del tope semanal de horas extra.',
         'link' => "/admin/{$this->a->slug}/attendance",
     ]);
@@ -476,7 +513,7 @@ it('tells today and this week\'s overtime against the cap in counts, without mak
     $mark($people[3], App\Modules\Attendance\Enums\MarkType::Start, '2026-11-30 21:30');
     $mark($people[3], App\Modules\Attendance\Enums\MarkType::End, '2026-11-30 23:30');
 
-    expect(overviewLine($this, 'attendance'))->toMatchArray([
+    expect(attendanceLine($this))->toMatchArray([
         'state' => 'pending',
         'summary' => 'Hay 1 corrección de día por atender. Hoy: 2 personas sin llegar, 1 con retardo y 1 jornada de ayer sin salida. 1 persona rebasó el tope semanal de horas extra esta semana. Esta semana hubo 1 regreso a trabajar después de marcar la salida.',
         'link' => "/admin/{$this->a->slug}/attendance/corrections",
@@ -499,9 +536,9 @@ it('tells how many people work far from their schedule, without making attendanc
     }
     workIn($this->a);
 
-    expect(overviewLine($this, 'attendance'))->toMatchArray([
+    expect(attendanceLine($this))->toMatchArray([
         'state' => 'up_to_date',
-        'summary' => 'Tu política está revisada, todos los centros tienen zona, todas las personas tienen horario, la semana pasada nadie rebasó los topes de los arts. 66 y 68 ni quedó sin confirmar, y no hay correcciones ni objeciones por atender ni marcas sin conexión por verificar. '
+        'summary' => 'Tu política está revisada, todos los centros tienen zona, todas las personas tienen horario y CURP, la semana pasada nadie rebasó los topes de los arts. 66 y 68 ni quedó sin confirmar, y no hay correcciones ni objeciones por atender ni marcas sin conexión por verificar. '
             .'1 persona trabaja en promedio más de 30 min al día lejos de su horario en las últimas 4 semanas: revisa «Desfasados» en Horarios.',
         'link' => "/admin/{$this->a->slug}/attendance",
     ]);
@@ -516,9 +553,9 @@ it('tells how many centers mark by rules of their own, without making attendance
     }
     workIn($this->a);
 
-    expect(overviewLine($this, 'attendance'))->toMatchArray([
+    expect(attendanceLine($this))->toMatchArray([
         'state' => 'up_to_date',
-        'summary' => 'Tu política está revisada, todos los centros tienen zona, todas las personas tienen horario, la semana pasada nadie rebasó los topes de los arts. 66 y 68 ni quedó sin confirmar, y no hay correcciones ni objeciones por atender ni marcas sin conexión por verificar. '
+        'summary' => 'Tu política está revisada, todos los centros tienen zona, todas las personas tienen horario y CURP, la semana pasada nadie rebasó los topes de los arts. 66 y 68 ni quedó sin confirmar, y no hay correcciones ni objeciones por atender ni marcas sin conexión por verificar. '
             .'2 centros tienen reglas propias de zona, QR, tolerancia u horas extra.',
     ]);
 });
@@ -535,9 +572,9 @@ it('tells how many people may also mark in another center, without making attend
     }
     workIn($this->a);
 
-    expect(overviewLine($this, 'attendance'))->toMatchArray([
+    expect(attendanceLine($this))->toMatchArray([
         'state' => 'up_to_date',
-        'summary' => 'Tu política está revisada, todos los centros tienen zona, todas las personas tienen horario, la semana pasada nadie rebasó los topes de los arts. 66 y 68 ni quedó sin confirmar, y no hay correcciones ni objeciones por atender ni marcas sin conexión por verificar. '
+        'summary' => 'Tu política está revisada, todos los centros tienen zona, todas las personas tienen horario y CURP, la semana pasada nadie rebasó los topes de los arts. 66 y 68 ni quedó sin confirmar, y no hay correcciones ni objeciones por atender ni marcas sin conexión por verificar. '
             .'2 personas pueden marcar también en otro centro además del suyo.',
     ]);
 });
@@ -554,7 +591,7 @@ it('tells how many people have a badge for the center\'s tablet and how many mar
         'method' => App\Modules\Attendance\Enums\MarkMethod::KioskBadge, 'badge_id' => $badge->id, 'kiosk_id' => $kiosk->id]);
     workIn($this->a);
 
-    expect(overviewLine($this, 'attendance')['summary'])->toEndWith('1 persona tiene gafete para la tableta del centro; esta semana se hizo 1 marca en la tableta.');
+    expect(attendanceLine($this)['summary'])->toEndWith('1 persona tiene gafete para la tableta del centro; esta semana se hizo 1 marca en la tableta.');
 });
 
 describe('what Humi knew nothing of (M7)', function (): void {
@@ -585,18 +622,18 @@ describe('what Humi knew nothing of (M7)', function (): void {
         WorkCenter::factory()->for($this->a)->create();
         workIn($this->a);
 
-        expect(overviewLine($this, 'attendance'))->toMatchArray(['state' => 'pending', 'summary' => '1 centro no tiene zona para marcar.', 'link' => "/admin/{$this->a->slug}/attendance/setup"]);
+        expect(attendanceLine($this))->toMatchArray(['state' => 'pending', 'summary' => '1 centro no tiene zona para marcar.', 'link' => "/admin/{$this->a->slug}/attendance/setup"]);
 
         WorkCenter::factory()->for($this->a)->create();
 
-        expect(overviewLine($this, 'attendance')['summary'])->toBe('2 centros no tienen zona para marcar.');
+        expect(attendanceLine($this)['summary'])->toBe('2 centros no tienen zona para marcar.');
     });
 
     it('tells the people who broke a limit of arts. 66 or 68 last week and sends to the weeks at risk, never who', function (): void {
         ($this->overLimit)(($this->scheduled)());
         workIn($this->a);
 
-        $line = overviewLine($this, 'attendance');
+        $line = attendanceLine($this);
 
         expect($line)->toMatchArray([
             'state' => 'pending',
@@ -606,14 +643,14 @@ describe('what Humi knew nothing of (M7)', function (): void {
 
         ($this->overLimit)(($this->scheduled)('Ámbar Sol'));
 
-        expect(overviewLine($this, 'attendance')['summary'])->toBe('La semana pasada 2 personas rebasaron un tope de los arts. 66 y 68.');
+        expect(attendanceLine($this)['summary'])->toBe('La semana pasada 2 personas rebasaron un tope de los arts. 66 y 68.');
     });
 
     it('tells the people who have not confirmed last week and sends to the weeks waiting, never who', function (): void {
         ($this->waiting)(($this->scheduled)());
         workIn($this->a);
 
-        $line = overviewLine($this, 'attendance');
+        $line = attendanceLine($this);
 
         expect($line)->toMatchArray([
             'state' => 'pending',
@@ -623,7 +660,7 @@ describe('what Humi knew nothing of (M7)', function (): void {
 
         ($this->waiting)(($this->scheduled)('Ámbar Sol'));
 
-        expect(overviewLine($this, 'attendance')['summary'])->toBe('2 personas no han confirmado su semana pasada.');
+        expect(attendanceLine($this)['summary'])->toBe('2 personas no han confirmado su semana pasada.');
     });
 
     it('sends to the marks to review before the limits, to the limits before the weeks waiting, and those before the setup', function (): void {
@@ -632,18 +669,18 @@ describe('what Humi knew nothing of (M7)', function (): void {
         WorkCenter::factory()->for($this->a)->create();
         workIn($this->a);
 
-        expect(overviewLine($this, 'attendance')['link'])->toBe("/admin/{$this->a->slug}/attendance?status=pending");
+        expect(attendanceLine($this)['link'])->toBe("/admin/{$this->a->slug}/attendance?status=pending");
 
         ($this->overLimit)($zafiro);
 
-        expect(overviewLine($this, 'attendance'))->toMatchArray([
+        expect(attendanceLine($this))->toMatchArray([
             'link' => "/admin/{$this->a->slug}/attendance?status=at_risk",
             'summary' => '1 centro no tiene zona para marcar. La semana pasada 1 persona rebasó un tope de los arts. 66 y 68. 1 persona no ha confirmado su semana pasada.',
         ]);
 
         Tests\Support\OfflineDeliveries::accepted($zafiro, '2026-11-04 09:00', flags: [App\Modules\Attendance\Enums\ReviewFlag::NoPosition]);
 
-        expect(overviewLine($this, 'attendance')['link'])->toBe("/admin/{$this->a->slug}/attendance/corrections?status=offline");
+        expect(attendanceLine($this)['link'])->toBe("/admin/{$this->a->slug}/attendance/corrections?status=offline");
     });
 });
 
@@ -665,7 +702,7 @@ describe('marks made without a connection', function (): void {
         Tests\Support\OfflineDeliveries::accepted($zafiro, '2026-11-02 09:00', flags: $flag, justification: 'Cita médica Zafiro');
         workIn($this->a);
 
-        $line = overviewLine($this, 'attendance');
+        $line = attendanceLine($this);
 
         expect($line)->toMatchArray([
             'state' => 'pending',
@@ -675,7 +712,7 @@ describe('marks made without a connection', function (): void {
 
         Tests\Support\OfflineDeliveries::accepted($zafiro, '2026-11-03 09:00', receivedAt: CarbonImmutable::now()->subDays(9));
 
-        expect(overviewLine($this, 'attendance')['summary'])->toBe('Hay 2 marcas sin conexión por verificar con banderas o con más de 7 días.');
+        expect(attendanceLine($this)['summary'])->toBe('Hay 2 marcas sin conexión por verificar con banderas o con más de 7 días.');
     });
 
     it('does not put attendance pending for a recent mark with no flags, a reviewed one, or another company\'s', function (): void {
@@ -687,7 +724,7 @@ describe('marks made without a connection', function (): void {
         Tests\Support\OfflineDeliveries::accepted(Employee::factory()->create(['tenant_id' => $this->b->id]), '2026-11-02 09:00', flags: [App\Modules\Attendance\Enums\ReviewFlag::NoPosition]);
         workIn($this->a);
 
-        expect(overviewLine($this, 'attendance'))->toMatchArray(['state' => 'up_to_date', 'stateLabel' => 'Al día']);
+        expect(attendanceLine($this))->toMatchArray(['state' => 'up_to_date', 'stateLabel' => 'Al día']);
     });
 
     it('puts the queue of corrections, then the disputed weeks, before the marks to review', function (): void {
@@ -696,11 +733,11 @@ describe('marks made without a connection', function (): void {
         App\Modules\Attendance\Models\WeeklyConfirmation::factory()->disputed()->create(['tenant_id' => $this->a->id, 'employee_id' => $zafiro->id]);
         workIn($this->a);
 
-        expect(overviewLine($this, 'attendance')['link'])->toBe("/admin/{$this->a->slug}/attendance?status=disputed");
+        expect(attendanceLine($this)['link'])->toBe("/admin/{$this->a->slug}/attendance?status=disputed");
 
         App\Modules\Attendance\Models\CorrectionRequest::factory()->create(['tenant_id' => $this->a->id, 'employee_id' => $zafiro->id]);
 
-        expect(overviewLine($this, 'attendance'))->toMatchArray([
+        expect(attendanceLine($this))->toMatchArray([
             'link' => "/admin/{$this->a->slug}/attendance/corrections",
             'summary' => 'Hay 1 corrección de día por atender. Hay 1 semana objetada por resolver. Hay 1 marca sin conexión por verificar con banderas o con más de 7 días.',
         ]);
@@ -712,14 +749,14 @@ describe('marks made without a connection', function (): void {
         Tests\Support\OfflineDeliveries::accepted($person, '2026-11-02 09:00', flags: [App\Modules\Attendance\Enums\ReviewFlag::NoPosition]);
         workIn($this->a);
 
-        expect(overviewLine($this, 'attendance')['link'])->toBe("/admin/{$this->a->slug}/attendance/corrections?status=offline");
+        expect(attendanceLine($this)['link'])->toBe("/admin/{$this->a->slug}/attendance/corrections?status=offline");
     });
 });
 
 it('does not tell attendance to a company without it, and offers the overview to a company with only attendance', function (): void {
     resolve(CompanyModules::class)->syncPlan($this->a->id, ['nom035'], CarbonImmutable::now(config('app.display_timezone')));
 
-    expect(overviewLine($this, 'attendance'))->toBeNull();
+    expect(attendanceLine($this))->toBeNull();
 
     resolve(CompanyModules::class)->syncPlan($this->a->id, ['attendance'], CarbonImmutable::now(config('app.display_timezone')));
 
@@ -958,7 +995,7 @@ describe('overtime to authorize and the internal cap (criterios 2.3 and 2.10)', 
         App\Modules\Attendance\Models\OvertimeDecision::factory()->notAuthorized()->create(['tenant_id' => $this->a->id, 'employee_id' => $this->zafiro->id, 'date' => '2026-11-16', 'reason' => 'Sin orden del supervisor']);
         workIn($this->a);
 
-        $line = overviewLine($this, 'attendance');
+        $line = attendanceLine($this);
 
         expect($line)->toMatchArray([
             'state' => 'pending',
@@ -969,7 +1006,7 @@ describe('overtime to authorize and the internal cap (criterios 2.3 and 2.10)', 
 
         ($this->waitingDay)('2026-11-24');
 
-        expect(overviewLine($this, 'attendance')['summary'])->toBe('Hay 2 días de horas extra por autorizar.');
+        expect(attendanceLine($this)['summary'])->toBe('Hay 2 días de horas extra por autorizar.');
     });
 
     it('sends to the marks to review before the overtime, and to the overtime before the weeks at risk', function (): void {
@@ -981,11 +1018,11 @@ describe('overtime to authorize and the internal cap (criterios 2.3 and 2.10)', 
         }
         workIn($this->a);
 
-        expect(overviewLine($this, 'attendance')['link'])->toBe("/admin/{$this->a->slug}/attendance/overtime");
+        expect(attendanceLine($this)['link'])->toBe("/admin/{$this->a->slug}/attendance/overtime");
 
         Tests\Support\OfflineDeliveries::accepted($this->zafiro, '2026-11-25 09:00', flags: [App\Modules\Attendance\Enums\ReviewFlag::NoPosition]);
 
-        expect(overviewLine($this, 'attendance')['link'])->toBe("/admin/{$this->a->slug}/attendance/corrections?status=offline");
+        expect(attendanceLine($this)['link'])->toBe("/admin/{$this->a->slug}/attendance/corrections?status=offline");
     });
 
     it('only tells how many people went past their internal cap this week, never who, without making attendance wait on it', function (): void {
@@ -1000,7 +1037,7 @@ describe('overtime to authorize and the internal cap (criterios 2.3 and 2.10)', 
         $worked($this->zafiro, '2026-11-30 18:00');
         workIn($this->a);
 
-        $line = overviewLine($this, 'attendance');
+        $line = attendanceLine($this);
 
         expect($line)->toMatchArray(['state' => 'up_to_date', 'link' => "/admin/{$this->a->slug}/attendance"])
             ->and($line['summary'])->toEndWith('Esta semana 1 persona pasó el tope interno de horas extra de su centro.')
@@ -1010,6 +1047,6 @@ describe('overtime to authorize and the internal cap (criterios 2.3 and 2.10)', 
         App\Modules\Attendance\Models\AttendanceSchedule::factory()->create(['tenant_id' => $this->a->id, 'employee_id' => $ambar->id]);
         $worked($ambar, '2026-11-30 19:00');
 
-        expect(overviewLine($this, 'attendance')['summary'])->toEndWith('Esta semana 2 personas pasaron el tope interno de horas extra de su centro.');
+        expect(attendanceLine($this)['summary'])->toEndWith('Esta semana 2 personas pasaron el tope interno de horas extra de su centro.');
     });
 });
