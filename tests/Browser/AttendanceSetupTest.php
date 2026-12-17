@@ -26,7 +26,7 @@ function setupPanel(): string
     return $url;
 }
 
-it('shows RH the four steps to the first mark, what each lacks and how many days are left', function (bool $dark, bool $mobile): void {
+it('shows RH the five steps of the registro, what each lacks and how many days are left', function (bool $dark, bool $mobile): void {
     $this->travelTo(CarbonImmutable::parse('2026-11-08 18:00:00', 'UTC'));
     $url = setupPanel();
 
@@ -34,14 +34,18 @@ it('shows RH the four steps to the first mark, what each lacks and how many days
         ->assertSee('Puesta en marcha')
         ->assertSee('Obligatorio desde el 1 de enero de 2027')
         ->assertSee('Faltan 54 días')
-        ->assertSee('Falta poco para que todos puedan marcar')
+        ->assertSee('Un paso cuenta como listo cuando ya no impide que una marca valga o que el registro esté completo')
         ->assertSee('Centros listos')
         ->assertSee('Oficinas necesita zona y pantalla.')
         ->assertSee('Planta Norte necesita activar su pantalla QR.')
         ->assertSee('Ana López, Bob Díaz y Elena Vega no tienen horario')
         ->assertSee('Faltan 3 personas')
         ->assertSee('Hoy usas los valores de inicio')
-        ->assertSee('Revisar política');
+        ->assertSee('Revisar política')
+        ->assertSee('CURP de las personas')
+        ->assertSee('0 de 3 personas tienen CURP. Faltan Ana López, Bob Díaz y Elena Vega.')
+        ->assertSee('Pendiente · 0 de 3')
+        ->assertSee('Capturar CURP');
 })->with([
     'light, desktop' => [false, false],
     'dark, desktop' => [true, false],
@@ -66,7 +70,7 @@ it('takes RH from each step to the page where it is done', function (): void {
         ->assertNoJavaScriptErrors();
 });
 
-it('lists the four steps with one primary button, the next one to do, and a done step opens its page to look it over, at 1350 and 2000 px', function (int $width): void {
+it('lists the five steps with one primary button, the next one to do, and a done step opens its page to look it over, at 1350 and 2000 px', function (int $width): void {
     $url = setupPanel();
     $tenant = Tenant::query()->where('slug', 'acme')->firstOrFail();
 
@@ -84,7 +88,7 @@ it('lists the four steps with one primary button, the next one to do, and a done
     $long->forceDelete();
 
     visit("{$url}/attendance/setup")->resize($width, 900)
-        ->assertSee('1 de 4 pasos listos')
+        ->assertSee('1 de 5 pasos listos')
         ->assertSee('Listo')
         ->assertSee('Falta')
         ->assertScript('() => document.documentElement.scrollWidth <= document.documentElement.clientWidth', true)

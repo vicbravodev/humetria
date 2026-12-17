@@ -90,6 +90,17 @@ export type AttendanceSetup = {
     schedules: { done: number; total: number; pending: string[] };
     devices: { done: number; total: number };
     policy: { done: number; total: number };
+    /**
+     * Who has a CURP, which the registro names each person by (Disposición Cuarta, fr. III): up to five names that lack
+     * it, and the date the company's size puts on it (Transitorio Segundo) with the days left; no date up to 10 people.
+     */
+    identity: {
+        done: number;
+        total: number;
+        pending: string[];
+        due: string | null;
+        daysToDue: number | null;
+    };
     /** Zones smaller than the accuracy the policy accepts, one per center, five at most. */
     findings: {
         center: { id: string; name: string };
