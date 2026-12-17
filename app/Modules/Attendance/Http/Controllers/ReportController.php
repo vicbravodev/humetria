@@ -10,6 +10,7 @@ use App\Modules\Attendance\Data\AuthorityRow;
 use App\Modules\Attendance\Http\Requests\ReportRequest;
 use App\Modules\Attendance\Support\AuthorityCsv;
 use App\Modules\Attendance\Support\AuthorityJson;
+use App\Modules\Attendance\Support\AuthorityPdf;
 use App\Modules\Attendance\Support\PanelScope;
 use App\Modules\Attendance\Support\PrintableReport;
 use App\Modules\Attendance\Support\ReportPages;
@@ -84,7 +85,9 @@ final readonly class ReportController
             $ids = in_array($person, $ids, true) ? [$person] : abort(404);
         }
 
-        $rows = $report->rowsOf($ids, $center->id, $from, $to)->values()->all();
+        // For the authority: each person with their CURP (Disposiciones de la STPS, Cuarta III).
+        $rows = $report->rowsOf($ids, $center->id, $from, $to, identified: true)->values()->all();
+        $employer = $this->workCenters->profile($center->id) ?? abort(404);
         $markIds = array_merge([], ...array_map(fn (AuthorityRow $row): array => array_column($row->marks, 'id'), $rows));
         $sheet = PrintableReport::of($rows, $report->markKinds($markIds));
         abort_if($person !== null && $sheet['people'] === [], 404);
@@ -95,6 +98,8 @@ final readonly class ReportController
             'brand' => $this->branding->current(),
             'company' => $this->companies->current()->tradeName,
             'center' => $center->name,
+            'employer' => $employer,
+            'registration' => AuthorityPdf::registration($employer->employerRegistration),
             'period' => PrintableReport::period($from, $to),
             'timezone' => $this->timezones->label($zone),
             'generatedAt' => CarbonImmutable::now($zone)->format('d/m/Y H:i'),
