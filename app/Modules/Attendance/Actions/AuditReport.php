@@ -26,20 +26,25 @@ final readonly class AuditReport
      * log then (completed()), not to a second audit entry.
      *
      * @param  'view'|'export'|'print'  $action
+     * @param  'csv'|'json'|'pdf'  $format  the file of a download
      */
-    public function handle(string $action, string $workCenterId, CarbonImmutable $from, CarbonImmutable $to, ?int $rows = null, ?string $employeeId = null): AuditEntry
+    public function handle(string $action, string $workCenterId, CarbonImmutable $from, CarbonImmutable $to, ?int $rows = null, ?string $employeeId = null, string $format = 'csv'): AuditEntry
     {
         $person = $employeeId === null ? [] : ['employee_id' => $employeeId];
 
         return $this->record($action === 'view'
             ? [...self::ids('view', $workCenterId, $from, $to), 'rows' => $rows ?? 0, 'format' => 'page']
-            : [...self::ids($action, $workCenterId, $from, $to), ...$person, 'format' => $action === 'print' ? 'print' : 'csv']);
+            : [...self::ids($action, $workCenterId, $from, $to), ...$person, 'format' => $action === 'print' ? 'print' : $format]);
     }
 
-    /** The download's end: the same ids with the rows that went out. */
-    public function completed(string $workCenterId, CarbonImmutable $from, CarbonImmutable $to, int $rows): void
+    /**
+     * The download's end: the same ids with the rows that went out.
+     *
+     * @param  'csv'|'json'|'pdf'  $format
+     */
+    public function completed(string $workCenterId, CarbonImmutable $from, CarbonImmutable $to, int $rows, string $format = 'csv'): void
     {
-        Log::info('attendance.report_exported', [...self::ids('export', $workCenterId, $from, $to), 'format' => 'csv', 'rows' => $rows, 'completed' => true]);
+        Log::info('attendance.report_exported', [...self::ids('export', $workCenterId, $from, $to), 'format' => $format, 'rows' => $rows, 'completed' => true]);
     }
 
     /**

@@ -280,6 +280,7 @@ return [
         $left = [
             'tenant.attendance.places' => 'answers the address the page sends (a 422 bare)',
             'tenant.attendance.report.export' => 'exports the center and dates the page sends (a 422 bare)',
+            'tenant.attendance.report.json' => 'exports the center and dates the page sends (a 422 bare)',
             'tenant.attendance.report.print' => 'prints the center and dates the page sends (bare, back to the report)',
             'tenant.compensation.scenarios.compare' => 'compares the proposals the page sends (a 422 bare)',
             'tenant.compensation.quick.compare' => 'compares the proposals the page sends (a 422 bare)',

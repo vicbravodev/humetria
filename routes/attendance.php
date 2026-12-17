@@ -110,3 +110,4 @@ Route::put('admin/{tenant:slug}/attendance/schedules/{employee}', [ScheduleContr
 Route::get('admin/{tenant:slug}/attendance/report', [ReportController::class, 'show'])->where('tenant', $notReserved)->name('tenant.attendance.report');
 Route::get('admin/{tenant:slug}/attendance/report/print', [ReportController::class, 'print'])->where('tenant', $notReserved)->name('tenant.attendance.report.print');
 Route::get('admin/{tenant:slug}/attendance/report/export', [ReportController::class, 'export'])->where('tenant', $notReserved)->name('tenant.attendance.report.export');
+Route::get('admin/{tenant:slug}/attendance/report/json', [ReportController::class, 'json'])->where('tenant', $notReserved)->name('tenant.attendance.report.json');

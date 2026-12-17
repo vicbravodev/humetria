@@ -9,6 +9,7 @@ use App\Modules\Attendance\Actions\BuildAuthorityReport;
 use App\Modules\Attendance\Data\AuthorityRow;
 use App\Modules\Attendance\Http\Requests\ReportRequest;
 use App\Modules\Attendance\Support\AuthorityCsv;
+use App\Modules\Attendance\Support\AuthorityJson;
 use App\Modules\Attendance\Support\PanelScope;
 use App\Modules\Attendance\Support\PrintableReport;
 use App\Modules\Attendance\Support\ReportPages;
@@ -101,6 +102,20 @@ final readonly class ReportController
     /** The CSV, streamed row by row: never held whole in memory, never cached. */
     public function export(ReportRequest $request, BuildAuthorityReport $report, AuditReport $audit): StreamedResponse
     {
+        return $this->download($request, $report, $audit, 'csv');
+    }
+
+    /** The same rows as a JSON file another system loads (Disposiciones de la STPS, Séptima V), streamed entry by entry. */
+    public function json(ReportRequest $request, BuildAuthorityReport $report, AuditReport $audit): StreamedResponse
+    {
+        return $this->download($request, $report, $audit, 'json');
+    }
+
+    /**
+     * @param  'csv'|'json'  $format
+     */
+    private function download(ReportRequest $request, BuildAuthorityReport $report, AuditReport $audit, string $format): StreamedResponse
+    {
         $center = PanelScope::center($this->workCenters, $request->centerId()) ?? abort(404);
         $employer = $this->workCenters->profile($center->id) ?? abort(404);
         $from = $request->from();
@@ -109,19 +124,20 @@ final readonly class ReportController
 
         // Audited before the first row, so a download cut off halfway is on the trail; the rows go to the log at the end. A
         // client that leaves does not stop the stream midway, nor does the time limit.
-        return response()->streamDownload(function () use ($report, $audit, $center, $employer, $from, $to): void {
+        return response()->streamDownload(function () use ($report, $audit, $center, $employer, $from, $to, $format): void {
             ignore_user_abort(true);
             set_time_limit(0);
-            $audit->handle('export', $center->id, $from, $to);
+            $audit->handle('export', $center->id, $from, $to, format: $format);
             $out = fopen('php://output', 'wb');
 
             if ($out !== false) {
-                $rows = AuthorityCsv::write($report->handle($center->id, $from, $to), $out, $employer);
+                $days = $report->handle($center->id, $from, $to);
+                $rows = $format === 'json' ? AuthorityJson::write($days, $out, $employer, $from, $to) : AuthorityCsv::write($days, $out, $employer);
                 fclose($out);
-                $audit->completed($center->id, $from, $to, $rows);
+                $audit->completed($center->id, $from, $to, $rows, $format);
             }
-        }, "registro-jornada-{$slug}-{$from->toDateString()}-{$to->toDateString()}.csv", [
-            'Content-Type' => 'text/csv; charset=UTF-8',
+        }, "registro-jornada-{$slug}-{$from->toDateString()}-{$to->toDateString()}.{$format}", [
+            'Content-Type' => $format === 'json' ? 'application/json; charset=UTF-8' : 'text/csv; charset=UTF-8',
             'Cache-Control' => 'no-store',
         ]);
     }
