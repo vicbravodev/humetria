@@ -82,7 +82,7 @@ final readonly class SetupProgress
             'centers' => ['done' => count($names) - count($pending), 'total' => count($names), 'pending' => array_slice($pending, 0, self::LISTED)],
             'schedules' => ['done' => count($people) - count($unscheduled), 'total' => count($people), 'pending' => $this->names($unscheduled)],
             'devices' => ['done' => count($linked), 'total' => count($people)],
-            'identity' => ['done' => count($people) - count($withoutCurp), 'total' => count($people), 'pending' => $this->names($withoutCurp)],
+            'identity' => ['done' => count($people) - count($withoutCurp), 'total' => count($people), 'pending' => $this->names($withoutCurp), ...$this->due(count($people))],
             'policy' => ['done' => $policy->exists ? 1 : 0, 'total' => 1],
             'findings' => array_slice($findings, 0, self::LISTED),
         ];
@@ -91,9 +91,27 @@ final readonly class SetupProgress
     /** Whole days from today (in the company's time zone) to the deadline; none once it has come. */
     private function daysLeft(): int
     {
+        return $this->daysTo(self::DEADLINE);
+    }
+
+    /**
+     * The day the company's record must be complete by its size (ImplementationCalendar), and the days left to it; none
+     * for a micro company, which the calendar gives no day.
+     *
+     * @return array{due: string|null, daysToDue: int|null}
+     */
+    private function due(int $people): array
+    {
+        $due = ImplementationCalendar::dueFor($people);
+
+        return ['due' => $due, 'daysToDue' => $due === null ? null : $this->daysTo($due)];
+    }
+
+    private function daysTo(string $day): int
+    {
         $zone = $this->timezones->forTenant();
 
-        return max(0, (int) CarbonImmutable::now($zone)->startOfDay()->diffInDays(CarbonImmutable::parse(self::DEADLINE, $zone)));
+        return max(0, (int) CarbonImmutable::now($zone)->startOfDay()->diffInDays(CarbonImmutable::parse($day, $zone)));
     }
 
     /**

@@ -157,7 +157,14 @@ describe('the road to the first mark', function (): void {
 
         $identity = setupProps()['identity'];
 
-        expect($identity)->toBe(['done' => 1, 'total' => 3, 'pending' => ['Ana López', 'Elena Vega']]);
+        expect($identity)->toBe(['done' => 1, 'total' => 3, 'pending' => ['Ana López', 'Elena Vega'], 'due' => null, 'daysToDue' => null]);
+    });
+
+    it('gives the CURPs the day the company\'s size is due, and the days left to it in Mexico City (Transitorio Segundo)', function (): void {
+        EmployeeFactory::new()->count(8)->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id]);
+
+        // 8 November 2026 to 1 January 2030, a small company of 11.
+        expect(setupProps()['identity'])->toMatchArray(['total' => 11, 'due' => '2030-01-01', 'daysToDue' => 1150]);
     });
 
     it('names no one when everyone has a CURP', function (): void {
@@ -165,7 +172,7 @@ describe('the road to the first mark', function (): void {
             expect(resolve(IdentityDocuments::class)->record($person->id, new IdentityDocumentsData($curp, null, null))->status)->toBe('saved');
         }
 
-        expect(setupProps()['identity'])->toBe(['done' => 3, 'total' => 3, 'pending' => []]);
+        expect(setupProps()['identity'])->toBe(['done' => 3, 'total' => 3, 'pending' => [], 'due' => null, 'daysToDue' => null]);
     });
 
     it('counts the people with an active device, not one with only a revoked one', function (): void {
