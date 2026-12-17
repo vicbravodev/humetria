@@ -30,8 +30,9 @@ mutates(AttendanceController::class, AttendancePages::class, PanelScope::class);
 
 /** The queries of the overview, whatever the number of people, centers or marks (35: the page's schedules, for «Sin horario», the road to the first mark, and one for the absences of the page's people; one more: the zone of its week; one more: the marks made without a connection that need RH; three more: the people of the week, by their hire date
  * and the centers where they marked in it; six more: «Hoy», see TodayAtWork; one more: who marked on a visit today; one more: the company's policy, for the internal cap of each
- * person's base center, criterio 2.3). */
-const OVERVIEW_QUERIES = 47;
+ * person's base center, criterio 2.3; four more: in the road to the first mark, who has no CURP and a few of their names,
+ * Disposiciones de la STPS, Cuarta III). */
+const OVERVIEW_QUERIES = 51;
 
 /** What the last closed week adds when the one shown is under way: its people, answers, marks and days away. */
 const LAST_CLOSED_QUERIES = 10;

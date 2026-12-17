@@ -22,7 +22,7 @@ use Carbon\CarbonImmutable;
  * How far the company is from the first mark, for RH's «Puesta en marcha»: a person marks once their center has a zone
  * (and, when the policy asks for the QR on site, a screen that shows the code), they have a schedule and they linked their
  * phone, and the policy was reviewed; each person's CURP, which the record for the authority asks. A center in the field needs no zone nor screen. The registro is mandatory from 1 January 2027 (LFT art. 132-XXXIV). Only counts and
- * a few names: never a position, a device or an email. Six queries, whatever the number of centers or people.
+ * a few names: never a position, a device or an email. Ten queries, whatever the number of centers or people.
  */
 final readonly class SetupProgress
 {
