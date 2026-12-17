@@ -40,4 +40,10 @@ interface IdentityDocuments
      * @return list<string>
      */
     public function withoutCurp(array $employeeIds): array;
+
+    /**
+     * The CURP a document's text carries, uppercased and with its check digit right: RENAPO's constancia, read from its PDF.
+     * Null when it carries none, or two different ones (a birth certificate also has the parents'): nothing is guessed.
+     */
+    public function curpIn(string $text): ?string;
 }

@@ -21,7 +21,7 @@ use App\Modules\WorkerAccess\Data\WorkerIdentity;
  */
 final readonly class PortalOnboarding
 {
-    public function __construct(private Newcomers $people, private WorkCenters $centers, private IdentityDocuments $identity, private ContractSheet $sheet, private WorkerCredentials $keys, private FirstDay $firstDay) {}
+    public function __construct(private Newcomers $people, private WorkCenters $centers, private IdentityDocuments $identity, private ContractSheet $sheet, private WorkerCredentials $keys, private FirstDay $firstDay, private DocumentCurp $curp) {}
 
     /** The person's file in progress; null once it is complete or cancelled, or when they have none. */
     public static function openFile(string $employeeId): ?OnboardingFile
@@ -106,6 +106,8 @@ final readonly class PortalOnboarding
                 'rejection' => $document->rejection_reason === null ? null : ['reason' => $document->rejection_reason->label(), 'note' => $document->rejection_note],
             ])->values()->all(),
             'identity' => ['curp' => $identity?->curp, 'rfc' => $identity?->rfc, 'nss' => $identity?->nss],
+            // The CURP of the PDF they handed in, to find it written while they have none: they check it and save it.
+            'curpFromPdf' => $this->curp->forPerson($file->id, $identity?->curp),
             'contract' => [
                 'maritalStatus' => $contract?->marital_status,
                 'nationality' => $contract?->nationality,

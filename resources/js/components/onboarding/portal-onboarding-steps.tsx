@@ -32,7 +32,12 @@ export default function PortalOnboardingSteps({
         contract: contractSheet,
     });
     const [current, setCurrent] = useState(() => firstOpenStep(steps));
-    const form = useMyOnboardingForm(slug, page.identity, contract);
+    // Without a CURP on file, the field starts with the one read from the PDF they handed in: they check it and save it.
+    const form = useMyOnboardingForm(
+        slug,
+        { ...page.identity, curp: page.identity.curp ?? page.curpFromPdf },
+        contract,
+    );
     const go = (index: number) => {
         setCurrent(index);
         document.getElementById('my-step')?.scrollIntoView({ block: 'start' });
@@ -84,6 +89,7 @@ export default function PortalOnboardingSteps({
                         part={key}
                         data={form}
                         maritalStatuses={page.maritalStatuses}
+                        curpFromPdf={page.curpFromPdf}
                         onError={onError}
                         onSaved={() => go(current + 1)}
                     />

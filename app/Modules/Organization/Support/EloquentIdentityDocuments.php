@@ -111,6 +111,14 @@ final class EloquentIdentityDocuments implements IdentityDocuments
         return array_values(array_filter($ids, fn (string $id): bool => isset($missing[$id])));
     }
 
+    public function curpIn(string $text): ?string
+    {
+        preg_match_all('/(?<![A-Z\d])[A-Z\d]{18}(?![A-Z\d])/', mb_strtoupper($text), $found);
+        $curps = array_values(array_unique(array_filter($found[0], MexicanIds::validCurp(...))));
+
+        return count($curps) === 1 ? $curps[0] : null;
+    }
+
     private static function valid(string $field, string $value): bool
     {
         return match ($field) {

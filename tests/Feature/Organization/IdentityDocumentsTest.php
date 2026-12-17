@@ -182,3 +182,20 @@ it('says who of many people of the company has no CURP, in their order and in on
         ->and(DB::getQueryLog()[0]['query'])->not->toContain('"curp",')
         ->and($this->documents->withoutCurp([]))->toBe([]);
 });
+
+it('finds the CURP in the text of a document, even split from its label or in lowercase, and checks its digit', function (): void {
+    expect($this->documents->curpIn("CONSTANCIA DE LA CLAVE ÚNICA DE REGISTRO DE POBLACIÓN\nClave:\n".IDENTITY_CURP."\nNombre"))->toBe(IDENTITY_CURP)
+        ->and($this->documents->curpIn('clave: hegg560427mvzrrl04.'))->toBe(IDENTITY_CURP)
+        // The same CURP more than once, as RENAPO prints it on the page and in its QR legend, is still one.
+        ->and($this->documents->curpIn(IDENTITY_CURP.' … '.IDENTITY_CURP))->toBe(IDENTITY_CURP)
+        // A wrong check digit, or eighteen letters and digits that are no CURP, is none.
+        ->and($this->documents->curpIn('Clave: HEGG560427MVZRRL05'))->toBeNull()
+        ->and($this->documents->curpIn('Folio: ABCD1234EFGH567890'))->toBeNull()
+        // Glued to more letters it is part of something else.
+        ->and($this->documents->curpIn('X'.IDENTITY_CURP))->toBeNull()
+        ->and($this->documents->curpIn(''))->toBeNull();
+});
+
+it('finds no CURP in a text that has two different ones, as a birth certificate with the parents\' does', function (): void {
+    expect($this->documents->curpIn('Registrado: '.IDENTITY_CURP.' Padre: GODE561231HDFRRN00'))->toBeNull();
+});

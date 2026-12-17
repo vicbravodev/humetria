@@ -10,6 +10,7 @@ export default function PortalTextField({
     numeric = false,
     capitals = false,
     maxLength,
+    help,
     onChange,
 }: {
     id: string;
@@ -19,10 +20,12 @@ export default function PortalTextField({
     numeric?: boolean;
     capitals?: boolean;
     maxLength?: number;
+    /** A line under the field, such as where its value came from. */
+    help?: string | undefined;
     onChange: (value: string) => void;
 }) {
     return (
-        <PortalField id={id} label={label} error={error}>
+        <PortalField id={id} label={label} help={help} error={error}>
             <Input
                 id={id}
                 value={value}

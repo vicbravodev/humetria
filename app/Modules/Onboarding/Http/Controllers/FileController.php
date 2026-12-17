@@ -7,6 +7,7 @@ namespace App\Modules\Onboarding\Http\Controllers;
 use App\Modules\Onboarding\Actions\OpenOnboardingFile;
 use App\Modules\Onboarding\Http\Requests\OpenFileRequest;
 use App\Modules\Onboarding\Models\OnboardingFile;
+use App\Modules\Onboarding\Support\DocumentCurp;
 use App\Modules\Onboarding\Support\FilePages;
 use App\Modules\Organization\Contracts\Newcomers;
 use App\Modules\Organization\Data\NewcomerEntry;
@@ -33,11 +34,13 @@ final readonly class FileController
         ]);
     }
 
-    public function show(mixed $tenant, string $file, FilePages $pages): Response
+    public function show(mixed $tenant, string $file, FilePages $pages, DocumentCurp $curp): Response
     {
         return Inertia::render('onboarding/file', [
             ...$pages->show($found = OnboardingFile::query()->findOrFail($file)),
             'canReview' => Gate::allows('review-onboarding-documents'),
+            // The CURP read from its PDF, next to the one on file: as the contract, only for whoever reviews the documents.
+            'curpReading' => Gate::allows('review-onboarding-documents') ? $curp->reading($found) : null,
             // The contract holds the person's CURP, RFC and address: only whoever reviews the documents opens it.
             'contractUrl' => Gate::allows('review-onboarding-documents') ? route('tenant.onboarding.contract.show', [$tenant, $found->id]) : null,
         ]);

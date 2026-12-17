@@ -1,6 +1,6 @@
 # Criterios de aplicación de la reforma de jornada y registro electrónico en Humetría
 
-Versión 0.22 · 16 de diciembre de 2026 · Base: Decreto DOF 01/05/2026 que reforma la Ley Federal del Trabajo
+Versión 0.23 · 17 de diciembre de 2026 · Base: Decreto DOF 01/05/2026 que reforma la Ley Federal del Trabajo
 «en materia de reducción de la jornada laboral» (texto literal en [`fuentes/`](fuentes/README.md)).
 
 Este documento explica **cómo aplica Humetría la reforma y por qué**. Manda sobre cualquier otro documento del
@@ -601,6 +601,10 @@ de la empresa: «Datos legales» y el diálogo del centro) y, de cada persona, s
 **o** registro patronal: con el RFC basta, y sin registro el reporte se descarga igual y dice «Sin registro patronal». Una
 persona sin CURP dice «Sin registrar»; la puesta en marcha (paso 5, con un aviso arriba) y Humi la cuentan como pendiente,
 con la fecha que el Transitorio segundo fija por el tamaño de la empresa (9.2); Humi solo da el conteo, nunca quién.
+La CURP se captura en la ficha de la persona (Empleados, con el filtro «Sin CURP»), en la columna `curp` del CSV de
+importación, o la escribe la persona en «Mi ingreso». Del PDF del documento «CURP» de su expediente (con texto, como lo da
+RENAPO; nunca de una foto ni con IA) se lee la CURP: RH la ve junto a la registrada y la guarda con un clic, y «Mi ingreso»
+la deja escrita para que la persona la revise; nada se guarda solo (2026-12-17).
 **Los archivos** (Séptima V, decisión del dueño, 2026-12-16): CSV, JSON (mismas filas, para cargarlo en otro sistema) y PDF.
 El PDF lo prepara el servidor en segundo plano (un centro de cientos de personas no cabe en una petición), solo para un
 periodo que cabe en pantalla (hasta 93 días; uno más largo se descarga en CSV o JSON), para quien lo pidió y durante 24
@@ -670,7 +674,7 @@ al llegar a producción, el estado pasa a «cumple»):
 | Tercera | entregar a la autoridad el documento electrónico con los datos de la Cuarta | 6.1 | parcial | los datos de la Cuarta en el reporte: hechos (PR 1, por llegar a producción) |
 | Cuarta I | fecha, inicio y fin, horas ordinarias y extra, incidencias, descansos | 2, 3, 6.1 | parcial | incidencias más allá de vacaciones y permiso, días sin marca, pausas con inicio y fin (PR 2) |
 | Cuarta II | nombre o razón social, RFC o registro patronal del patrón | 6.1 | parcial | razón social, RFC y registro patronal por centro en el CSV, el JSON y el PDF: hechos (PR 1, por llegar a producción) |
-| Cuarta III | nombre, CURP y puesto de la persona | 6.1 | parcial | CURP en el CSV, el JSON, el PDF y la hoja impresa, y pendiente con su fecha en la puesta en marcha y en Humi: hecho; capturarla en la ficha, el CSV de importación y el PDF de la CURP (PR 1) |
+| Cuarta III | nombre, CURP y puesto de la persona | 6.1 | cumple | CURP en el CSV, el JSON, el PDF y la hoja impresa, y pendiente con su fecha en la puesta en marcha y en Humi; se captura en la ficha, el CSV de importación y «Mi ingreso», y se lee del PDF de la CURP del expediente (2026-12-17) |
 | Quinta | excepciones por tamaño y actividad | 1.2, 4.1, 4.4 | falta | clasificación y excepciones por grupo (PR 3) |
 | Sexta | consulta y aclaración en 15 días desde el registro | 5.2, 5.4, 8.1 | cumple | la persona corrige hasta 35 días atrás (`RequestCorrection::MAX_AGE_DAYS`); plazo de respuesta de RH, ver 9.4 (PR 8) |
 | Séptima I | fecha y hora exactas automáticas | 3.3 | cumple | |
@@ -901,4 +905,5 @@ de esa pantalla se ajusta con el PR 3.
   cada una contra los criterios, con las decisiones del plan aprobado por el dueño. **Encabezado**: ya no se espera a la STPS.
   No cambia ningún comportamiento: 1.2, 4.1 y 4.4 siguen como están hasta el PR 3.
 - 2026-12-16 · v0.21 · **5.4**, «Lo que respondió cada persona» (decisión del dueño, 2026-12-16): cada respuesta a una semana se guarda además en un registro de solo inserción. **9.3**: Séptima III y Novena pasan a «cumple».
+- 2026-12-17 · v0.23 · **6.1**: dónde se captura la CURP (ficha, CSV, «Mi ingreso») y su lectura del PDF del expediente. **9.3**: Cuarta III, al día.
 - 2026-12-16 · v0.22 · **6.1**, «Quién es el patrón y quién la persona» y «Los archivos» (decisiones del dueño, 2026-12-16): razón social, RFC, registro patronal y CURP en el reporte; JSON y PDF preparado en el servidor con folio y huella. **9.3**: Tercera, Cuarta II y III y Séptima V, al día.
