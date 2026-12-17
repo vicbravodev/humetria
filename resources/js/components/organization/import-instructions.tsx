@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { Check } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { index as workCentersIndex } from '@/routes/tenant/work-centers';
 
@@ -23,7 +24,11 @@ const OPTIONAL_COLUMNS = [
     ['Grupo', 'grupo'],
     ['Estado', 'estado'],
     ['Jefe directo', 'jefe'],
+    ['CURP', 'curp'],
 ];
+
+/** The optional column this release adds: marked so who already has a template knows to bring it. */
+const NEW_COLUMN = 'curp';
 
 /** How to fill the CSV: its columns and the rules of each, with the work centers it can name. */
 export default function ImportInstructions({
@@ -35,7 +40,7 @@ export default function ImportInstructions({
 }) {
     const tenantSlug = useTenantSlug();
     return (
-        <aside className="grid gap-4 card p-6">
+        <aside data-test="import-instructions" className="grid gap-4 card p-6">
             <h2 className="text-card-title">Cómo llenarlo</h2>
             <ul className="-mt-2 divide-y">
                 {COLUMNS.map(([label, column]) => (
@@ -52,7 +57,14 @@ export default function ImportInstructions({
             <ul className="-mt-2 divide-y">
                 {OPTIONAL_COLUMNS.map(([label, column]) => (
                     <li key={column} className="flex items-center gap-2 py-2">
-                        <span className="flex-1 text-sm">{label}</span>
+                        <span className="flex-1 text-sm">
+                            {label}
+                            {column === NEW_COLUMN && (
+                                <Badge variant="secondary" className="ml-2">
+                                    Nueva
+                                </Badge>
+                            )}
+                        </span>
                         <span className="text-caption text-muted-foreground">
                             {column}
                         </span>
@@ -89,6 +101,12 @@ export default function ImportInstructions({
                     Jefe: su número de empleado o, si no tiene, su correo; puede
                     ser otra fila del archivo, en cualquier orden. Vacío, la
                     persona queda sin jefe.
+                </li>
+                <li>
+                    CURP: 18 caracteres, como la da RENAPO. Se revisa su dígito
+                    verificador y que no sea de otra persona. La pide el
+                    registro de jornada para la autoridad (Disposición Cuarta,
+                    fr. III); vacía, la registrada no se toca.
                 </li>
                 <li>
                     Quien ya esté (por número de empleado o, si no tiene, por

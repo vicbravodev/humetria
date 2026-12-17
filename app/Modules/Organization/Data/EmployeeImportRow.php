@@ -17,6 +17,7 @@ final readonly class EmployeeImportRow
      * @param  list<array{label: string, before: string, after: string}>  $changes  what an update changes, field by field; none for a person who is added.
      * @param  list<string>  $warnings  what the row leaves incomplete without making it wrong, so the file still imports.
      * @param  bool  $inactive  it updates someone dado de baja: the import leaves them so, unless HR brings them back.
+     * @param  'added'|'replaced'|null  $curpChange  what the row's CURP does to the person's: adds it, replaces another, or nothing.
      */
     public function __construct(
         public EmployeeData $data,
@@ -27,5 +28,6 @@ final readonly class EmployeeImportRow
         public array $changes = [],
         public array $warnings = [],
         public bool $inactive = false,
+        public ?string $curpChange = null,
     ) {}
 }

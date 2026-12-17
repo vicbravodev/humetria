@@ -16,7 +16,7 @@ mutates(PlanEmployeeImport::class, EmployeeCsv::class, ImportChanges::class);
 
 const MANAGER_HEADER = 'nombre,correo,celular,genero,centro_de_trabajo,area,puesto,numero_de_empleado,fecha_de_ingreso,jefe';
 
-const TEMPLATE_HEADER = 'nombre,correo,celular,genero,centro_de_trabajo,area,puesto,numero_de_empleado,categoria,nivel,fecha_de_ingreso,grupo,estado,jefe';
+const TEMPLATE_HEADER = 'nombre,correo,celular,genero,centro_de_trabajo,area,puesto,numero_de_empleado,categoria,nivel,fecha_de_ingreso,grupo,estado,jefe,curp';
 
 beforeEach(function (): void {
     $this->tenant = Tenant::factory()->create();
@@ -34,7 +34,7 @@ function managerPlan(array $rows, string $header = MANAGER_HEADER): EmployeeImpo
 it('offers a template with every column the import reads: pay scale, hire date, group, state and manager', function (): void {
     $template = $this->actingAs($this->owner)->get(route('tenant.employees.import.template', $this->tenant))->assertOk()->getContent();
 
-    expect($template)->toBe("\u{FEFF}".TEMPLATE_HEADER."\nLaura Ruiz,laura@empresa.mx,55 8765 4321,Mujer,Planta,Producción,Supervisora,A-000,Supervisión,B,2022-01-10,Confianza,Querétaro,\nAna López,ana@empresa.mx,55 1234 5678,Mujer,Planta,Producción,Operadora,A-001,Operativo,A,2024-03-15,Sindicalizado,Querétaro,A-000\nCarlos Méndez,carlos@empresa.mx,55 2345 6789,Hombre,Planta,Almacén,Montacarguista,A-002,Operativo,B,15/08/2023,Sindicalizado,QUE,A-000\nSam Torres,,55 3456 7890,Otro,Planta,Calidad,Inspector,A-003,,,,,,\n")
+    expect($template)->toBe("\u{FEFF}".TEMPLATE_HEADER."\nLaura Ruiz,laura@empresa.mx,55 8765 4321,Mujer,Planta,Producción,Supervisora,A-000,Supervisión,B,2022-01-10,Confianza,Querétaro,,HEGG560427MVZRRL04\nAna López,ana@empresa.mx,55 1234 5678,Mujer,Planta,Producción,Operadora,A-001,Operativo,A,2024-03-15,Sindicalizado,Querétaro,A-000,\nCarlos Méndez,carlos@empresa.mx,55 2345 6789,Hombre,Planta,Almacén,Montacarguista,A-002,Operativo,B,15/08/2023,Sindicalizado,QUE,A-000,\nSam Torres,,55 3456 7890,Otro,Planta,Calidad,Inspector,A-003,,,,,,,\n")
         ->and(EmployeeCsv::COLUMNS)->toBe(explode(',', TEMPLATE_HEADER));
 });
 

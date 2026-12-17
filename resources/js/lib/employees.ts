@@ -27,6 +27,8 @@ export type EmployeeImportSummary = {
     warnings?: { row: number; messages: string[] }[];
     /** People dados de baja the file updates: they stay so unless HR picks them to come back; absent when there are none. */
     inactive?: { row: number; id: string; name: string }[];
+    /** How many people the file gives a CURP they lacked, and how many a different one; absent when it changes none. */
+    curp?: { added: number; replaced: number };
 };
 
 /** What a file changes in one person who already exists: each field with its before and after. */
