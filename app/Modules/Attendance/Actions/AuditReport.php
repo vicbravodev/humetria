@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Log;
 
 /**
  * Who saw or took the report for the authority (criterio 6.1, a sensitive action): to the audit trail and the log as
- * `attendance.report_exported`, with the center's id, the period, the rows and how (`view` on the page, `export` as CSV, `print` as the sheet).
+ * `attendance.report_exported`, with the center's id, the period, the rows and how (`view` on the page, `export` as CSV, JSON or the PDF with its folio, `print` as the sheet).
  * Never a name, a search, a reason or a position. The page is written whatever page, search or filter opens it, once per
  * person, center and period every 30 minutes (ReportController): turning its pages or filtering it writes nothing more. A
  * download is written before its first row and its row count logged at its end.
@@ -27,14 +27,15 @@ final readonly class AuditReport
      *
      * @param  'view'|'export'|'print'  $action
      * @param  'csv'|'json'|'pdf'  $format  the file of a download
+     * @param  string|null  $folio  the folio of a PDF prepared in the background, which the download hands out
      */
-    public function handle(string $action, string $workCenterId, CarbonImmutable $from, CarbonImmutable $to, ?int $rows = null, ?string $employeeId = null, string $format = 'csv'): AuditEntry
+    public function handle(string $action, string $workCenterId, CarbonImmutable $from, CarbonImmutable $to, ?int $rows = null, ?string $employeeId = null, string $format = 'csv', ?string $folio = null): AuditEntry
     {
         $person = $employeeId === null ? [] : ['employee_id' => $employeeId];
 
         return $this->record($action === 'view'
             ? [...self::ids('view', $workCenterId, $from, $to), 'rows' => $rows ?? 0, 'format' => 'page']
-            : [...self::ids($action, $workCenterId, $from, $to), ...$person, 'format' => $action === 'print' ? 'print' : $format]);
+            : [...self::ids($action, $workCenterId, $from, $to), ...$person, 'format' => $action === 'print' ? 'print' : $format, ...($folio === null ? [] : ['folio' => $folio])]);
     }
 
     /**

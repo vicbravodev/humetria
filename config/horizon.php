@@ -100,6 +100,7 @@ return [
         'redis:default' => 60,
         'redis:whatsapp' => 60,
         'redis-long:conversations' => 600,
+        'redis-long:reports' => 600,
     ],
 
     /*
@@ -252,6 +253,19 @@ return [
             'timeout' => 300,
             'nice' => 0,
         ],
+        // The PDFs of the report for the authority (up to 300 s and a few hundred MB each with dompdf), one at a time.
+        'supervisor-reports' => [
+            'connection' => 'redis-long',
+            'queue' => ['reports'],
+            'balance' => false,
+            'maxProcesses' => 1,
+            'maxTime' => 0,
+            'maxJobs' => 0,
+            'memory' => 512,
+            'tries' => 1,
+            'timeout' => 330,
+            'nice' => 0,
+        ],
     ],
 
     'environments' => [
@@ -264,6 +278,7 @@ return [
             'supervisor-demo' => [],
             'supervisor-whatsapp' => [],
             'supervisor-conversations' => [],
+            'supervisor-reports' => [],
         ],
 
         // The same supervisors as production, smaller: staging shares the server with it.
@@ -274,6 +289,7 @@ return [
             'supervisor-demo' => [],
             'supervisor-whatsapp' => [],
             'supervisor-conversations' => [],
+            'supervisor-reports' => [],
         ],
 
         'local' => [
@@ -283,6 +299,7 @@ return [
             'supervisor-demo' => [],
             'supervisor-whatsapp' => [],
             'supervisor-conversations' => [],
+            'supervisor-reports' => [],
         ],
     ],
 

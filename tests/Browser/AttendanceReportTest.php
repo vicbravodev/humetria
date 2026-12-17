@@ -54,7 +54,8 @@ it('shows RH the report of a center\'s week: its figures, each person\'s days an
 
     visitPage('attendance/report', "{$url}/attendance/report?center={$plant->id}", $dark, $mobile)
         ->assertSee('Reporte para la autoridad')
-        ->assertSee('Descargar CSV')
+        ->assertSee('Imprimir')
+        ->assertSee('Descargar')
         ->assertSee('Ana López')
         // Persona → semana → día: everyone arrives folded; each person opens with a click on their row.
         ->click('button:has-text("Ana López")')
@@ -197,14 +198,30 @@ it('fits a person with a long name and long notices on a phone: the download, th
     visitPage('attendance/report', "{$url}/attendance/report?center={$plant->id}", $dark, true)
         ->assertSee('Juan Carlos Garza Villarreal')
         ->assertScript('() => document.documentElement.scrollWidth <= window.innerWidth', true)
-        ->assertScript('() => { const csv = [...document.querySelectorAll("a")].find((link) => link.textContent.includes("Descargar CSV")).getBoundingClientRect(); return csv.left >= 0 && csv.right <= window.innerWidth; }', true)
+        ->assertScript('() => { const download = document.querySelector("[data-test=report-downloads]").getBoundingClientRect(); return download.left >= 0 && download.right <= window.innerWidth; }', true)
         // The name breaks between words at most once: two lines, never one word a line.
         ->assertScript('() => { const name = [...document.querySelectorAll("button span")].find((span) => span.textContent === "Juan Carlos Garza Villarreal"); return name.getBoundingClientRect().height <= 2 * parseFloat(getComputedStyle(name).lineHeight) + 1; }', true)
         // Every notice of the row shows whole: nothing cut by its box.
         ->assertScript('() => { const row = [...document.querySelectorAll("button")].find((button) => button.textContent.includes("Juan Carlos Garza Villarreal")).parentElement; const notices = [...row.querySelectorAll("*")].filter((box) => box.textContent.includes("(art.") && ![...box.children].some((child) => child.textContent.includes("(art."))); return notices.length >= 2 && notices.every((box) => box.scrollHeight <= box.clientHeight + 1 && box.scrollWidth <= box.clientWidth + 1); }', true);
 })->with(['light' => [false], 'dark' => [true]]);
 
-it('offers only the CSV for a period too long for the screen, saying why', function (): void {
+it('asks for the PDF from «Descargar» and says it is being prepared, while the page goes on', function (): void {
+    Illuminate\Support\Facades\Queue::fake();
+    [$url, $plant] = reportPanel();
+
+    visitPage('attendance/report', "{$url}/attendance/report?center={$plant->id}")
+        ->click('[data-test="report-downloads"]')
+        ->click('[role="menuitem"]:has-text("PDF")')
+        ->waitForText('Preparando el PDF')
+        ->assertSee('te avisamos aquí y por correo cuando esté listo')
+        ->assertSee('Ana López')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+
+    Illuminate\Support\Facades\Queue::assertPushed(App\Modules\Attendance\Jobs\PrepareReportPdf::class, 1);
+});
+
+it('offers only the CSV and the JSON for a period too long for the screen, saying why', function (): void {
     [$url, $plant] = reportPanel();
 
     visit("{$url}/attendance/report?center={$plant->id}&from=2026-01-01&to=2026-06-30")
@@ -216,6 +233,7 @@ it('offers only the CSV for a period too long for the screen, saying why', funct
         ->assertDontSee('Abrir el reporte de un centro queda en la bitácora')
         ->assertDontSee('con cualquier página, búsqueda o filtro')
         ->assertAttributeContains('section[data-slot="empty-state"] a:has-text("Descargar CSV")', 'href', "/attendance/report/export?center={$plant->id}&from=2026-01-01&to=2026-06-30")
+        ->assertAttributeContains('section[data-slot="empty-state"] a:has-text("Descargar JSON")', 'href', "/attendance/report/json?center={$plant->id}&from=2026-01-01&to=2026-06-30")
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
 });
@@ -248,7 +266,11 @@ it('takes RH from the sidebar to the report, a center and its days, with the CSV
         ->waitForText('Día por día')
         ->assertSee('Ana López')
         ->assertSee('Bob Díaz')
-        ->assertAttributeContains('a:has-text("Descargar CSV")', 'href', "/attendance/report/export?center={$plant->id}")
+        // One «Descargar» holds the three files (Séptima V): the CSV and the JSON at once, the PDF prepared in the background.
+        ->click('[data-test="report-downloads"]')
+        ->assertAttributeContains('[role="menuitem"]:has-text("CSV")', 'href', "/attendance/report/export?center={$plant->id}")
+        ->assertAttributeContains('[role="menuitem"]:has-text("JSON")', 'href', "/attendance/report/json?center={$plant->id}")
+        ->assertSee('Para entregar a la autoridad o imprimir. Con folio.')
         ->assertNoJavaScriptErrors()
         ->assertScript(cspViolations(), '[]');
 });

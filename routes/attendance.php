@@ -21,6 +21,7 @@ use App\Modules\Attendance\Http\Controllers\PersonController;
 use App\Modules\Attendance\Http\Controllers\PlaceController;
 use App\Modules\Attendance\Http\Controllers\PolicyController;
 use App\Modules\Attendance\Http\Controllers\ReportController;
+use App\Modules\Attendance\Http\Controllers\ReportPdfController;
 use App\Modules\Attendance\Http\Controllers\ScheduleController;
 use App\Modules\Attendance\Http\Controllers\WeekResolutionController;
 use App\Modules\Attendance\Http\Controllers\ZoneController;
@@ -111,3 +112,6 @@ Route::get('admin/{tenant:slug}/attendance/report', [ReportController::class, 's
 Route::get('admin/{tenant:slug}/attendance/report/print', [ReportController::class, 'print'])->where('tenant', $notReserved)->name('tenant.attendance.report.print');
 Route::get('admin/{tenant:slug}/attendance/report/export', [ReportController::class, 'export'])->where('tenant', $notReserved)->name('tenant.attendance.report.export');
 Route::get('admin/{tenant:slug}/attendance/report/json', [ReportController::class, 'json'])->where('tenant', $notReserved)->name('tenant.attendance.report.json');
+// The PDF (Séptima V): asked here and prepared in the background; downloaded within 24 hours by whoever asked.
+Route::post('admin/{tenant:slug}/attendance/report/pdf', [ReportPdfController::class, 'store'])->where('tenant', $notReserved)->name('tenant.attendance.report.pdf');
+Route::get('admin/{tenant:slug}/attendance/report/pdf/{pdf}', [ReportPdfController::class, 'download'])->where('tenant', $notReserved)->whereUuid('pdf')->name('tenant.attendance.report.pdf.download');

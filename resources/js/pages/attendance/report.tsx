@@ -1,10 +1,11 @@
 import { Head, setLayoutProps } from '@inertiajs/react';
-import { FileDown, MapPin, Printer } from 'lucide-react';
+import { MapPin } from 'lucide-react';
 import ReportBody from '@/components/attendance/report-body';
+import ReportDownloads from '@/components/attendance/report-downloads';
 import ReportFilters from '@/components/attendance/report-filters';
 import ReportLegend from '@/components/attendance/report-legend';
+import ReportPdfStatus from '@/components/attendance/report-pdf-status';
 import PageHeader from '@/components/humetria/page-header';
-import { Button } from '@/components/ui/button';
 import { attendanceTrail } from '@/lib/attendance/trail';
 import { weekTitle } from '@/lib/attendance/week-text';
 import type { AttendanceReportProps } from '@/types';
@@ -14,7 +15,7 @@ import type { AttendanceReportProps } from '@/types';
  * period's figures, the people page by page): every day of every person in one center and a period, to hand over.
  */
 export default function AttendanceReport(props: AttendanceReportProps) {
-    const { center, period, exportUrl, printUrl, longPeriod } = props;
+    const { center, period, exportUrl, printUrl, longPeriod, pdf } = props;
     setLayoutProps({
         breadcrumbs: attendanceTrail('Reporte para la autoridad'),
     });
@@ -38,28 +39,21 @@ export default function AttendanceReport(props: AttendanceReportProps) {
                 >
                     {/* The header's own row of actions wraps them on a phone: no row of ours that would not. */}
                     {exportUrl !== null && (
-                        <>
-                            {printUrl !== null && (
-                                <Button asChild variant="outline">
-                                    <a
-                                        href={printUrl}
-                                        target="_blank"
-                                        rel="noreferrer"
-                                    >
-                                        <Printer aria-hidden />
-                                        Imprimir o guardar PDF
-                                    </a>
-                                </Button>
-                            )}
-                            <Button asChild>
-                                <a href={exportUrl} download>
-                                    <FileDown aria-hidden />
-                                    Descargar CSV
-                                </a>
-                            </Button>
-                        </>
+                        <ReportDownloads
+                            printUrl={printUrl}
+                            exportUrl={exportUrl}
+                            jsonUrl={props.jsonUrl}
+                            pdfUrl={props.pdfUrl}
+                        />
                     )}
                 </PageHeader>
+                {pdf !== null && (
+                    <ReportPdfStatus
+                        pdf={pdf}
+                        pdfUrl={props.pdfUrl}
+                        period={period}
+                    />
+                )}
                 <ReportFilters
                     center={center}
                     period={period}

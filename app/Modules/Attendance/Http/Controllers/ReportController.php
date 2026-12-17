@@ -13,10 +13,12 @@ use App\Modules\Attendance\Support\AuthorityJson;
 use App\Modules\Attendance\Support\PanelScope;
 use App\Modules\Attendance\Support\PrintableReport;
 use App\Modules\Attendance\Support\ReportPages;
+use App\Modules\Attendance\Support\ReportPdfs;
 use App\Modules\Tenancy\Contracts\Companies;
 use App\Modules\Tenancy\Contracts\CompanyBranding;
 use App\Modules\Tenancy\Contracts\Timezones;
 use App\Modules\Tenancy\Contracts\WorkCenters;
+use App\Modules\Tenancy\Data\WorkCenterSummary;
 use App\Support\PrintedDocument;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
@@ -47,6 +49,12 @@ final readonly class ReportController
         $center = PanelScope::center($this->workCenters, $request->centerId());
         [$from, $to] = $request->hasPeriod() ? [$request->from(), $request->to()] : ReportPages::lastWeek($center === null ? $this->timezones->forTenant() : $this->timezones->forCenter($center->id));
         $onlyDownload = $request->onlyDownload();
+
+        // The page's poll while a PDF is prepared asks only for its state: the report is not read again, nor is it a view.
+        if ($center !== null && $request->header('X-Inertia-Partial-Component') === 'attendance/report' && $request->header('X-Inertia-Partial-Data') === 'pdf') {
+            return Inertia::render('attendance/report', ['pdf' => self::pdf($request, $center, $from, $to)]);
+        }
+
         $page = $pages->show($request->tenantSlug(), $center, $from, $to, $request->string('q')->trim()->limit(100, '')->toString(), $onlyDownload ? $request->days() : null, $request->show());
 
         // Any page, search or filter is the view; turning the pages of the same report or filtering it soon after is not a new one.
@@ -54,7 +62,7 @@ final readonly class ReportController
             $audit->handle('view', $center->id, $from, $to, $pages->days($page));
         }
 
-        return Inertia::render('attendance/report', $page);
+        return Inertia::render('attendance/report', [...$page, 'pdf' => $center === null ? null : self::pdf($request, $center, $from, $to)]);
     }
 
     /**
@@ -97,6 +105,17 @@ final readonly class ReportController
             'individual' => $person !== null,
             'report' => $sheet,
         ]);
+    }
+
+    /**
+     * The last PDF this person asked for this center and period (Séptima V), polled by the page while it is prepared; none
+     * for a period too long for it.
+     *
+     * @return array{status: string, folio: string|null, pages: int|null, expiresAt: string|null, downloadUrl: string|null}|null
+     */
+    private static function pdf(ReportRequest $request, WorkCenterSummary $center, CarbonImmutable $from, CarbonImmutable $to): ?array
+    {
+        return $request->onlyDownload() ? null : ReportPdfs::state($request->tenantSlug(), ($request->user() ?? abort(401))->id, $center->id, $from, $to);
     }
 
     /** The CSV, streamed row by row: never held whole in memory, never cached. */

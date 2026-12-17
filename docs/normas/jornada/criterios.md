@@ -1,6 +1,6 @@
 # Criterios de aplicación de la reforma de jornada y registro electrónico en Humetría
 
-Versión 0.21 · 16 de diciembre de 2026 · Base: Decreto DOF 01/05/2026 que reforma la Ley Federal del Trabajo
+Versión 0.22 · 16 de diciembre de 2026 · Base: Decreto DOF 01/05/2026 que reforma la Ley Federal del Trabajo
 «en materia de reducción de la jornada laboral» (texto literal en [`fuentes/`](fuentes/README.md)).
 
 Este documento explica **cómo aplica Humetría la reforma y por qué**. Manda sobre cualquier otro documento del
@@ -595,6 +595,19 @@ de permiso se cuentan aparte (trabajados o no); un día sin marcas no cuenta ent
 esperan conformidad. Un día con marcas estando ausente sigue diciendo «Marcó durante una ausencia»; no se bloquea ni se
 avisa al marcar (decisión del dueño, 2026-12-01).
 
+**Quién es el patrón y quién la persona** (Disposiciones de la STPS, Cuarta II y III; decisión del dueño, 2026-12-16): el
+reporte lleva la razón social y el RFC de la empresa, el registro patronal del IMSS del centro (el suyo o, si no tiene, el
+de la empresa: «Datos legales» y el diálogo del centro) y, de cada persona, su nombre, CURP y puesto. La Cuarta II pide RFC
+**o** registro patronal: con el RFC basta, y sin registro el reporte se descarga igual y dice «Sin registro patronal». Una
+persona sin CURP dice «Sin registrar» y la puesta en marcha la cuenta como pendiente, con la fecha que el Transitorio
+segundo fija por el tamaño de la empresa (9.2).
+**Los archivos** (Séptima V, decisión del dueño, 2026-12-16): CSV, JSON (mismas filas, para cargarlo en otro sistema) y PDF.
+El PDF lo prepara el servidor en segundo plano (un centro de cientos de personas no cabe en una petición), solo para un
+periodo que cabe en pantalla (hasta 93 días; uno más largo se descarga en CSV o JSON), para quien lo pidió y durante 24
+horas; después se borra y se genera otro. Lleva folio, «Página n de m» y la **huella de sus datos**: el SHA-256 del mismo
+reporte descargado en JSON, para cotejar uno con otro. Cada descarga del PDF va a la bitácora con su folio. «Imprimir»
+sigue abriendo la hoja para imprimir desde el navegador.
+
 *Quien marca en varios centros* (decisión del dueño, 2026-12-02): la semana completa de la persona va en el reporte de su
 **centro base** (4.2), y cada marca de visita dice en qué centro se hizo. No aparece en el reporte del centro visitado, para
 que sus horas no se cuenten dos veces. Sus días de vacaciones y permiso siguen la misma regla: van en el centro base. Lo
@@ -654,17 +667,17 @@ al llegar a producción, el estado pasa a «cumple»):
 
 | Disposición | Exige | Criterio | Estado | Pendiente (PR del plan) |
 |---|---|---|---|---|
-| Tercera | entregar a la autoridad el documento electrónico con los datos de la Cuarta | 6.1 | parcial | los datos de la Cuarta en el reporte (PR 1) |
+| Tercera | entregar a la autoridad el documento electrónico con los datos de la Cuarta | 6.1 | parcial | los datos de la Cuarta en el reporte: hechos (PR 1, por llegar a producción) |
 | Cuarta I | fecha, inicio y fin, horas ordinarias y extra, incidencias, descansos | 2, 3, 6.1 | parcial | incidencias más allá de vacaciones y permiso, días sin marca, pausas con inicio y fin (PR 2) |
-| Cuarta II | nombre o razón social, RFC o registro patronal del patrón | 6.1 | falta | razón social y RFC al reporte; campo de registro patronal (PR 1) |
-| Cuarta III | nombre, CURP y puesto de la persona | 6.1 | parcial | CURP al reporte (PR 1) |
+| Cuarta II | nombre o razón social, RFC o registro patronal del patrón | 6.1 | parcial | razón social, RFC y registro patronal por centro en el CSV, el JSON y el PDF: hechos (PR 1, por llegar a producción) |
+| Cuarta III | nombre, CURP y puesto de la persona | 6.1 | parcial | CURP en el CSV, el JSON y el PDF: hecho; capturarla en la ficha, el CSV de importación y el PDF de la CURP (PR 1) |
 | Quinta | excepciones por tamaño y actividad | 1.2, 4.1, 4.4 | falta | clasificación y excepciones por grupo (PR 3) |
 | Sexta | consulta y aclaración en 15 días desde el registro | 5.2, 5.4, 8.1 | cumple | la persona corrige hasta 35 días atrás (`RequestCorrection::MAX_AGE_DAYS`); plazo de respuesta de RH, ver 9.4 (PR 8) |
 | Séptima I | fecha y hora exactas automáticas | 3.3 | cumple | |
 | Séptima II | identificación individual | 4, 5.1, 5.3, 5.5 | cumple | |
 | Séptima III | respaldo, inalterabilidad y trazabilidad | 5.4 | cumple | lo que respondió cada persona queda en un registro de solo inserción (PR 5); la solicitud de corrección conserva su original y la decisión de RH queda en la bitácora |
 | Séptima IV | seguridad y LFPDPPP | 3.4, 7.2 | parcial | aviso de privacidad (PR 7) |
-| Séptima V | exportar **JSON o CSV, y PDF** | 6.1 | parcial | PDF en el servidor (PR 1); JSON opcional; descarga propia de la persona (PR 1) |
+| Séptima V | exportar **JSON o CSV, y PDF** | 6.1 | parcial | CSV, JSON y PDF en el servidor: hechos (PR 1, por llegar a producción); descarga propia de la persona (PR 1) |
 | Séptima VI | registro alternativo ante fallas, incorporado después con su fecha y hora originales | 3.3.1 | parcial | teléfono cumple; la tableta del centro no (PR 4) |
 | Octava | conservar el último año y un año tras la extinción | 7.1 | cumple | alinear el texto del acuerdo (PR 7) |
 | Novena | autenticidad, integridad, no repudio | 5.1, 5.2, 5.4 | cumple | el historial de respuestas ya no depende de que haya acta (PR 5) |
@@ -888,3 +901,4 @@ de esa pantalla se ajusta con el PR 3.
   cada una contra los criterios, con las decisiones del plan aprobado por el dueño. **Encabezado**: ya no se espera a la STPS.
   No cambia ningún comportamiento: 1.2, 4.1 y 4.4 siguen como están hasta el PR 3.
 - 2026-12-16 · v0.21 · **5.4**, «Lo que respondió cada persona» (decisión del dueño, 2026-12-16): cada respuesta a una semana se guarda además en un registro de solo inserción. **9.3**: Séptima III y Novena pasan a «cumple».
+- 2026-12-16 · v0.22 · **6.1**, «Quién es el patrón y quién la persona» y «Los archivos» (decisiones del dueño, 2026-12-16): razón social, RFC, registro patronal y CURP en el reporte; JSON y PDF preparado en el servidor con folio y huella. **9.3**: Tercera, Cuarta II y III y Séptima V, al día.
