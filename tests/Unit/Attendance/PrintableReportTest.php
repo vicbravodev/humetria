@@ -81,3 +81,10 @@ it('says a dash where there is nothing to measure: of someone away the whole per
     expect($report['totals'])->toMatchArray(['days' => '—', 'worked' => '—', 'extra' => '—', 'confirmed' => 'Nada que confirmar', 'confirmedPercent' => '—', 'away' => '1 día de vacaciones y 1 de permiso'])
         ->and($report['people'][0]['totals'])->toMatchArray(['days' => '—', 'confirmedPercent' => '—']);
 });
+
+it('names each person with the CURP of their rows, empty when the rows were not read for the authority (Cuarta III)', function (): void {
+    $identified = new AuthorityRow('p1', 'Ana López', 'Operadora', '2027-01-25', '08:00', '17:00', '2027-01-25', 0, 540, 480, 60, 0, 0, 'Fuerte', [], 'confirmado', 'x', [], curp: 'HEGG560427MVZRRL04');
+
+    expect(PrintableReport::of([$identified])['people'][0]['curp'])->toBe('HEGG560427MVZRRL04')
+        ->and(PrintableReport::of([sheetRow('2027-01-25', [])])['people'][0]['curp'])->toBe('');
+});

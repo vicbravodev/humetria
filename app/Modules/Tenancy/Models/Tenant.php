@@ -56,6 +56,7 @@ use Illuminate\Database\Query\Builder;
  * @property string|null $reply_to Where its people's replies should go; used only once confirmed.
  * @property CarbonImmutable|null $reply_to_confirmed_at When someone opened the link sent to `reply_to`.
  * @property int|null $min_group The company's minimum of people per group (C-23); null follows the platform's.
+ * @property string|null $employer_registration Its registration with the IMSS, the one its centers use unless they have their own.
  * @property int|null $owner_user_id Who at Humetría answers for the company (its account manager); never one of its members.
  * @property CarbonImmutable|null $last_access_at Only on the console's list: the latest sign-in of anyone who belongs to it.
  * @property int|null $seats_used Only on the console's list: the seats it uses; null without a plan.
@@ -64,7 +65,7 @@ use Illuminate\Database\Query\Builder;
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
-#[Fillable(['legal_name', 'trade_name', 'rfc', 'slug', 'type', 'trial_started_at', 'active_until', 'restriction', 'restriction_reason', 'restricted_at', 'logo_path', 'logo_width', 'logo_height', 'logo_dark_path', 'logo_dark_width', 'logo_dark_height', 'brand_color', 'app_icon_path', 'app_icon_background', 'app_short_name', 'mail_sender_name', 'reply_to', 'reply_to_confirmed_at', 'min_group'])] // @pest-mutate-ignore: RemoveArrayItem
+#[Fillable(['legal_name', 'trade_name', 'rfc', 'slug', 'type', 'trial_started_at', 'active_until', 'restriction', 'restriction_reason', 'restricted_at', 'logo_path', 'logo_width', 'logo_height', 'logo_dark_path', 'logo_dark_width', 'logo_dark_height', 'brand_color', 'app_icon_path', 'app_icon_background', 'app_short_name', 'mail_sender_name', 'reply_to', 'reply_to_confirmed_at', 'min_group', 'employer_registration'])] // @pest-mutate-ignore: RemoveArrayItem
 #[UseFactory(TenantFactory::class)]
 final class Tenant extends Model
 {

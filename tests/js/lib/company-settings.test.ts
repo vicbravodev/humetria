@@ -28,6 +28,7 @@ describe('companySettingsItems', () => {
             ['Inicio de sesión único', '/admin/acme/sso'],
             ['Canales de comunicación', '/admin/acme/channels'],
             ['Privacidad de resultados', '/admin/acme/privacy'],
+            ['Datos legales', '/admin/acme/legal'],
             ['Plan y uso', '/admin/acme/plan'],
             ['Por herramienta', '/admin/acme/settings/tools'],
         ]);
@@ -61,6 +62,7 @@ describe('the sidebar entry «Configuración»', () => {
             '/admin/acme/sso',
             '/admin/acme/channels',
             '/admin/acme/privacy',
+            '/admin/acme/legal',
             '/admin/acme/plan',
             '/admin/acme/settings/tools',
         ]);

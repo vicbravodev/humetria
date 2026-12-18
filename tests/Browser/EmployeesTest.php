@@ -368,3 +368,49 @@ it('keeps a long choice of a Combobox from widening its column in a row of equal
             }
             JS, true);
 });
+
+it('writes a person\'s CURP in their file, says it is pending without one and shows only its last four characters once kept', function (): void {
+    acmeWithEmployees();
+
+    visit('/admin/acme/employees')
+        ->click('[aria-label="Acciones de Ana López"]')->click('Editar')
+        ->assertSeeIn('[data-slot="sheet-content"]', 'Pendiente')
+        ->assertSee('El registro de jornada que entregas a la autoridad la pide (Disposición Cuarta, fr. III).')
+        ->type('#employee-curp', 'hegg560427mvzrrl05')
+        ->click('[data-slot="sheet-content"] button[type="submit"]')
+        ->assertSee('La CURP no tiene un formato válido.')
+        ->clear('#employee-curp')
+        ->type('#employee-curp', 'hegg560427mvzrrl04')
+        ->click('[data-slot="sheet-content"] button[type="submit"]')
+        ->assertSee('Empleado actualizado.')
+        ->click('[aria-label="Acciones de Ana López"]')->click('Editar')
+        ->assertSee('••••••••••••••RL04')
+        ->assertDontSee('HEGG560427')
+        ->click('Cambiar')
+        ->assertVisible('#employee-curp')
+        ->assertNoJavaScriptErrors()
+        ->assertScript(cspViolations(), '[]');
+
+    expect(Employee::query()->withoutGlobalScopes()->where('name', 'Ana López')->sole()->curp)->toBe('HEGG560427MVZRRL04');
+});
+
+it('shows only the people without a CURP, with a column that says so and never the CURP, and everyone again', function (bool $dark, bool $mobile): void {
+    $tenant = acmeWithEmployees();
+    Employee::query()->withoutGlobalScopes()->where('tenant_id', $tenant->id)->where('name', 'Beto Díaz')->sole()
+        ->forceFill(['curp' => 'HEGG560427MVZRRL04'])->save();
+
+    visitPage('organization/employees', '/admin/acme/employees', $dark, $mobile)
+        ->assertSeeIn('[data-test="curp-notice"]', 'A 2 personas les falta la CURP.')
+        ->assertSeeIn('[data-test="curp-notice"]', 'Disposición Cuarta, fr. III')
+        ->click('Ver a las 2')
+        ->waitForText('Sin CURP')
+        ->assertQueryStringHas('without_curp', '1')
+        ->assertSee('Ana López')
+        ->assertSee('Carla Ruiz')
+        ->assertDontSee('Beto Díaz')
+        ->assertDontSee('HEGG560427')
+        ->click('Ver a todas')
+        ->waitForText('Beto Díaz')
+        ->assertQueryStringMissing('without_curp')
+        ->assertNoJavaScriptErrors();
+})->with($looks);

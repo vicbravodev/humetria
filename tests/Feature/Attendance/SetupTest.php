@@ -8,6 +8,8 @@ use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\AttendanceZone;
 use App\Modules\Attendance\Models\KioskDevice;
 use App\Modules\Attendance\Support\SetupProgress;
+use App\Modules\Organization\Contracts\IdentityDocuments;
+use App\Modules\Organization\Data\IdentityDocumentsData;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
@@ -18,8 +20,11 @@ use Inertia\Testing\AssertableInertia;
 
 mutates(SetupProgress::class);
 
-/** The queries of the setup page, whatever the number of centers or people (one: the company's zone, for the days left). */
-const SETUP_QUERIES = 23;
+/**
+ * The queries of the setup page, whatever the number of centers or people (one: the company's zone, for the days left; four:
+ * who has no CURP and a few of their names, Disposiciones de la STPS, Cuarta III).
+ */
+const SETUP_QUERIES = 27;
 
 beforeEach(function (): void {
     // 8 November 2026 in Mexico City: 54 days before 1 January 2027.
@@ -145,6 +150,29 @@ describe('the road to the first mark', function (): void {
 
         expect($schedules)->toMatchArray(['done' => 0, 'total' => 5])
             ->and($schedules['pending'])->toHaveCount(3);
+    });
+
+    it('counts the people with a CURP, which the record of the working day asks of each (Disposiciones de la STPS, Cuarta III), naming a few of those without', function (): void {
+        resolve(IdentityDocuments::class)->record($this->bob->id, new IdentityDocumentsData('HEGG560427MVZRRL04', null, null));
+
+        $identity = setupProps()['identity'];
+
+        expect($identity)->toBe(['done' => 1, 'total' => 3, 'pending' => ['Ana López', 'Elena Vega'], 'due' => null, 'daysToDue' => null]);
+    });
+
+    it('gives the CURPs the day the company\'s size is due, and the days left to it in Mexico City (Transitorio Segundo)', function (): void {
+        EmployeeFactory::new()->count(8)->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id]);
+
+        // 8 November 2026 to 1 January 2030, a small company of 11.
+        expect(setupProps()['identity'])->toMatchArray(['total' => 11, 'due' => '2030-01-01', 'daysToDue' => 1150]);
+    });
+
+    it('names no one when everyone has a CURP', function (): void {
+        foreach ([[$this->ana, 'HEGG560427MVZRRL04'], [$this->bob, 'GODE561231HDFRRN00'], [$this->elena, 'GOME011201MDFRRNA1']] as [$person, $curp]) {
+            expect(resolve(IdentityDocuments::class)->record($person->id, new IdentityDocumentsData($curp, null, null))->status)->toBe('saved');
+        }
+
+        expect(setupProps()['identity'])->toBe(['done' => 3, 'total' => 3, 'pending' => [], 'due' => null, 'daysToDue' => null]);
     });
 
     it('counts the people with an active device, not one with only a revoked one', function (): void {

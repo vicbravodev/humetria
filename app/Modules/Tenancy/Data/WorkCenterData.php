@@ -24,10 +24,12 @@ final readonly class WorkCenterData
         public string $mainActivity,
         /** The IANA zone chosen; null to take the one the state and the municipality suggest. */
         public ?string $timezone = null,
+        /** Its own employer registration with the IMSS, a letter and ten digits; null uses the company's. */
+        public ?string $employerRegistration = null,
     ) {}
 
     /**
-     * @return array{name: string, street: string, exterior_number: string, interior_number: string|null, neighborhood: string, postal_code: string, municipality: string, state: MexicanState, main_activity: string, timezone: string}
+     * @return array{name: string, street: string, exterior_number: string, interior_number: string|null, neighborhood: string, postal_code: string, municipality: string, state: MexicanState, main_activity: string, timezone: string, employer_registration: string|null}
      */
     public function attributes(): array
     {
@@ -42,6 +44,7 @@ final readonly class WorkCenterData
             'state' => $this->state,
             'main_activity' => $this->mainActivity,
             'timezone' => $this->timezone ?? MexicanTimezones::suggest($this->state, $this->municipality),
+            'employer_registration' => $this->employerRegistration,
         ];
     }
 }

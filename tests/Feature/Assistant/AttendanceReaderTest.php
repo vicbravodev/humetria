@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Modules\Assistant\Data\ComplianceStatus;
+use App\Modules\Assistant\Support\PanelLinks;
 use App\Modules\Assistant\Support\Readers\AttendanceReader;
 use App\Modules\Attendance\Contracts\AttendanceStanding;
 use App\Modules\Attendance\Data\AttendanceSetup;
@@ -24,8 +26,8 @@ beforeEach(function (): void {
     $this->b = Tenant::factory()->create();
 });
 
-/** The summary of Asistencia that Humi reads, with the company's standing as `$setup` says. */
-function attendanceSummaryOf(AttendanceSetup $setup, object $test): string
+/** The status of Asistencia that Humi reads, with the company's standing as `$setup` says. */
+function attendanceStatusOf(AttendanceSetup $setup, object $test): ComplianceStatus
 {
     app()->instance(AttendanceStanding::class, new readonly class($setup) implements AttendanceStanding
     {
@@ -37,7 +39,13 @@ function attendanceSummaryOf(AttendanceSetup $setup, object $test): string
         }
     });
 
-    return resolve(AttendanceReader::class)->status(assistantScopeIn($test->a))->summary;
+    return resolve(AttendanceReader::class)->status(assistantScopeIn($test->a));
+}
+
+/** The summary of Asistencia that Humi reads, with the company's standing as `$setup` says. */
+function attendanceSummaryOf(AttendanceSetup $setup, object $test): string
+{
+    return attendanceStatusOf($setup, $test)->summary;
 }
 
 /** Ana's Monday closed at 16:00, and back from 19:00 to 21:00 with what she wrote. */
@@ -72,4 +80,26 @@ it('tells the company its own returns by their count only, never whose, when nor
 
     expect($line['summary'])->toContain('Esta semana hubo 1 regreso a trabajar después de marcar la salida.')
         ->and(json_encode($line))->not->toContain('cerrar el inventario')->not->toContain('Ana')->not->toContain('19:00');
+});
+
+it('leaves attendance pending while people lack the CURP the record for the authority asks, first, with its date, never who (Cuarta III)', function (int $count, ?string $due, ?int $daysLeft, string $sentence): void {
+    $setup = new AttendanceSetup(true, 2, 0, withoutCurp: $count, curpDue: $due, curpDaysLeft: $daysLeft);
+    $status = attendanceStatusOf($setup, $this);
+
+    expect($status->summary)->toStartWith($sentence.' 2 personas no tienen horario.')
+        ->and($status->state)->toBe('pending')
+        ->and($status->stateLabel)->toBe('Pendiente')
+        ->and($status->link)->toBe(resolve(PanelLinks::class)->attendanceSetup());
+})->with([
+    'several, with its date' => [62, '2027-05-01', 136, '62 personas no tienen CURP registrada: el registro de la jornada que entregas a la autoridad la pide desde el 1 de mayo de 2027 (quedan 136 días).'],
+    'one, a day before' => [1, '2030-01-01', 1, '1 persona no tiene CURP registrada: el registro de la jornada que entregas a la autoridad la pide desde el 1 de enero de 2030 (queda 1 día).'],
+    'once the day came' => [3, '2027-05-01', 0, '3 personas no tienen CURP registrada: el registro de la jornada que entregas a la autoridad la pide desde el 1 de mayo de 2027.'],
+    'a company with no date' => [2, null, null, '2 personas no tienen CURP registrada: el registro de la jornada que entregas a la autoridad la pide.'],
+]);
+
+it('tells everyone has a CURP, and puts attendance up to date', function (): void {
+    $status = attendanceStatusOf(new AttendanceSetup(true, 0, 0, curpDue: '2027-05-01'), $this);
+
+    expect($status->summary)->toContain('todas las personas tienen horario y CURP')->not->toContain('falta la CURP')
+        ->and($status->state)->toBe('up_to_date');
 });

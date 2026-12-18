@@ -94,6 +94,13 @@ return [
     'conversation_files' => env('CONVERSATION_FILES_DISK', 'local'),
 
     /*
+    | The disk of the PDFs of the report for the authority of Asistencia, prepared in the background. Private: never a
+    | public URL; each leaves only through the app, to whoever asked for it, and the hourly purge deletes it after 24 hours.
+    */
+
+    'attendance_report_files' => env('ATTENDANCE_REPORT_FILES_DISK', 'local'),
+
+    /*
     | The disk of the images of each company's careers page in Reclutamiento (cover, team photos, photos of its centers).
     | Public: the page is read without a session. Paths are `{kind}/{company}/{uuid v4}.webp`, so none is guessable, and its
     | own root keeps them apart from the logos of the `public` disk, which the storage quota does not count.

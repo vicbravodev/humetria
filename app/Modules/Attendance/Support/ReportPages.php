@@ -90,12 +90,15 @@ final readonly class ReportPages
             'people' => null,
             'generatedAt' => null,
             'exportUrl' => null,
+            'jsonUrl' => null,
+            // Where the PDF is asked for: only a period that fits on screen (Séptima V).
+            'pdfUrl' => null,
             'printUrl' => null,
             'longPeriod' => null,
         ];
 
         if ($center !== null && $longPeriod !== null) {
-            return [...$page, 'longPeriod' => ['days' => $longPeriod, 'maxOnScreen' => config()->integer('attendance.report.page_max_days')], 'exportUrl' => self::exportUrl($slug, $center, $from, $to)];
+            return [...$page, 'longPeriod' => ['days' => $longPeriod, 'maxOnScreen' => config()->integer('attendance.report.page_max_days')], 'exportUrl' => self::exportUrl($slug, $center, $from, $to), 'jsonUrl' => self::downloadUrl('json', $slug, $center, $from, $to)];
         }
 
         return $center === null ? $page : [...$page, ...$this->report($slug, $center, $from, $to, $search, $show)];
@@ -205,6 +208,8 @@ final readonly class ReportPages
                 'local' => $now->setTimezone($this->timezones->forCenter($center->id))->format('Y-m-d H:i'),
             ],
             'exportUrl' => self::exportUrl($slug, $center, $from, $to),
+            'jsonUrl' => self::downloadUrl('json', $slug, $center, $from, $to),
+            'pdfUrl' => self::downloadUrl('pdf', $slug, $center, $from, $to),
             'printUrl' => self::printUrl($slug, $center, $from, $to),
         ];
     }
@@ -276,7 +281,13 @@ final readonly class ReportPages
 
     private static function exportUrl(string $slug, WorkCenterSummary $center, CarbonImmutable $from, CarbonImmutable $to): string
     {
-        return route('tenant.attendance.report.export', [$slug, 'center' => $center->id, 'from' => $from->toDateString(), 'to' => $to->toDateString()]);
+        return self::downloadUrl('export', $slug, $center, $from, $to);
+    }
+
+    /** @param  'export'|'json'|'pdf'  $route */
+    private static function downloadUrl(string $route, string $slug, WorkCenterSummary $center, CarbonImmutable $from, CarbonImmutable $to): string
+    {
+        return route("tenant.attendance.report.{$route}", [$slug, 'center' => $center->id, 'from' => $from->toDateString(), 'to' => $to->toDateString()]);
     }
 
     /**

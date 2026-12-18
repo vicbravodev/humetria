@@ -9,6 +9,8 @@ export type EmployeeFilters = {
     status: 'active' | 'inactive';
     /** Only the people without email: the survey links go out by email. */
     without_email: boolean;
+    /** Only the people without a CURP: the record for the authority names each person by it. */
+    without_curp: boolean;
 };
 
 /** What a checked employees CSV would do (ready) or why it cannot be imported (invalid). */
@@ -25,6 +27,8 @@ export type EmployeeImportSummary = {
     warnings?: { row: number; messages: string[] }[];
     /** People dados de baja the file updates: they stay so unless HR picks them to come back; absent when there are none. */
     inactive?: { row: number; id: string; name: string }[];
+    /** How many people the file gives a CURP they lacked, and how many a different one; absent when it changes none. */
+    curp?: { added: number; replaced: number };
 };
 
 /** What a file changes in one person who already exists: each field with its before and after. */
@@ -39,6 +43,7 @@ export type EmployeeCounts = {
     active: number;
     inactive: number;
     without_email: number;
+    without_curp: number;
     work_centers: number;
 };
 
@@ -56,6 +61,7 @@ export function employeeQuery(
         ...(filters.area === null ? {} : { area: filters.area.value }),
         ...(filters.status === 'inactive' ? { status: 'inactive' } : {}),
         ...(filters.without_email ? { without_email: '1' } : {}),
+        ...(filters.without_curp ? { without_curp: '1' } : {}),
     };
 }
 

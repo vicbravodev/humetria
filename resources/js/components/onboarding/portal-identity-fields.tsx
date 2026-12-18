@@ -10,9 +10,12 @@ import type { MyOnboardingForm } from '@/hooks/use-my-onboarding-form';
 export default function PortalIdentityFields({
     form,
     maritalStatuses,
+    curpFromPdf,
 }: {
     form: InertiaFormProps<MyOnboardingForm>;
     maritalStatuses: { value: string; label: string }[];
+    /** The CURP read from the PDF they handed in, while they have none on file. */
+    curpFromPdf: string | null;
 }) {
     const { data, errors, setData } = form;
     const marital = maritalStatuses.find(
@@ -29,6 +32,11 @@ export default function PortalIdentityFields({
                 error={errors.curp}
                 capitals
                 maxLength={18}
+                help={
+                    curpFromPdf !== null && data.curp === curpFromPdf
+                        ? 'La tomamos del PDF de su CURP que subió en el paso 1. Revise que sea la suya antes de seguir.'
+                        : undefined
+                }
                 onChange={(value) => setData('curp', value)}
             />
             <PortalGenderCheck

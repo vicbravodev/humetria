@@ -23,6 +23,8 @@ Route::get('admin/{tenant:slug}/onboarding/files/{file}', [FileController::class
 Route::get('admin/{tenant:slug}/onboarding/documents/{document}/file', [DocumentController::class, 'file'])->where('tenant', $notReserved)->whereUuid('document')->name('tenant.onboarding.documents.file');
 Route::post('admin/{tenant:slug}/onboarding/documents/{document}/accept', [DocumentController::class, 'accept'])->where('tenant', $notReserved)->whereUuid('document')->name('tenant.onboarding.documents.accept');
 Route::post('admin/{tenant:slug}/onboarding/documents/{document}/reject', [DocumentController::class, 'reject'])->where('tenant', $notReserved)->whereUuid('document')->name('tenant.onboarding.documents.reject');
+// The CURP read from the PDF of the «CURP» document, saved as the person's.
+Route::post('admin/{tenant:slug}/onboarding/documents/{document}/curp', [DocumentController::class, 'useCurp'])->where('tenant', $notReserved)->whereUuid('document')->name('tenant.onboarding.documents.curp');
 
 // A file's contract of art. 25 LFT: to print once it has its ten fractions, and what RH writes on it, for whoever reviews the
 // documents (it holds the person's CURP, RFC and address).

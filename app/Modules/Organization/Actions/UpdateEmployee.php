@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Modules\Organization\Actions;
 
 use App\Actions\RecordAudit;
+use App\Modules\Organization\Contracts\IdentityDocuments;
 use App\Modules\Organization\Data\EmployeeData;
+use App\Modules\Organization\Data\IdentityDocumentsData;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Organization\Support\EmployeeAttributes;
 use App\Modules\Organization\Support\Placement;
@@ -14,7 +16,7 @@ use Illuminate\Support\Facades\Log;
 
 final readonly class UpdateEmployee
 {
-    public function __construct(private FindOrCreateArea $findOrCreateArea, private FindOrCreateJobGrade $findOrCreateJobGrade, private SetManager $setManager, private RecordAudit $audit) {}
+    public function __construct(private FindOrCreateArea $findOrCreateArea, private FindOrCreateJobGrade $findOrCreateJobGrade, private SetManager $setManager, private IdentityDocuments $identity, private RecordAudit $audit) {}
 
     public function handle(Employee $employee, EmployeeData $data): Employee
     {
@@ -42,6 +44,11 @@ final readonly class UpdateEmployee
 
             if ($changes !== []) {
                 $this->audit->handle('employee.updated', $employee, ['employee_id' => $employee->id, 'changes' => $changes]);
+            }
+
+            // Encrypted with its hash, with its own log (Disposiciones de la STPS, Cuarta III); none leaves the one on file.
+            if ($data->curp !== null) {
+                $this->identity->record($employee->id, new IdentityDocumentsData($data->curp, null, null));
             }
 
             // Last: it saves on its own, with its own log and audit entry.

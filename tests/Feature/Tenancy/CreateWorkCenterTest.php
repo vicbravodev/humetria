@@ -178,3 +178,17 @@ it('refuses a suspended company with 423 and stores nothing', function (): void 
 
     expect(WorkCenter::query()->withoutGlobalScopes()->count())->toBe(0);
 });
+
+it('adds a center with its own employer registration, or using the company\'s when the form says nothing', function (): void {
+    $tenant = Tenant::factory()->create();
+
+    $this->actingAs(ownerOf($tenant))
+        ->post(route('tenant.work-centers.store', $tenant), workCenterForm(['employer_registration_source' => 'own', 'employer_registration' => 'Y54 67890 10 3']))
+        ->assertSessionHasNoErrors();
+    $this->actingAs(ownerOf(Tenant::factory()->create(['slug' => 'otra'])))
+        ->post(route('tenant.work-centers.store', 'otra'), workCenterForm())
+        ->assertSessionHasNoErrors();
+
+    expect(WorkCenter::query()->withoutGlobalScopes()->orderBy('created_at')->orderBy('id')->pluck('employer_registration', 'tenant_id')->all())
+        ->toEqual([$tenant->id => 'Y5467890103', Tenant::query()->where('slug', 'otra')->value('id') => null]);
+});

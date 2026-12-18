@@ -27,6 +27,8 @@ use App\Modules\Attendance\Support\TeamWeek;
 use App\Modules\Attendance\Support\WeekPeriod;
 use App\Modules\Leave\Models\LeaveRequest;
 use App\Modules\Leave\Models\LeaveType;
+use App\Modules\Organization\Contracts\IdentityDocuments;
+use App\Modules\Organization\Data\IdentityDocumentsData;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Contracts\CompanyModules;
 use App\Modules\Tenancy\Enums\TenantRole;
@@ -1033,9 +1035,9 @@ it('streams hundreds of people in chunks, every row in order, in the same querie
     expect($names)->toBe(array_map(fn (int $index): string => sprintf('Persona %03d', $index), range(0, 449)))
         // Who has days (who marked, everyone of the company in order, who of them was away: a day away is a row, decisión
         // del dueño 2026-12-01), the center's zone, the company's holidays once, who accepted the agreement with a badge once
-        // (criterio 6.1), then nine reads for each of the three chunks of 200 (what was corrected, where the marks come from and
-        // who was away among them).
-        ->and(count(DB::getQueryLog()))->toBe(6 + 3 * 9);
+        // (criterio 6.1), their CURP once (Disposiciones de la STPS, Cuarta III), then nine reads for each of the three chunks
+        // of 200 (what was corrected, where the marks come from and who was away among them).
+        ->and(count(DB::getQueryLog()))->toBe(7 + 3 * 9);
 });
 
 it('holds at most a thousand person-weeks of marks at once, so a long period takes fewer people per chunk', function (string $to, int $perChunk): void {
@@ -1234,4 +1236,14 @@ describe('the authorization of overtime (criterio 2.10)', function (): void {
 
         expect($queries())->toBe($one);
     });
+});
+
+it('carries the person\'s CURP only in the document for the authority, never in the rows of the screen (Disposiciones de la STPS, Cuarta III)', function (): void {
+    resolve(IdentityDocuments::class)->record($this->ana->id, new IdentityDocumentsData('HEGG560427MVZRRL04', null, null));
+    reportMark($this->ana, MarkType::Start, '2027-01-05 08:00');
+    $report = resolve(BuildAuthorityReport::class);
+    [$from, $to] = [CarbonImmutable::parse('2027-01-04'), CarbonImmutable::parse('2027-01-10')];
+
+    expect(array_column(authorityRows($this->plant, '2027-01-04', '2027-01-10'), 'curp'))->toBe(['HEGG560427MVZRRL04'])
+        ->and(array_column($report->rowsOf([$this->ana->id], $this->plant->id, $from, $to)->all(), 'curp'))->toBe(['']);
 });

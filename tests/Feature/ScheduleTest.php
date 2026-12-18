@@ -31,6 +31,7 @@ it('closes expired evaluations hourly, sends the Monday digests, refreshes the c
         'demos:forget-ad-clicks' => '20 3 * * *',
         'complaints:purge' => '15 3 * * *',
         'attendance:forget-positions' => '35 3 * * *',
+        'attendance:purge-report-pdfs' => '17 * * * *',
         'attendance:dispatch-close-days' => '*/15 * * * *',
         'attendance:dispatch-overtime-sync' => '0 4 * * *',
         'humetria:reconcile-limits' => '30 3 * * *',

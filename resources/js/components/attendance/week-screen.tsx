@@ -13,6 +13,7 @@ import { weekAsk } from '@/lib/attendance/day-ask';
 import type { DayAsk } from '@/lib/attendance/day-ask';
 import { weekActions, weekFeedback } from '@/lib/attendance/week-text';
 
+import type { RecordOffer } from '@/lib/attendance/my-record';
 /**
  * «Mi semana» (hallazgos 17, 21 y 22). Before the device verifies the person, a state screen centered with the way to open
  * it; after, the week, with «Confirmar mi semana» and «No estoy de acuerdo» in a short foot; a confirmed week keeps only «No estoy
@@ -23,11 +24,13 @@ import { weekActions, weekFeedback } from '@/lib/attendance/week-text';
 export default function WeekScreen({
     company,
     punchUrl,
+    record,
     state,
     bar,
 }: {
     company: string;
     punchUrl: string;
+    record: RecordOffer;
     state: ReturnType<typeof useWeek>;
     /** The portal's bar, for a person this phone knows. */
     bar?: ReactNode;
@@ -69,6 +72,7 @@ export default function WeekScreen({
                     <div className="flex w-full flex-col gap-4">
                         <WeekRead
                             week={week}
+                            record={record}
                             onAsk={(date) => setAsking(weekAsk(week, date))}
                         />
                         {actions.some((action) => action !== 'read') && (

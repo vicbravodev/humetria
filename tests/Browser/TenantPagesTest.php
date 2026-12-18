@@ -324,6 +324,19 @@ it('shows the owner the minimum per group, and warns honestly when it goes under
         ->assertSee('Sin mínimo, el resultado de un grupo de una persona mostrará su respuesta');
 })->with($looks);
 
+it('shows the company\'s legal data and the registration each center uses', function (bool $dark, bool $mobile): void {
+    $tenant = Tenant::factory()->create(['trade_name' => 'Acme Industrial', 'slug' => 'acme', 'employer_registration' => 'Y5412345101']);
+    App\Modules\Tenancy\Models\WorkCenter::factory()->for($tenant)->create(['name' => 'Planta Apodaca']);
+    $this->actingAs(memberOf($tenant, App\Modules\Tenancy\Enums\TenantRole::Owner));
+
+    visitPage('tenancy/legal', '/admin/acme/legal', $dark, $mobile)
+        ->assertSee('Datos legales de la empresa')
+        ->assertSee('Razón social y RFC')
+        ->assertValue('#legal-employer_registration', 'Y54-12345-10-1')
+        ->assertSee('Planta Apodaca')
+        ->assertSee('De la empresa');
+})->with($looks);
+
 it('links «Privacidad de los resultados» from the owner\'s Configuración only', function (): void {
     $tenant = Tenant::factory()->create(['slug' => 'acme']);
     $this->actingAs(memberOf($tenant, App\Modules\Tenancy\Enums\TenantRole::Owner));

@@ -56,6 +56,13 @@ pestaña «Cancelados») ni para Humi, y nada lo reabre. Si la persona regresa, 
 - **Datos del contrato.** CURP, RFC y NSS van a Organización (que llena el sexo con la CURP; la persona lo confirma). El
   estado civil, la nacionalidad y el domicilio (art. 25 fr. I) se guardan cifrados solo en el contrato de su expediente,
   igual que los beneficiarios. Se piden solo a la persona ya contratada, nunca en la postulación.
+- **CURP leída del PDF** (`Support\DocumentCurp`; registro de jornada, Disposición Cuarta III). Al subir el documento cuyo
+  nombre dice «CURP», si es un PDF con texto (como lo da RENAPO), se lee su CURP con `smalot/pdfparser` y Organización la
+  valida (`IdentityDocuments::curpIn`: una sola, con su dígito verificador); se guarda cifrada en el documento
+  (`read_curp`) y otro archivo en su lugar la borra. Nunca de una foto ni con IA. Quien revisa los documentos la ve en la
+  ventana del documento junto a la registrada (nueva, coincide, no coincide, foto o PDF sin texto) y la guarda con
+  «Guardar como su CURP» o «Usar la del PDF» (`UseDocumentCurp`); en «Mi ingreso» el campo llega con ella mientras la
+  persona no tenga una. Nada se guarda solo; los logs llevan ids, nunca la CURP.
 - **Archivos.** Disco privado `onboarding_files` detrás de `StorageGuard`. Abrir un documento queda en la bitácora
   (`RecordAudit`); el archivo reemplazado sale del disco.
 - **Contrato.** Se arma con la oferta aceptada, lo que capturó la persona y lo que escribe RH; mientras falte una

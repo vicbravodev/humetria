@@ -36,6 +36,7 @@ final class ComplianceRoutes
             'tenant.surveys.*',
             'tenant.worker-access.*',
             'tenant.privacy.*',
+            'tenant.legal.*',
             'tenant.sso.*',
             'tenant.channels.*',
             'tenant.settings.*',

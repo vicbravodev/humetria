@@ -8,6 +8,7 @@ use App\Modules\Attendance\Http\Middleware\AttachOfflineTickets;
 use App\Modules\Attendance\Http\Requests\ConfirmRequest;
 use App\Modules\Attendance\Http\Requests\DisputeRequest;
 use App\Modules\Attendance\Http\Requests\WeekRequest;
+use App\Modules\Attendance\Support\MyRecord;
 use App\Modules\Attendance\Support\PendingSignatures;
 use App\Modules\Attendance\Support\PersonWeek;
 use App\Modules\Attendance\Support\PunchMemory;
@@ -77,6 +78,8 @@ final readonly class WeekController
             'optionsUrl' => route('attendance.device.week.options', $tenant),
             'weekUrl' => route('attendance.device.week.read', $tenant),
             'punchUrl' => route('attendance.device.punch.show', $tenant),
+            // «Mi registro»: where the person downloads their record, and each period in the zone of the company.
+            'record' => ['url' => route('attendance.device.week.record', $tenant), 'periods' => MyRecord::choices(CarbonImmutable::now($this->timezones->forTenant()))],
             'correctionOptionsUrl' => route('attendance.device.correction.options', $tenant),
             'correctionUrl' => route('attendance.device.correction.store', $tenant),
             // The portal's bar: with the person's tools for the person of the session, its addresses alone for a phone that

@@ -10,6 +10,7 @@ use App\Modules\Assistant\Data\ComplianceStatus;
 use App\Modules\Assistant\Support\PanelLinks;
 use App\Modules\Attendance\Contracts\AttendanceStanding;
 use App\Modules\Attendance\Data\AttendanceSetup;
+use Carbon\CarbonImmutable;
 
 /**
  * Asistencia by what RH's panel asks of it: the policy reviewed, a zone in each center that needs one, a schedule for each
@@ -20,7 +21,8 @@ use App\Modules\Attendance\Data\AttendanceSetup;
  * overtime against the year's cap and against the internal cap of each one's center (2.3), whose schedule no longer says
  * how they work («Desfasados»), how many centers mark by rules of their own (criterio 4.1) and how many people may also
  * mark in another center (4.2), how many have a badge for the center's tablet and marked there this week, and how many returns
- * to work there were this week after a day closed with its end (5.2). Counts only: never whose mark, hours or reason.
+ * to work there were this week after a day closed with its end (5.2). People without the CURP the record for the authority
+ * asks (Disposiciones de la STPS, Cuarta III) leave it pending, with the day it is due. Counts only: never whose mark, hours or reason.
  */
 final readonly class AttendanceReader implements ComplianceReader
 {
@@ -30,6 +32,7 @@ final readonly class AttendanceReader implements ComplianceReader
     {
         $setup = $this->attendance->current();
         $summary = implode(' ', array_filter([
+            self::withoutCurp($setup),
             $setup->policyReviewed ? null : 'Aún no revisas la política del registro de jornada.',
             $setup->centersWithoutZones === 0 ? null : trans_choice('{1} :count centro no tiene zona para marcar|[2,*] :count centros no tienen zona para marcar', $setup->centersWithoutZones).'.',
             $setup->unscheduled === 0 ? null : trans_choice('{1} :count persona no tiene horario|[2,*] :count personas no tienen horario', $setup->unscheduled).'.',
@@ -42,7 +45,7 @@ final readonly class AttendanceReader implements ComplianceReader
         ]));
 
         // What only informs: it never makes attendance wait on RH nor changes where it sends.
-        $told = $summary === '' ? 'Tu política está revisada, todos los centros tienen zona, todas las personas tienen horario, la semana pasada nadie rebasó los topes de los arts. 66 y 68 ni quedó sin confirmar, y no hay correcciones ni objeciones por atender ni marcas sin conexión por verificar.' : $summary;
+        $told = $summary === '' ? 'Tu política está revisada, todos los centros tienen zona, todas las personas tienen horario y CURP, la semana pasada nadie rebasó los topes de los arts. 66 y 68 ni quedó sin confirmar, y no hay correcciones ni objeciones por atender ni marcas sin conexión por verificar.' : $summary;
         $told = implode(' ', array_filter([$told, self::today($setup), self::overtime($setup), self::drifted($setup), self::ownRules($setup), self::moreCenters($setup), self::returns($setup), self::tablet($setup)]));
 
         return match (true) { // @pest-mutate-ignore: TrueToFalse
@@ -87,6 +90,22 @@ final readonly class AttendanceReader implements ComplianceReader
     private static function moreCenters(AttendanceSetup $setup): ?string
     {
         return $setup->peopleInMoreCenters === 0 ? null : trans_choice('{1} :count persona puede|[2,*] :count personas pueden', $setup->peopleInMoreCenters).' marcar también en otro centro además del suyo.';
+    }
+
+    /**
+     * How many people have no CURP, which the record for the authority asks (Disposiciones de la STPS, Cuarta III), and
+     * since when, by the company's size (Transitorio Segundo), with the days left; null with nobody. Never who.
+     */
+    private static function withoutCurp(AttendanceSetup $setup): ?string
+    {
+        if ($setup->withoutCurp === 0) {
+            return null;
+        }
+
+        $since = $setup->curpDue === null ? '' : ' desde el '.CarbonImmutable::parse($setup->curpDue)->isoFormat('D [de] MMMM [de] YYYY');
+        $left = $setup->curpDaysLeft === null || $setup->curpDaysLeft === 0 ? '' : ' ('.trans_choice('{1} queda :count día|[2,*] quedan :count días', $setup->curpDaysLeft).')';
+
+        return trans_choice('{1} :count persona no tiene CURP registrada|[2,*] :count personas no tienen CURP registrada', $setup->withoutCurp).": el registro de la jornada que entregas a la autoridad la pide{$since}{$left}.";
     }
 
     /** How many starts of this week returned to work after a day closed with its end (criterio 5.2); null with none. Never whose nor why. */

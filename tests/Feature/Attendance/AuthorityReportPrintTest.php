@@ -295,3 +295,29 @@ it('explains «Regresó a trabajar» in how to read the sheet: it informs, and n
         ->assertOk()
         ->assertSee('«Regresó a trabajar» es un día con otra entrada después de una jornada cerrada con su salida: informa, no es un aviso, y el reporte nunca dice el motivo.');
 });
+
+it('names the employer and each person as the Disposiciones ask: razón social, RFC, registro patronal and CURP (Cuarta II y III)', function (): void {
+    $this->tenant->update(['legal_name' => 'Autopartes Acme, S.A. de C.V.', 'rfc' => 'AAC010101AB1', 'employer_registration' => 'Y5412345101']);
+    resolve(App\Modules\Organization\Contracts\IdentityDocuments::class)->record($this->ana->id, new App\Modules\Organization\Data\IdentityDocumentsData('HEGG560427MVZRRL04', null, null));
+    $bruno = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'name' => 'Bruno Salas', 'job_title' => 'Montacarguista']);
+    AttendanceMark::factory()->create(['tenant_id' => $this->tenant->id, 'employee_id' => $bruno->id, 'work_center_id' => $this->plant->id, 'type' => MarkType::Start, 'marked_at' => CarbonImmutable::parse('2027-01-26 08:00', 'America/Mexico_City')->utc()]);
+
+    $this->actingAs($this->hr)->get(printUrl($this))->assertOk()
+        ->assertSeeInOrder(['Patrón · razón social', 'Autopartes Acme, S.A. de C.V.', 'RFC · registro patronal del IMSS', 'AAC010101AB1 · Y54-12345-10-1'])
+        ->assertSeeInOrder(['Ana López', 'CURP HEGG560427MVZRRL04'])
+        ->assertSeeInOrder(['Bruno Salas', 'CURP', 'Sin registrar']);
+});
+
+it('says «Sin registro patronal» on the sheet while neither the center nor the company has one', function (): void {
+    $this->tenant->update(['rfc' => 'AAC010101AB1', 'employer_registration' => null]);
+
+    $this->actingAs($this->hr)->get(printUrl($this))->assertOk()->assertSee('AAC010101AB1 · Sin registro patronal');
+});
+
+it('puts the CURP of one person under the title of their own sheet, or says it is not registered', function (): void {
+    $this->actingAs($this->hr)->get(printUrl($this, ['person' => $this->ana->id]))->assertOk()->assertSee('Operadora · CURP sin registrar');
+
+    resolve(App\Modules\Organization\Contracts\IdentityDocuments::class)->record($this->ana->id, new App\Modules\Organization\Data\IdentityDocumentsData('HEGG560427MVZRRL04', null, null));
+
+    $this->get(printUrl($this, ['person' => $this->ana->id]))->assertOk()->assertSee('Operadora · CURP HEGG560427MVZRRL04');
+});

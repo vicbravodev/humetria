@@ -1,9 +1,11 @@
+import MyRecord from '@/components/attendance/my-record';
 import WeekDays from '@/components/attendance/week-days';
 import WeekHeading from '@/components/attendance/week-heading';
 import WeekNav from '@/components/attendance/week-nav';
 import WeekRequests from '@/components/attendance/week-requests';
 import WeekPortalTotal from '@/components/attendance/week-portal-total';
 import WeekUncoveredDays from '@/components/attendance/week-uncovered-days';
+import type { RecordOffer } from '@/lib/attendance/my-record';
 import type { WeekView } from '@/lib/attendance/week';
 import { statusText } from '@/lib/attendance/week-text';
 
@@ -14,9 +16,12 @@ import { statusText } from '@/lib/attendance/week-text';
  */
 export default function WeekRead({
     week,
+    record,
     onAsk,
 }: {
     week: WeekView;
+    /** «Mi registro»: where the person downloads their record. */
+    record: RecordOffer;
     /** Opens the correction of a day. */
     onAsk: (date: string) => void;
 }) {
@@ -29,6 +34,7 @@ export default function WeekRead({
                 previousUrl={week.previousUrl}
                 nextUrl={week.nextUrl}
             />
+            <MyRecord offer={record} />
             <WeekPortalTotal week={week} />
             <WeekUncoveredDays dates={week.uncoveredDays} onAsk={onAsk} />
             <WeekDays days={week.days} requests={week.requests} onAsk={onAsk} />

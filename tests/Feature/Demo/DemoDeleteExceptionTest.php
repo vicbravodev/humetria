@@ -7,6 +7,7 @@ use Database\Factories\Attendance\AttendanceMarkFactory;
 use Database\Factories\Attendance\AttendanceOfflineMarkFactory;
 use Database\Factories\Attendance\MarkReviewFactory;
 use Database\Factories\Attendance\OvertimeDecisionFactory;
+use Database\Factories\Attendance\WeekAnswerFactory;
 use Database\Factories\Billing\UsageEventFactory;
 use Database\Factories\Disclosure\AcknowledgmentFactory;
 use Database\Factories\Disclosure\DisseminationRecordFactory;
@@ -93,6 +94,7 @@ function insertOnlyTables(): array
         'attendance_marks' => ['attendance_marks', fn (): string => AttendanceMarkFactory::new()->createOne()->id, 'attendance_marks is append-only', 'id = id', true],
         'attendance_offline_marks' => ['attendance_offline_marks', fn (): string => AttendanceOfflineMarkFactory::new()->createOne()->id, 'attendance_offline_marks is append-only', 'id = id', true],
         'attendance_mark_reviews' => ['attendance_mark_reviews', fn (): string => MarkReviewFactory::new()->createOne()->id, 'attendance_mark_reviews is insert-only', 'id = id', true],
+        'attendance_week_answers' => ['attendance_week_answers', fn (): string => WeekAnswerFactory::new()->createOne()->id, 'attendance_week_answers is insert-only', 'id = id', true],
         'attendance_overtime_decisions' => ['attendance_overtime_decisions', fn (): string => OvertimeDecisionFactory::new()->createOne()->id, 'attendance_overtime_decisions is insert-only', 'id = id', true],
         'attendance_agreements' => ['attendance_agreements', fn (): string => attendanceAgreement(TenantFactory::new()->createOne()->id), 'attendance_agreements is append-only', 'id = id', true],
         'attendance_agreement_acceptances' => ['attendance_agreement_acceptances', function (): string {

@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * A document of a file: its name and whether it is required as the requirement said when the file opened, the file the
- * person handed in (on the private disk) and RH's review.
+ * person handed in (on the private disk), the CURP read from it when it is the «CURP» document, and RH's review.
  *
  * @property string $id
  * @property string $tenant_id
@@ -36,10 +36,11 @@ use Illuminate\Database\Eloquent\Model;
  * @property int|null $reviewed_by_user_id
  * @property RejectionReason|null $rejection_reason
  * @property string|null $rejection_note
+ * @property string|null $read_curp the CURP read from its PDF, when it is the «CURP» document (encrypted)
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
-#[Fillable(['tenant_id', 'onboarding_file_id', 'document_requirement_id', 'name', 'required', 'position', 'status', 'path', 'mime', 'bytes', 'original_name', 'uploaded_at', 'reviewed_at', 'reviewed_by_user_id', 'rejection_reason', 'rejection_note'])]
+#[Fillable(['tenant_id', 'onboarding_file_id', 'document_requirement_id', 'name', 'required', 'position', 'status', 'path', 'mime', 'bytes', 'original_name', 'uploaded_at', 'reviewed_at', 'reviewed_by_user_id', 'rejection_reason', 'rejection_note', 'read_curp'])]
 #[UseFactory(OnboardingDocumentFactory::class)]
 final class OnboardingDocument extends Model
 {
@@ -59,6 +60,7 @@ final class OnboardingDocument extends Model
             'uploaded_at' => 'immutable_datetime',
             'reviewed_at' => 'immutable_datetime',
             'rejection_reason' => RejectionReason::class,
+            'read_curp' => 'encrypted',
         ];
     }
 }

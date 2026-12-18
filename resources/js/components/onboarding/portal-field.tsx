@@ -12,7 +12,7 @@ export default function PortalField({
 }: {
     id: string;
     label: string;
-    help?: string;
+    help?: string | undefined;
     error?: string | undefined;
     children: ReactNode;
 }) {

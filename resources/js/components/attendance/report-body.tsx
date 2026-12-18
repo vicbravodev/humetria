@@ -15,6 +15,7 @@ export default function ReportBody(props: AttendanceReportProps) {
                 days={longPeriod.days}
                 maxOnScreen={longPeriod.maxOnScreen}
                 exportUrl={exportUrl}
+                jsonUrl={props.jsonUrl}
                 center={center?.id ?? ''}
                 from={period.from}
             />

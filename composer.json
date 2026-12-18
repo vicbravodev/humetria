@@ -11,6 +11,7 @@
         "ext-zip": "*",
         "bacon/bacon-qr-code": "^3.1.1",
         "brick/math": "^1.0",
+        "dompdf/dompdf": "^3.1",
         "giggsey/libphonenumber-for-php-lite": "9.0.43",
         "inertiajs/inertia-laravel": "^3.0",
         "laravel/ai": "^1.3",

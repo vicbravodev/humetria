@@ -20,7 +20,7 @@ use InvalidArgumentException;
 /**
  * A person's answer about one week of their record (criterio 5.2): pending, confirmed or disputed with the reason, with the
  * moment and the device that signed it. A dispute RH resolved goes back to pending with RH's note, who and when, keeping
- * what was disputed, until the person answers again. Its current state only; the audit trail keeps the history. No hours are kept: they
+ * what was disputed, until the person answers again. Its current state only; every answer is also kept, insert-only, in WeekAnswer (criterio 5.4). No hours are kept: they
  * are counted again from the marks every time.
  *
  * @property string $id

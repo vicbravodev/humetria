@@ -31,8 +31,8 @@ use Tests\Support\OfflineDeliveries;
 
 mutates(ReportController::class, ReportPages::class);
 
-/** The queries of the report's page with a center, whatever the number of people or days: what was corrected and its view to the audit trail included; the pass over everyone for the figures and the one for the days of the page (nine each, who was away and where the marks come from included: 26 before the second), the company's holidays once for each pass (a day worked on one is flagged, art. 75), who accepted the agreement with a badge and a PIN once for each pass (criterio 6.1), and the zone of the center, read once; one more: how each mark of the page's days was taken; and who was away in the period among everyone of the company (a day away is a row, decisión del dueño 2026-12-01); and, with a day of overtime to decide, the company's policy once for each pass, to know whether a base center asks to authorize it (criterio 2.10). */
-const REPORT_PAGE_QUERIES = 45;
+/** The queries of the report's page with a center, whatever the number of people or days: what was corrected and its view to the audit trail included; the pass over everyone for the figures and the one for the days of the page (nine each, who was away and where the marks come from included: 26 before the second), the company's holidays once for each pass (a day worked on one is flagged, art. 75), who accepted the agreement with a badge and a PIN once for each pass (criterio 6.1), and the zone of the center, read once; one more: how each mark of the page's days was taken; and who was away in the period among everyone of the company (a day away is a row, decisión del dueño 2026-12-01); and, with a day of overtime to decide, the company's policy once for each pass, to know whether a base center asks to authorize it (criterio 2.10); and the last PDF the person asked for the center and period (Séptima V). */
+const REPORT_PAGE_QUERIES = 46;
 
 beforeEach(function (): void {
     // Monday 1 February 2027, 12:00 in Mexico City: the last week that ended is 25 to 31 January.

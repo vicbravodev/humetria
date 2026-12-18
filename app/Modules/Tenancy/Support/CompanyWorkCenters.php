@@ -65,7 +65,7 @@ final class CompanyWorkCenters implements WorkCenters
             return null;
         }
 
-        $tenant = Tenant::query()->findOrFail($workCenter->tenant_id, ['id', 'legal_name', 'rfc']);
+        $tenant = Tenant::query()->findOrFail($workCenter->tenant_id, ['id', 'legal_name', 'rfc', 'employer_registration']);
 
         return new WorkCenterProfile(
             $workCenter->id,
@@ -77,6 +77,8 @@ final class CompanyWorkCenters implements WorkCenters
             $workCenter->municipality,
             $workCenter->state->label(),
             $workCenter->postal_code,
+            $workCenter->employer_registration ?? $tenant->employer_registration,
+            $workCenter->employer_registration === null && $tenant->employer_registration !== null,
         );
     }
 

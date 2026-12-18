@@ -1,4 +1,5 @@
 import { Form } from '@inertiajs/react';
+import DocumentCurpReading from '@/components/onboarding/document-curp-reading';
 import DocumentViewerBody from '@/components/onboarding/document-viewer-body';
 import DocumentViewerVerdict from '@/components/onboarding/document-viewer-verdict';
 import { Button } from '@/components/ui/button';
@@ -16,7 +17,7 @@ import {
     accept,
     file as documentFile,
 } from '@/routes/tenant/onboarding/documents';
-import type { OnboardingDocumentRow } from '@/types';
+import type { CurpReading, OnboardingDocumentRow } from '@/types';
 
 /**
  * «Ver»: what was handed in, over the file of the person, with its download and, while it waits, its review. Nothing is
@@ -25,12 +26,15 @@ import type { OnboardingDocumentRow } from '@/types';
 export default function DocumentViewer({
     document,
     person,
+    reading,
     open,
     onOpenChange,
     onReject,
 }: {
     document: OnboardingDocumentRow;
     person: string;
+    /** What its PDF says of the CURP, when it is the «CURP» document. */
+    reading: CurpReading | null;
     open: boolean;
     onOpenChange: (open: boolean) => void;
     onReject: () => void;
@@ -63,6 +67,9 @@ export default function DocumentViewer({
                     preview={document.preview}
                     url={url}
                 />
+                {reading !== null && (
+                    <DocumentCurpReading reading={reading} person={person} />
+                )}
                 <DialogFooter className="sm:justify-between">
                     <Button variant="ghost" asChild>
                         <a href={url} download={document.fileName ?? true}>
