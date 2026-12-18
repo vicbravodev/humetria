@@ -123,6 +123,10 @@ setup() {
         composer install --no-interaction --no-progress \
             || { [ -d vendor ] && composer dump-autoload --no-interaction && echo "bootstrap-cloud: composer install falló; vendor/ es el de la caché, con el autoload regenerado."; }
         grep -q '^APP_KEY=.\+' .env || php artisan key:generate --no-interaction
+        # The agent skills (.claude/skills) and boost.json are ignored by git: this writes them. Skills only, no questions, so it
+        # never touches CLAUDE.md or AGENTS.md. A failure only warns: the tests do not need them.
+        [ -f vendor/autoload.php ] && { php artisan boost:install --skills --no-interaction >/dev/null 2>&1 \
+            || echo "bootstrap-cloud: boost:install --skills falló; la sesión queda sin las skills de Boost (.claude/skills)."; }
     else
         echo "bootstrap-cloud: PHP $(php -r 'echo PHP_VERSION;' 2>/dev/null || echo 'no encontrado') es menor que 8.4; composer.lock pide 8.4+ y el CI usa 8.5. Sin composer install."
     fi
