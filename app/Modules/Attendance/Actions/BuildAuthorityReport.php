@@ -33,6 +33,7 @@ use App\Modules\Attendance\Support\WeekPeriod;
 use App\Modules\Attendance\Support\WorkedDay;
 use App\Modules\Leave\Contracts\Absences;
 use App\Modules\Leave\Data\AbsenceData;
+use App\Modules\Organization\Contracts\IdentityDocuments;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Organization\Data\RosterEntry;
 use App\Modules\Organization\Data\RosterQuery;
@@ -155,7 +156,7 @@ final readonly class BuildAuthorityReport
     /** Said of a reviewer who is no longer a member of the company. */
     public const string REVIEWER_GONE = 'Persona de RH (ya no tiene acceso)';
 
-    public function __construct(private Roster $roster, private Timezones $timezones, private Absences $absences, private Members $members, private WorkCenters $workCenters, private AgreementStatus $agreements) {}
+    public function __construct(private Roster $roster, private Timezones $timezones, private Absences $absences, private Members $members, private WorkCenters $workCenters, private AgreementStatus $agreements, private IdentityDocuments $identity) {}
 
     /**
      * How each of these marks was made, by its id: online, offline or correction. For the line of the day on paper.
@@ -181,11 +182,13 @@ final readonly class BuildAuthorityReport
     }
 
     /**
+     * The document for the authority: every row with the person's CURP.
+     *
      * @return LazyCollection<int, AuthorityRow> by person (by name) and date
      */
     public function handle(string $workCenterId, CarbonImmutable $from, CarbonImmutable $to): LazyCollection
     {
-        return $this->rowsOf($this->people($workCenterId, $from, $to), $workCenterId, $from, $to);
+        return $this->rowsOf($this->people($workCenterId, $from, $to), $workCenterId, $from, $to, identified: true);
     }
 
     /**
@@ -228,9 +231,11 @@ final readonly class BuildAuthorityReport
      * The rows of these people, in their order.
      *
      * @param  list<string>  $employeeIds
+     * @param  bool  $identified  whether each row carries the person's CURP, for a document that goes to the authority; a CURP
+     *                            is decrypted only when it is shown
      * @return LazyCollection<int, AuthorityRow>
      */
-    public function rowsOf(array $employeeIds, string $workCenterId, CarbonImmutable $from, CarbonImmutable $to): LazyCollection
+    public function rowsOf(array $employeeIds, string $workCenterId, CarbonImmutable $from, CarbonImmutable $to, bool $identified = false): LazyCollection
     {
         $period = [$from->toDateString(), $to->toDateString()];
         $timezone = $this->timezones->forCenter($workCenterId);
@@ -239,15 +244,17 @@ final readonly class BuildAuthorityReport
         $count = intdiv($weeks[1]->start()->getTimestamp() - $weeks[0]->start()->getTimestamp() + 86400, 7 * 86400) + 1;
         $size = max(1, min(config()->integer('attendance.report.chunk_size'), intdiv(self::PERSON_WEEKS, $count)));
 
-        return LazyCollection::make(function () use ($employeeIds, $workCenterId, $period, $weeks, $size) {
+        return LazyCollection::make(function () use ($employeeIds, $workCenterId, $period, $weeks, $size, $identified) {
             // The company's holidays of the weeks, once for every chunk: a day worked on one is flagged (art. 75).
             // One day past the last week: a shift of its Sunday night may run into a holiday.
             $holidays = array_flip($employeeIds === [] ? [] : $this->absences->holidaysBetween($weeks[0]->start(), $weeks[1]->end()->addDay()));
             // Who accepted the agreement with a badge and a PIN (criterio 6.1), once for every chunk: never the badge.
             $withBadge = $employeeIds === [] ? [] : $this->agreements->acceptedWithBadge($employeeIds);
+            // Each person's CURP for the authority (Disposiciones de la STPS, Cuarta III), once for every chunk.
+            $curps = $identified ? $this->identity->curps($employeeIds) : [];
 
             foreach (array_chunk($employeeIds, $size) as $chunk) {
-                foreach ($this->chunk($chunk, $workCenterId, $period, $weeks, $holidays, $withBadge) as $row) {
+                foreach ($this->chunk($chunk, $workCenterId, $period, $weeks, $holidays, $withBadge, $curps) as $row) {
                     yield $row;
                 }
             }
@@ -260,9 +267,10 @@ final readonly class BuildAuthorityReport
      * @param  array{WeekPeriod, WeekPeriod}  $weeks  the weeks of those dates
      * @param  array<string, int>  $holidays  the company's holidays of the weeks, by Y-m-d
      * @param  array<string, true>  $withBadge  who accepted the agreement with a badge and a PIN, by employee id
+     * @param  array<string, string>  $curps  each person's CURP, by employee id; who has none is not in it
      * @return list<AuthorityRow>
      */
-    private function chunk(array $employeeIds, string $workCenterId, array $period, array $weeks, array $holidays, array $withBadge): array
+    private function chunk(array $employeeIds, string $workCenterId, array $period, array $weeks, array $holidays, array $withBadge, array $curps): array
     {
         $schedules = ScheduleTimeline::of($employeeIds);
         [$byPerson, $returns] = EffectiveMarks::withReturns($employeeIds, $weeks[0]->start(), $weeks[1]->end(), $schedules);
@@ -328,7 +336,7 @@ final readonly class BuildAuthorityReport
                         if (isset($toDecide[$date])) {
                             $decidable[$id][$date] = $toDecide[$date];
                         }
-                        $pending[] = [$id, $date, fn (?string $approval): AuthorityRow => self::row($person, $marks, $day, [$overtime, $double], $summary, $answer, array_column($notes, 1), $away[$id][$date] ?? null, $offline, array_column($dayVoids, 'id'), $holidays, $latest[$id] ?? null, self::visits($marks, $names), isset($withBadge[$id]), $approval, array_any($marks, fn (AttendanceMark $mark): bool => isset($returns[$mark->id])))];
+                        $pending[] = [$id, $date, fn (?string $approval): AuthorityRow => self::row($person, $curps[$id] ?? '', $marks, $day, [$overtime, $double], $summary, $answer, array_column($notes, 1), $away[$id][$date] ?? null, $offline, array_column($dayVoids, 'id'), $holidays, $latest[$id] ?? null, self::visits($marks, $names), isset($withBadge[$id]), $approval, array_any($marks, fn (AttendanceMark $mark): bool => isset($returns[$mark->id])))];
                     }
                 }
             }
@@ -478,6 +486,7 @@ final readonly class BuildAuthorityReport
     }
 
     /**
+     * @param  string  $curp  the person's CURP; empty when the company has not recorded it
      * @param  list<AttendanceMark>  $marks  the day's effective marks, in order of time; none when all were voided
      * @param  array{int, int}  $overtime  the day's overtime minutes and how many of them are paid double
      * @param  list<CorrectionNote>  $corrections  what was corrected or voided in the day, in order
@@ -491,7 +500,7 @@ final readonly class BuildAuthorityReport
      * @param  string|null  $overtimeApproval  where its overtime stands, when the person's base center asks to authorize it
      * @param  bool  $returned  one of its starts returned to work after a day closed with its end (criterio 5.2)
      */
-    private static function row(RosterEntry $person, array $marks, DayHours $day, array $overtime, WeekSummary $week, ?WeeklyConfirmation $answer, array $corrections, ?string $absence, array $offline, array $voidIds, array $holidays, ?string $latestId, array $visits = [], bool $acceptedWithBadge = false, ?string $overtimeApproval = null, bool $returned = false): AuthorityRow
+    private static function row(RosterEntry $person, string $curp, array $marks, DayHours $day, array $overtime, WeekSummary $week, ?WeeklyConfirmation $answer, array $corrections, ?string $absence, array $offline, array $voidIds, array $holidays, ?string $latestId, array $visits = [], bool $acceptedWithBadge = false, ?string $overtimeApproval = null, bool $returned = false): AuthorityRow
     {
         // The natural days it was worked on: a shift from Saturday night into Sunday worked on Sunday (arts. 71 and 75).
         $worked = WorkedDay::naturalDates($marks);
@@ -547,6 +556,7 @@ final readonly class BuildAuthorityReport
             reviews: self::reviews([...array_map(fn (AttendanceMark $mark): string => $mark->id, $marks), ...$voidIds], $offline),
             overtimeApproval: $overtimeApproval,
             changes: array_map(fn (CorrectionNote $note): array => ['change' => $note->change, 'requested' => $note->requested, 'reason' => $note->reason], $corrections),
+            curp: $curp,
         );
     }
 

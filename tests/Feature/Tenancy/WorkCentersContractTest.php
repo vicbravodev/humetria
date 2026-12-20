@@ -8,6 +8,7 @@ use App\Modules\Tenancy\Data\WorkCenterSummary;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\WorkCenter;
 use App\Modules\Tenancy\Support\CompanyWorkCenters;
+use Illuminate\Database\QueryException;
 
 mutates(CompanyWorkCenters::class);
 
@@ -75,6 +76,44 @@ it('describes a work center for a report, archived ones included, and no other c
         postalCode: '76120',
     ))->and(resolve(WorkCenters::class)->profile($other->id))->toBeNull();
 });
+
+it('gives a center\'s employer registration with the IMSS to the report, null while the company has not said it', function (): void {
+    $tenant = Tenant::factory()->create();
+    $plant = WorkCenter::factory()->for($tenant)->create(['employer_registration' => 'Y5412345101']);
+    $office = WorkCenter::factory()->for($tenant)->create();
+    workIn($tenant);
+
+    expect(resolve(WorkCenters::class)->profile($plant->id)?->employerRegistration)->toBe('Y5412345101')
+        ->and(resolve(WorkCenters::class)->profile($office->id)?->employerRegistration)->toBeNull()
+        ->and(resolve(WorkCenters::class)->profile($office->id)?->employerRegistrationIsCompanys)->toBeFalse();
+});
+
+it('gives a center without its own employer registration the company\'s, and says which one it is', function (): void {
+    $tenant = Tenant::factory()->create(['employer_registration' => 'Y5400000001']);
+    $plant = WorkCenter::factory()->for($tenant)->create(['employer_registration' => 'Y5412345101']);
+    $office = WorkCenter::factory()->for($tenant)->create();
+    workIn($tenant);
+
+    $own = resolve(WorkCenters::class)->profile($plant->id);
+    $inherited = resolve(WorkCenters::class)->profile($office->id);
+
+    expect($own?->employerRegistration)->toBe('Y5412345101')
+        ->and($own?->employerRegistrationIsCompanys)->toBeFalse()
+        ->and($inherited?->employerRegistration)->toBe('Y5400000001')
+        ->and($inherited?->employerRegistrationIsCompanys)->toBeTrue();
+});
+
+it('keeps in the database only a company employer registration of a letter and ten digits', function (string $registration): void {
+    expect(fn () => Tenant::factory()->create(['employer_registration' => $registration]))
+        ->toThrow(QueryException::class, 'tenants_employer_registration_format');
+})->with(['ten characters' => 'Y541234510', 'lowercase' => 'y5412345101', 'blank' => '']);
+
+it('keeps in the database only an employer registration of a letter and ten digits', function (string $registration): void {
+    $tenant = Tenant::factory()->create();
+
+    expect(fn () => WorkCenter::factory()->for($tenant)->create(['employer_registration' => $registration]))
+        ->toThrow(QueryException::class, 'work_centers_employer_registration_format');
+})->with(['ten characters' => 'Y541234510', 'twelve characters' => 'Y54123451011', 'lowercase' => 'y5412345101', 'a letter among the digits' => 'Y54123451A1', 'blank' => '']);
 
 it('lists the 32 states by code for modules that take an address', function (): void {
     $states = resolve(WorkCenters::class)->states();

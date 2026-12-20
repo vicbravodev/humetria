@@ -22,6 +22,7 @@ export default function EmployeesNotice({
             ...filters,
             status: 'active',
             without_email: !showing,
+            without_curp: false,
         }),
     });
 

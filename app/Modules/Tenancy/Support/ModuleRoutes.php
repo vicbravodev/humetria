@@ -57,6 +57,7 @@ final class ModuleRoutes
             'tenant.pending.*',
             'tenant.plan',
             'tenant.privacy.*',
+            'tenant.legal.*',
             'tenant.roles.*',
             // Signing a document and its actas: each module that hands out documents answers only for itself.
             'tenant.signatures.*',

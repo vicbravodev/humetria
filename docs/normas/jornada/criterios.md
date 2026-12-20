@@ -1,18 +1,20 @@
 # Criterios de aplicación de la reforma de jornada y registro electrónico en Humetría
 
-Versión 0.19 · 10 de diciembre de 2026 · Base: Decreto DOF 01/05/2026 que reforma la Ley Federal del Trabajo
+Versión 0.24 · 17 de diciembre de 2026 · Base: Decreto DOF 01/05/2026 que reforma la Ley Federal del Trabajo
 «en materia de reducción de la jornada laboral» (texto literal en [`fuentes/`](fuentes/README.md)).
 
 Este documento explica **cómo aplica Humetría la reforma y por qué**. Manda sobre cualquier otro documento del
 repositorio en cuanto a su interpretación: si el código o un diseño lo contradicen, se corrige el código o el diseño, o
 se actualiza este documento con su justificación.
 
-> **Estado: aprobado** por el usuario el 2026-11-07 (incluidos 2.8 y 7.1). Falta que la STPS publique las
-> disposiciones generales del art. 132-XXXIV (ámbito de aplicación y excepciones). Hasta entonces el sistema **supone que todas las personas
-> trabajadoras deben registrar su jornada** (la lectura más estricta) y guarda las reglas como datos configurables.
-> Las páginas públicas dicen la fecha como «entra en vigor» y que la STPS definirá a qué empresas aplica y si será gradual
-> (la prensa reporta una adopción gradual, empezando por grandes y medianas); la multa del art. 994-IV Bis aplica a quien
-> la STPS determine como obligado. Aprobado por el usuario el 2026-11-17.
+> **Estado: aprobado** por el usuario el 2026-11-07 (incluidos 2.8 y 7.1). La STPS **publicó** el 2026-12-16 las
+> «Disposiciones de carácter general que determinan el ámbito de aplicación y excepción del Registro Electrónico de la
+> Jornada Laboral» (DOF 16/12/2026; texto en [`fuentes/`](fuentes/README.md); su trazado contra Humetría, en la sección 9).
+> Entran en vigor el 1 de enero de 2027 y obligan por tamaño de empresa (grandes el 1 de mayo de 2027). **Hasta que el
+> trabajo de la sección 9 llegue a producción, el sistema sigue suponiendo que todas las personas trabajadoras registran su
+> jornada** (la lectura más estricta, 1.2) y guarda las reglas como datos configurables. Las páginas públicas dicen la fecha
+> como «entra en vigor»; la multa del art. 994-IV Bis aplica a quien la STPS determine como obligado. Aprobado por el
+> usuario el 2026-11-17.
 
 Cada criterio indica su **tipo**: **Norma** (lo dice la ley), **Interpretación** (la ley no lo resuelve y Humetría
 adopta la lectura más apegada al texto) o **Humetría** (va más allá de la ley para que el registro sea defendible).
@@ -392,8 +394,8 @@ en su siguiente marca):
 
 *Justificación:* sin esa vía, quien no tiene teléfono no podría aceptar el registro y su registro no sería «acordado»
 (1.3). Una aceptación con gafete y PIN prueba el acuerdo **con menos fuerza** que una llave de acceso: un gafete y un PIN se
-pueden prestar. Por eso su evidencia es Media (5.3) y conviene que un abogado lea esta vía antes del primer cliente que la
-use.
+pueden prestar. Por eso su evidencia es Media (5.3) y conviene que la revisión legal (9.4) lea esta vía antes del primer
+cliente que la use.
 
 *Llave del teléfono (app)* · Humetría · decisión del dueño, 2026-12-04 · en la app de la persona, su llave es una **llave del
 teléfono**: ECDSA P-256 que la app crea en el hardware seguro (Secure Enclave o Android Keystore), no se puede extraer y solo
@@ -530,6 +532,15 @@ Mientras no se revisa, la marca cuenta. Recursos Humanos se entera de las que ti
 verificar (`attendance.offline.review_age_days`) en «Necesita tu atención» del panel y por Humi, que solo da el conteo;
 no hay correo.
 
+*Lo que respondió cada persona* · Humetría · decisión del dueño, 2026-12-16 (plan de las Disposiciones, 9.3) · la fila de
+una semana en la conformidad (5.2) es solo su estado de hoy y se vacía cuando la semana vuelve a pendiente. Para que el
+historial de lo que la persona respondió sea inalterable (Séptima III y Novena de las Disposiciones), cada confirmación,
+objeción, resolución de Recursos Humanos y reapertura se escribe además en un registro de **solo inserción**
+(`attendance_week_answers`, con trigger de Postgres como las marcas): quién firmó (llave, gafete con PIN o acta), la versión de
+la semana que leyó (la huella), su motivo y la nota de Recursos Humanos, en el orden en que ocurrieron. Antes, la respuesta
+dada en la tableta con gafete y PIN, que no deja acta, se perdía al reabrirse la semana: solo quedaba la bitácora con ids. El
+motivo y la nota **nunca** van a logs ni a la bitácora (5.2); solo viven en este registro, que lee quien puede leer la semana.
+
 *Nadie decide sobre su propio registro* · Humetría · decisión del dueño, 2026-12-01 · quien tiene cuenta en el panel y es
 también una persona de la empresa (su cuenta y su expediente comparten el correo) no resuelve su propia solicitud de
 corrección, no corrige, agrega ni anula sus propias marcas, no revisa sus propias marcas sin conexión, no resuelve su propia
@@ -584,6 +595,28 @@ de permiso se cuentan aparte (trabajados o no); un día sin marcas no cuenta ent
 esperan conformidad. Un día con marcas estando ausente sigue diciendo «Marcó durante una ausencia»; no se bloquea ni se
 avisa al marcar (decisión del dueño, 2026-12-01).
 
+**Quién es el patrón y quién la persona** (Disposiciones de la STPS, Cuarta II y III; decisión del dueño, 2026-12-16): el
+reporte lleva la razón social y el RFC de la empresa, el registro patronal del IMSS del centro (el suyo o, si no tiene, el
+de la empresa: «Datos legales» y el diálogo del centro) y, de cada persona, su nombre, CURP y puesto. La Cuarta II pide RFC
+**o** registro patronal: con el RFC basta, y sin registro el reporte se descarga igual y dice «Sin registro patronal». Una
+persona sin CURP dice «Sin registrar»; la puesta en marcha (paso 5, con un aviso arriba) y Humi la cuentan como pendiente,
+con la fecha que el Transitorio segundo fija por el tamaño de la empresa (9.2); Humi solo da el conteo, nunca quién.
+La CURP se captura en la ficha de la persona (Empleados, con el filtro «Sin CURP»), en la columna `curp` del CSV de
+importación, o la escribe la persona en «Mi ingreso». Del PDF del documento «CURP» de su expediente (con texto, como lo da
+RENAPO; nunca de una foto ni con IA) se lee la CURP: RH la ve junto a la registrada y la guarda con un clic, y «Mi ingreso»
+la deja escrita para que la persona la revise; nada se guarda solo (2026-12-17).
+**Los archivos** (Séptima V, decisión del dueño, 2026-12-16): CSV, JSON (mismas filas, para cargarlo en otro sistema) y PDF.
+El PDF lo prepara el servidor en segundo plano (un centro de cientos de personas no cabe en una petición), solo para un
+periodo que cabe en pantalla (hasta 93 días; uno más largo se descarga en CSV o JSON), para quien lo pidió y durante 24
+horas; después se borra y se genera otro. Lleva folio, «Página n de m» y la **huella de sus datos**: el SHA-256 del mismo
+reporte descargado en JSON, para cotejar uno con otro. Cada descarga del PDF va a la bitácora con su folio. «Imprimir»
+sigue abriendo la hoja para imprimir desde el navegador.
+*Mi registro* (Séptima V y Sexta, 2026-12-17): desde «Mi semana», con la sesión que abrió su llave, la persona descarga su
+propio registro en PDF, como lo lee la autoridad: esta semana, el mes pasado (por omisión) o los últimos 12 meses, en la
+zona de su centro. Una parte por cada centro donde marcó, con el registro patronal de cada uno; sin días, la de su centro
+actual dice que no tiene jornada registrada. Se arma en el momento (es de una sola persona), sin ubicación ni dispositivo,
+nada lo guarda en caché y la descarga se registra en el log (`attendance.my_record_downloaded`), sin contenido.
+
 *Quien marca en varios centros* (decisión del dueño, 2026-12-02): la semana completa de la persona va en el reporte de su
 **centro base** (4.2), y cada marca de visita dice en qué centro se hizo. No aparece en el reporte del centro visitado, para
 que sus horas no se cuenten dos veces. Sus días de vacaciones y permiso siguen la misma regla: van en el centro base. Lo
@@ -624,6 +657,64 @@ de la decisión; decidir no reabre la semana confirmada.
 *Tableta del centro* · Humetría · decisión del dueño, 2026-12-02 · quien marca en la tableta del centro ve ahí su semana en
 curso y la anterior, y confirma u objeta (5.2). Para corregir una marca **objeta con el motivo**, y Recursos Humanos la
 agrega o corrige (5.4); la tableta no tiene un formulario de corrección.
+
+## 9. Las Disposiciones de la STPS (DOF 16/12/2026) contra Humetría
+
+**9.1 Qué son** · Norma · publicadas el 2026-12-16, firmadas el 8-dic-2026. Texto íntegro en `fuentes/`. Sustituyen la
+espera de 1.2: la STPS ya fijó el ámbito y las excepciones. La excepción es **solo de registrar de forma electrónica**: no
+cambia los límites de la jornada, los descansos, el tiempo extra ni la conservación (Quinta, último párrafo), y quien está
+exceptuado puede adoptar el sistema de forma voluntaria.
+
+**9.2 Calendario** · Norma · Transitorio segundo, por **número de personas trabajadoras**: grandes (251 o más) el 1 de mayo de
+2027; medianas (51 a 250) el 1 de enero de 2029; pequeñas (11 a 50) el 1 de enero de 2030. Micro (1 a 10) está exceptuada
+(Quinta, I), contada **por centro de trabajo**. *Interpretación (hipótesis, sin criterio oficial):* el tramo del calendario se
+mide por empresa y la excepción micro por centro; las fechas son desde cuando la obligación es exigible. La Décima Segunda
+deja la interpretación a la STPS: si publica un criterio, se cambia aquí.
+
+**9.3 Trazado** · cada disposición, su criterio y su estado el 2026-12-16 (el trabajo pendiente se hace en su PR del plan;
+al llegar a producción, el estado pasa a «cumple»):
+
+| Disposición | Exige | Criterio | Estado | Pendiente (PR del plan) |
+|---|---|---|---|---|
+| Tercera | entregar a la autoridad el documento electrónico con los datos de la Cuarta | 6.1 | parcial | los datos de la Cuarta en el reporte: hechos (PR 1, por llegar a producción) |
+| Cuarta I | fecha, inicio y fin, horas ordinarias y extra, incidencias, descansos | 2, 3, 6.1 | parcial | incidencias más allá de vacaciones y permiso, días sin marca, pausas con inicio y fin (PR 2) |
+| Cuarta II | nombre o razón social, RFC o registro patronal del patrón | 6.1 | parcial | razón social, RFC y registro patronal por centro en el CSV, el JSON y el PDF: hechos (PR 1, por llegar a producción). Toda empresa tiene RFC (la base lo exige: `not null`, `unique` y su formato), así que la Cuarta II siempre se cumple y el pendiente «sin RFC ni registro patronal» aprobado el 16 dic nunca aparecería: no se construye (2026-12-17) |
+| Cuarta III | nombre, CURP y puesto de la persona | 6.1 | cumple | CURP en el CSV, el JSON, el PDF y la hoja impresa, y pendiente con su fecha en la puesta en marcha y en Humi; se captura en la ficha, el CSV de importación y «Mi ingreso», y se lee del PDF de la CURP del expediente (2026-12-17) |
+| Quinta | excepciones por tamaño y actividad | 1.2, 4.1, 4.4 | falta | clasificación y excepciones por grupo (PR 3) |
+| Sexta | consulta y aclaración en 15 días desde el registro | 5.2, 5.4, 8.1 | cumple | la persona corrige hasta 35 días atrás (`RequestCorrection::MAX_AGE_DAYS`); plazo de respuesta de RH, ver 9.4 (PR 8) |
+| Séptima I | fecha y hora exactas automáticas | 3.3 | cumple | |
+| Séptima II | identificación individual | 4, 5.1, 5.3, 5.5 | cumple | |
+| Séptima III | respaldo, inalterabilidad y trazabilidad | 5.4 | cumple | lo que respondió cada persona queda en un registro de solo inserción (PR 5); la solicitud de corrección conserva su original y la decisión de RH queda en la bitácora |
+| Séptima IV | seguridad y LFPDPPP | 3.4, 7.2 | parcial | aviso de privacidad (PR 7) |
+| Séptima V | exportar **JSON o CSV, y PDF** | 6.1 | cumple | CSV, JSON y PDF en el servidor; la persona descarga el suyo en «Mi registro» (6.1). PR 1, por llegar a producción |
+| Séptima VI | registro alternativo ante fallas, incorporado después con su fecha y hora originales | 3.3.1 | parcial | teléfono cumple; la tableta del centro no (PR 4) |
+| Octava | conservar el último año y un año tras la extinción | 7.1 | cumple | alinear el texto del acuerdo (PR 7) |
+| Novena | autenticidad, integridad, no repudio | 5.1, 5.2, 5.4 | cumple | el historial de respuestas ya no depende de que haya acta (PR 5) |
+| Décima | biométricos estrictamente necesarios, con aviso previo | 5.1 | cumple | Humetría no captura biometría: la llave vive en el teléfono; aviso (PR 7) |
+| Décima Primera I | adecuar los contratos de trabajo | 5.1 | falta | cláusula tipo (PR 7) |
+| Décima Primera II | jornada híbrida | 4.2, 4.3 | parcial | modo por día (PR 6) |
+| Décima Primera III | capacitar a todas las personas | | falta | material de capacitación (PR 7) |
+
+**9.4 Decisiones del plan** · Humetría · decisión del dueño, 2026-12-16 (plan aprobado):
+- **Exceptuados:** se exige registro a todos hasta que el dueño de cada empresa elija exceptuar; equivocarse al eximir pone
+  en riesgo a la empresa. 1.2 y 4.4 cambian con el PR 3.
+- **Tableta sin luz o internet:** bitácora local cifrada que Recursos Humanos revisa como las marcas sin conexión del
+  teléfono; hoy la tableta marca solo con conexión (3.3.1, «Tableta del centro»). El diseño de seguridad va con el PR 4.
+- **Conservación:** las marcas se conservan; el texto del acuerdo se cambia para decirlo en vez de prometer un plazo que el
+  código no ejecuta (5.1 y 7.1; PR 7). La Octava fija un mínimo, no un máximo.
+- **JSON:** la Séptima V pide JSON **o** CSV, y PDF; el CSV ya existe. El JSON no es obligatorio.
+- **Plazo de respuesta de RH** a correcciones y objeciones: la Sexta no lo fija; se agrega de todos modos como control
+  interno (PR 8).
+- **Revisión legal** (decisión del dueño, 2026-12-16): no la hace una persona sino un agente de revisión legal (modelo
+  Fable 5.2) contra fuentes oficiales (DOF, LFT, LFPDPPP), citando cada artículo. Revisa el PR 3, el aviso de privacidad,
+  la cláusula de contratos y las hipótesis de abajo; lo que no pueda sostener con una fuente oficial queda como hipótesis.
+- *Hipótesis por validar con revisión legal:* que los 15 días de la Sexta son naturales; que bastan identificación
+  individual, bitácora de solo inserción y huella verificable para el no repudio (sin NOM-151 ni e.firma); y que los
+  biométricos, por ser datos sensibles, piden además consentimiento expreso conforme a la LFPDPPP (no revisada).
+
+**9.5 La fecha del 1 de enero de 2027** · la configuración de Asistencia (`SetupProgress::DEADLINE`) cuenta hasta el 1 de
+enero de 2027, fecha de entrada en vigor; la obligación de las grandes es el 1 de mayo de 2027 y el resto, después. El texto
+de esa pantalla se ajusta con el PR 3.
 
 ## Historial
 
@@ -815,3 +906,10 @@ agrega o corrige (5.4); la tableta no tiene un formulario de corrección.
   en cada marca y sin ella no marca (decisión del dueño, 2026-12-10). **5.1**: el acuerdo lo dice en *Qué se guarda* («En la
   tableta se guarda en qué pantalla marcó y la ubicación de la tableta…; sin ubicación no se registra la marca, salvo en
   teletrabajo»): versión nueva, todos vuelven a aceptar.
+- 2026-12-16 · v0.20 · **9** (nuevo): la STPS publicó las Disposiciones (DOF 16/12/2026); se copian a `fuentes/` y se traza
+  cada una contra los criterios, con las decisiones del plan aprobado por el dueño. **Encabezado**: ya no se espera a la STPS.
+  No cambia ningún comportamiento: 1.2, 4.1 y 4.4 siguen como están hasta el PR 3.
+- 2026-12-16 · v0.21 · **5.4**, «Lo que respondió cada persona» (decisión del dueño, 2026-12-16): cada respuesta a una semana se guarda además en un registro de solo inserción. **9.3**: Séptima III y Novena pasan a «cumple».
+- 2026-12-17 · v0.23 · **6.1**: dónde se captura la CURP (ficha, CSV, «Mi ingreso») y su lectura del PDF del expediente. **9.3**: Cuarta III, al día.
+- 2026-12-16 · v0.22 · **6.1**, «Quién es el patrón y quién la persona» y «Los archivos» (decisiones del dueño, 2026-12-16): razón social, RFC, registro patronal y CURP en el reporte; JSON y PDF preparado en el servidor con folio y huella. **9.3**: Tercera, Cuarta II y III y Séptima V, al día.
+- 2026-12-17 · v0.24 · **6.1**, «Mi registro»: la persona descarga su propio registro en PDF. **9.3**: Séptima V pasa a «cumple».

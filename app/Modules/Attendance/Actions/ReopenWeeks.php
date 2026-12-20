@@ -11,6 +11,7 @@ use App\Modules\Attendance\Models\AttendanceMark;
 use App\Modules\Attendance\Models\WeeklyConfirmation;
 use App\Modules\Attendance\Support\PersonTimezone;
 use App\Modules\Attendance\Support\TouchedWeeks;
+use App\Modules\Attendance\Support\WeekAnswerHistory;
 use App\Modules\WorkerAccess\Data\PortalNotice;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -24,7 +25,7 @@ use Illuminate\Support\Facades\Log;
  */
 final readonly class ReopenWeeks
 {
-    public function __construct(private RecordAudit $audit, private PersonTimezone $timezones) {}
+    public function __construct(private RecordAudit $audit, private PersonTimezone $timezones, private WeekAnswerHistory $answers) {}
 
     public function handle(string $correctionId): void
     {
@@ -85,6 +86,7 @@ final readonly class ReopenWeeks
 
         foreach ($reopened as $week) {
             $week->update(['status' => WeekStatus::Pending, 'confirmed_at' => null, 'disputed_at' => null, 'reason' => null, ...WeeklyConfirmation::NO_SIGNER, 'digest' => null]);
+            $this->answers->reopened($week);
             $ids = ['employee_id' => $week->employee_id, 'week_start' => $week->week_start->toDateString()];
             $this->audit->handle('attendance.week_reopened', $week, [...$ids, ...$cause]);
             Log::info('attendance.week_reopened', ['confirmation_id' => $week->id, ...$ids]);

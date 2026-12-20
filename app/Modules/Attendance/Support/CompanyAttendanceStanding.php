@@ -17,6 +17,7 @@ use App\Modules\Attendance\Models\AttendancePolicy;
 use App\Modules\Attendance\Models\AttendanceSchedule;
 use App\Modules\Attendance\Models\AttendanceZone;
 use App\Modules\Attendance\Models\WeeklyConfirmation;
+use App\Modules\Organization\Contracts\IdentityDocuments;
 use App\Modules\Organization\Contracts\Roster;
 use App\Modules\Tenancy\Contracts\Timezones;
 use App\Modules\Tenancy\Contracts\WorkCenters;
@@ -35,7 +36,7 @@ use Carbon\CarbonImmutable;
  */
 final readonly class CompanyAttendanceStanding implements AttendanceStanding
 {
-    public function __construct(private WorkCenters $workCenters, private Roster $roster, private Timezones $timezones, private TodayAtWork $today, private ScheduleDrift $drift, private WorkerBadges $badges) {}
+    public function __construct(private WorkCenters $workCenters, private Roster $roster, private Timezones $timezones, private TodayAtWork $today, private ScheduleDrift $drift, private WorkerBadges $badges, private IdentityDocuments $identity) {}
 
     public function current(): AttendanceSetup
     {
@@ -55,6 +56,8 @@ final readonly class CompanyAttendanceStanding implements AttendanceStanding
         $modes = AttendanceCenterMode::query()->get()->keyBy('work_center_id')->all();
         $field = array_keys(array_filter($modes, fn (AttendanceCenterMode $mode): bool => $mode->mode === CenterMode::Field));
         $bases = self::bases($panel->byCenter);
+        // The day the CURP is due by the company's size (Transitorio Segundo), none up to ten people.
+        $curpDue = ImplementationCalendar::dueFor(count($people));
 
         return new AttendanceSetup(
             $policy->exists,
@@ -80,6 +83,10 @@ final readonly class CompanyAttendanceStanding implements AttendanceStanding
             overInternalCap: self::overInternalCap($weeks, $bases, $policy, $modes),
             overtimeToAuthorize: OvertimeRules::waiting()->count(),
             returnsThisWeek: $people === [] ? 0 : count(EffectiveMarks::withReturns($people, $thisWeek->start(), $thisWeek->end(), ScheduleTimeline::of($people))[1]),
+            // The record for the authority names each person by their CURP (Disposiciones de la STPS, Cuarta III).
+            withoutCurp: count($this->identity->withoutCurp($people)),
+            curpDue: $curpDue,
+            curpDaysLeft: $curpDue === null ? null : max(0, (int) CarbonImmutable::now($timezone)->startOfDay()->diffInDays(CarbonImmutable::parse($curpDue, $timezone))),
         );
     }
 

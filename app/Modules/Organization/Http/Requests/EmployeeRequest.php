@@ -9,6 +9,7 @@ use App\Modules\Organization\Enums\Gender;
 use App\Modules\Organization\Enums\StaffGroup;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Organization\Support\ManagerRules;
+use App\Modules\Organization\Support\MexicanIds;
 use App\Modules\Tenancy\Contracts\Companies;
 use App\Modules\Tenancy\Contracts\WorkCenters;
 use App\Modules\Tenancy\Data\WorkCenterSummary;
@@ -129,7 +130,8 @@ final class EmployeeRequest extends FormRequest
      */
     public function rules(): array
     {
-        return $this->union() ? self::unionFieldRules() : self::fieldRules();
+        // The CURP RH writes in the file (Disposiciones de la STPS, Cuarta III); its form and owner are checked after.
+        return $this->union() ? self::unionFieldRules() : [...self::fieldRules(), 'curp' => ['nullable', 'string']];
     }
 
     /**
@@ -159,6 +161,20 @@ final class EmployeeRequest extends FormRequest
             foreach (self::taken($this->all(), is_string($editing) ? $editing : null, $union) as $field => $message) {
                 if (! $validator->errors()->has($field)) {
                     $validator->errors()->add($field, $message);
+                }
+            }
+
+            $curp = $this->curp();
+
+            if (! $union && $curp !== null && ! $validator->errors()->has('curp')) {
+                $message = match (true) {
+                    ! MexicanIds::validCurp($curp) => 'La CURP no tiene un formato válido.',
+                    Employee::query()->where('curp_hash', hash_hmac('sha256', $curp, config()->string('app.key')))->when(is_string($editing), fn ($query) => $query->whereKeyNot($editing))->exists() => 'Esta CURP ya está registrada en tu empresa.',
+                    default => null,
+                };
+
+                if ($message !== null) {
+                    $validator->errors()->add('curp', $message);
                 }
             }
 
@@ -195,7 +211,14 @@ final class EmployeeRequest extends FormRequest
             // A union's roster carries no hierarchy.
             seniorityOn: $union ? null : $this->date('seniority_on', '!Y-m-d')?->toImmutable(),
             managerId: $union ? null : $text('manager_id'),
+            curp: $union ? null : $this->curp(),
         );
+    }
+
+    /** The CURP written, trimmed and uppercased; null when the field comes empty, which leaves the one on file. */
+    private function curp(): ?string
+    {
+        return $this->filled('curp') ? $this->string('curp')->trim()->upper()->toString() : null;
     }
 
     /** Whether the account is a union, whose people are loaded with little more than the company ID. */

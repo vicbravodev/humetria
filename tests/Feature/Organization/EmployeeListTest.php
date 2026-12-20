@@ -53,9 +53,9 @@ it('lists the active employees by name, with their center and area', function ()
                 'gender' => 'female', 'gender_label' => 'Mujer', 'work_center_id' => $this->office->id, 'work_center' => 'Oficinas',
                 'area' => 'Ventas', 'job_title' => 'Vendedora', 'employee_number' => 'A-1', 'deactivated_on' => null, 'deactivation_reason' => null,
                 'job_category' => '', 'job_level' => '', 'hired_on' => null, 'staff_group' => '', 'state' => '',
-                'seniority_on' => null, 'manager' => null, 'direct_reports' => 0,
+                'seniority_on' => null, 'manager' => null, 'direct_reports' => 0, 'curp_tail' => null,
             ])
-            ->where('filters', ['q' => '', 'work_center' => null, 'area' => null, 'status' => 'active', 'without_email' => false])
+            ->where('filters', ['q' => '', 'work_center' => null, 'area' => null, 'status' => 'active', 'without_email' => false, 'without_curp' => false])
             // Work centers and areas are searched on the server as they are chosen, never sent whole.
             ->missing('workCenters')
             ->missing('areas')
@@ -113,14 +113,14 @@ it('counts the active and deactivated people, the active ones without email and 
     $this->actingAs($this->owner)
         ->get(route('tenant.employees.index', ['tenant' => $this->tenant, 'work_center' => $this->plant->id, 'status' => 'inactive']))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('counts', ['active' => 3, 'inactive' => 1, 'without_email' => 1, 'work_centers' => 2]));
+            ->where('counts', ['active' => 3, 'inactive' => 1, 'without_email' => 1, 'without_curp' => 3, 'work_centers' => 2]));
 });
 
 it('counts nothing in a company without employees', function (): void {
     $this->actingAs($this->owner)
         ->get(route('tenant.employees.index', $this->tenant))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('counts', ['active' => 0, 'inactive' => 0, 'without_email' => 0, 'work_centers' => 0]));
+            ->where('counts', ['active' => 0, 'inactive' => 0, 'without_email' => 0, 'without_curp' => 0, 'work_centers' => 0]));
 });
 
 it('lists only the people without email when asked, since the surveys go out by email', function (): void {
@@ -159,8 +159,9 @@ it('lists the page with a fixed number of queries', function (): void {
 
     // Superadmin check, company, membership, role, permission cache (2), the user's permissions and roles there, work
     // centers, the company's plan limit (one), the company's counts, count, page, the page's areas, the requests by link that
-    // wait (the button to them) and the user's first companies with their count: none per row.
-    $this->expectsDatabaseQueryCount(18);
+    // wait (the button to them), the user's first companies with their count, and the centers and people that size the
+    // company for the day its CURP is due, with its time zone (3): none per row.
+    $this->expectsDatabaseQueryCount(21);
 
     $this->actingAs($owner)->get(route('tenant.employees.index', $this->tenant))->assertOk();
 });

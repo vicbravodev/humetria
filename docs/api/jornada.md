@@ -201,7 +201,7 @@ Para una empresa con Ingreso y una persona con su expediente en curso; si no, 40
   "progress": { "ready": 1, "total": 3 },
   "documents": [ { "id": "uuid", "name": "Comprobante de domicilio", "required": true, "status": "rejected",
                    "rejection": { "reason": "No se lee", "note": "La foto salió borrosa." } } ],
-  "identity": { "curp": null, "rfc": null, "nss": null },
+  "identity": { "curp": null, "rfc": null, "nss": null }, "curpFromPdf": "HEGG560427MVZRRL04",
   "contract": { "maritalStatus": null, "nationality": null, "address": null, "genderConfirmed": null, "beneficiaries": [] },
   "maritalStatuses": [ { "value": "single", "label": "Soltero(a)" } ],
   "contractSheet": { "printable": true, "kind": "indefinite", "acknowledged": false,
@@ -210,6 +210,9 @@ Para una empresa con Ingreso y una persona con su expediente en curso; si no, 40
 
 - `status` de un documento: `pending`, `uploaded`, `accepted` o `rejected`. Los campos del primer día son los del portal
   (`FirstDay`).
+- `curpFromPdf`: la CURP leída del PDF de su documento «CURP» (con texto, como lo da RENAPO), mientras no tenga una
+  registrada y RH no lo haya rechazado; si no, `null`. La app la pone en el campo para que la persona la revise y la guarde
+  con `PUT …/data`; nada se guarda solo (2026-12-17).
 - `contractSheet.sign` dice qué firmar (§5.3) cuando el contrato ya tiene sus diez fracciones y no lo ha firmado; si no, `null`.
 
 ### 5.2 Entregar documentos y datos

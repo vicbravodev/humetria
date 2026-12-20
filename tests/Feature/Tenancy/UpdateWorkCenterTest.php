@@ -138,3 +138,45 @@ it('answers 404 to an id that is not a UUID or does not exist', function (string
         ->put("/admin/{$tenant->slug}/work-centers/{$id}", workCenterForm())
         ->assertNotFound();
 })->with(['not-a-uuid', '0198c3a2-0000-4000-8000-000000000000']);
+
+it('gives a center its own employer registration, written as the IMSS card prints it', function (): void {
+    $workCenter = existingWorkCenter();
+
+    $this->actingAs(ownerOf($workCenter->tenant))
+        ->put(route('tenant.work-centers.update', [$workCenter->tenant, $workCenter->id]), workCenterForm(['employer_registration_source' => 'own', 'employer_registration' => 'y54-67890-10-3']))
+        ->assertSessionHasNoErrors();
+
+    expect(reloaded($workCenter)->employer_registration)->toBe('Y5467890103');
+});
+
+it('takes a center back to the company\'s registration, whatever it had written', function (): void {
+    $workCenter = existingWorkCenter();
+    $workCenter->forceFill(['employer_registration' => 'Y5467890103'])->save();
+
+    $this->actingAs(ownerOf($workCenter->tenant))
+        ->put(route('tenant.work-centers.update', [$workCenter->tenant, $workCenter->id]), workCenterForm(['employer_registration_source' => 'company', 'employer_registration' => 'Y5411111111']))
+        ->assertSessionHasNoErrors();
+
+    expect(reloaded($workCenter)->employer_registration)->toBeNull();
+});
+
+it('asks for the center\'s own registration, a letter and ten digits, when it says it has one', function (?string $written, string $message): void {
+    $workCenter = existingWorkCenter();
+
+    $this->actingAs(ownerOf($workCenter->tenant))
+        ->put(route('tenant.work-centers.update', [$workCenter->tenant, $workCenter->id]), workCenterForm(['employer_registration_source' => 'own', 'employer_registration' => $written]))
+        ->assertSessionHasErrors(['employer_registration' => $message]);
+
+    expect(reloaded($workCenter)->employer_registration)->toBeNull();
+})->with([
+    'none' => [null, 'Escribe el registro patronal de este centro.'],
+    'too short' => ['Y54-678', 'Escribe una letra y diez dígitos, como Y54-12345-10-1.'],
+]);
+
+it('refuses a source of the registration other than the company or its own', function (): void {
+    $workCenter = existingWorkCenter();
+
+    $this->actingAs(ownerOf($workCenter->tenant))
+        ->put(route('tenant.work-centers.update', [$workCenter->tenant, $workCenter->id]), workCenterForm(['employer_registration_source' => 'imss']))
+        ->assertSessionHasErrors('employer_registration_source');
+});

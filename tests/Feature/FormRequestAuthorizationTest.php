@@ -33,6 +33,7 @@ it('refuses a viewer before validating what they sent', function (string $method
     'edit a role' => ['put', 'tenant.roles.update', ['role' => '4242']],
     'give a person permissions besides their role' => ['put', 'tenant.members.permissions.update', ['member' => '4242']],
     'change the minimum per group' => ['put', 'tenant.privacy.update', []],
+    'change the company\'s employer registration' => ['put', 'tenant.legal.update', []],
     'create an evaluation' => ['post', 'tenant.campaigns.store', []],
     'launch a Guía I campaign' => ['post', 'tenant.campaigns.trauma.store', []],
     'launch a campaign' => ['post', 'tenant.campaigns.launch', ['campaign' => '9f6c1c55-7d3e-4f43-9c1e-6f3c2a4a1b2c']],

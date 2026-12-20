@@ -570,3 +570,31 @@ it('keeps the range and the hours of each day on one line on a 375 px phone, ins
         ->assertScript('() => document.documentElement.scrollWidth <= document.documentElement.clientWidth', true)
         ->assertNoJavaScriptErrors();
 });
+
+it('lets Ana download her record as a PDF for the period she picks, last month by default (board «Asistencia — 2026-12-16», 5)', function (bool $dark): void {
+    $page = anaSeesHerWeek($dark)
+        ->assertSeeIn('[data-test="my-record"]', 'Descargue sus marcas, horas e incidencias en PDF, como las ve la autoridad. Nunca lleva su ubicación.')
+        ->press('Descargar mi registro')
+        ->waitForText('¿Qué periodo?')
+        ->assertSee('Esta semana')
+        ->assertSee('Los últimos 12 meses')
+        ->assertScript("() => document.querySelector('input[name=\"period\"]:checked')?.value", 'last_month');
+
+    accessible($page, 1)
+        ->click('label:has-text("Los últimos 12 meses")')
+        ->press('Descargar PDF')
+        ->assertScript(eventually("() => performance.getEntriesByType('resource').some((entry) => entry.name.includes('/me/acme/week/record?period=year'))"), true)
+        ->assertScript(eventually("() => document.body.textContent.includes('¿Qué periodo?') === false"), true)
+        ->assertNoJavaScriptErrors();
+})->with(['light' => [false], 'dark' => [true]]);
+
+it('tells Ana when her PDF could not be prepared, and tries again from the same sheet', function (): void {
+    $page = anaSeesHerWeek()->press('Descargar mi registro')->waitForText('¿Qué periodo?');
+    // Her session ends while the sheet is open: the server refuses the record.
+    $this->travel(config()->integer('worker_access.session.idle_minutes') + 1)->minutes();
+
+    accessible($page->press('Descargar PDF')
+        ->waitForText('No se pudo preparar su PDF. Revise su conexión e inténtelo de nuevo.')
+        ->assertSee('Intentar de nuevo')
+        ->assertNoJavaScriptErrors(), 1);
+});

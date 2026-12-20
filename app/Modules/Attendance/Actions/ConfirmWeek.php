@@ -16,6 +16,7 @@ use App\Modules\Attendance\Support\EffectiveMarks;
 use App\Modules\Attendance\Support\MarkLock;
 use App\Modules\Attendance\Support\PersonTimezone;
 use App\Modules\Attendance\Support\ScheduleTimeline;
+use App\Modules\Attendance\Support\WeekAnswerHistory;
 use App\Modules\Attendance\Support\WeekCompleteness;
 use App\Modules\Attendance\Support\WeekDigest;
 use App\Modules\Attendance\Support\WeekPeriod;
@@ -44,7 +45,7 @@ use InvalidArgumentException;
  */
 final readonly class ConfirmWeek
 {
-    public function __construct(private CurrentTenant $tenant, private RecordAudit $audit, private PersonTimezone $timezones, private Absences $absences, private Roster $roster, private Companies $companies) {}
+    public function __construct(private CurrentTenant $tenant, private RecordAudit $audit, private PersonTimezone $timezones, private Absences $absences, private Roster $roster, private Companies $companies, private WeekAnswerHistory $answers) {}
 
     /**
      * `$credentialId` is the key that signed, `$badgeId` the badge and PIN at the center's tablet, or `$signatureId` the acta of
@@ -98,6 +99,7 @@ final readonly class ConfirmWeek
             }
 
             $confirmation->update(['status' => WeekStatus::Confirmed, 'confirmed_at' => CarbonImmutable::now()->utc(), 'disputed_at' => null, 'reason' => null, ...$signer['columns'], 'digest' => $digest, ...WeeklyConfirmation::NO_RESOLUTION]);
+            $this->answers->confirmed($confirmation);
             $ids = ['employee_id' => $employeeId, 'week_start' => $week->start()->toDateString(), ...$signer['ids']];
             $this->audit->handle('attendance.week_confirmed', $confirmation, [...$ids, 'digest' => $digest]);
             Log::info('attendance.week_confirmed', ['confirmation_id' => $confirmation->id, ...$ids]);

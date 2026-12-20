@@ -30,6 +30,7 @@ describe("paletteCommands for the company's settings", () => {
             'Inicio de sesión único',
             'Canales de comunicación',
             'Privacidad de resultados',
+            'Datos legales',
             'Plan y uso',
             'Por herramienta',
         ]);

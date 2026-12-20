@@ -114,6 +114,8 @@ export type MyOnboardingProps = OnboardingFirstDay & {
     progress: { ready: number; total: number };
     documents: MyOnboardingDocument[];
     identity: MyIdentity;
+    /** The CURP read from the PDF of their «CURP» document while they have none on file: the field starts with it. */
+    curpFromPdf: string | null;
     contract: MyContractData;
     contractSheet: MyContractSheet;
     maritalStatuses: { value: string; label: string }[];
@@ -203,4 +205,15 @@ export type ContractActa = {
     level: string;
     folio: string | null;
     url: string | null;
+};
+
+/**
+ * What the PDF of a file's «CURP» document says, next to the CURP on file: only for whoever reviews the documents.
+ * `recorded` is the one on file only when it differs.
+ */
+export type CurpReading = {
+    documentId: string;
+    state: 'new' | 'matches' | 'differs' | 'photo' | 'unread';
+    curp: string | null;
+    recorded: string | null;
 };

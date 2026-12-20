@@ -11,12 +11,15 @@ export default function PortalDataForm({
     part,
     data,
     maritalStatuses,
+    curpFromPdf,
     onError,
     onSaved,
 }: {
     part: 'data' | 'beneficiaries';
     data: ReturnType<typeof useMyOnboardingForm>;
     maritalStatuses: { value: string; label: string }[];
+    /** The CURP read from the PDF they handed in, while they have none on file. */
+    curpFromPdf: string | null;
     onError: (errors: Record<string, string>) => void;
     /** Moves on to the next step, only once it was saved. */
     onSaved: () => void;
@@ -35,6 +38,7 @@ export default function PortalDataForm({
                 <PortalIdentityFields
                     form={form}
                     maritalStatuses={maritalStatuses}
+                    curpFromPdf={curpFromPdf}
                 />
             ) : (
                 <PortalBeneficiaries

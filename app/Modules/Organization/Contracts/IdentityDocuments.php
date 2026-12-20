@@ -22,4 +22,28 @@ interface IdentityDocuments
 
     /** The person's documents; null outside the company. */
     public function for(string $employeeId): ?IdentityDocumentsData;
+
+    /**
+     * The CURP of each of these people of the company, by their id and in the order given, in one query: who has none, is
+     * of another company or is no id at all is left out.
+     *
+     * @param  list<string>  $employeeIds
+     * @return array<string, string>
+     */
+    public function curps(array $employeeIds): array;
+
+    /**
+     * Who of these people of the company has no CURP recorded, in the order given, in one query and without decrypting
+     * any: who is of another company or is no id at all is left out.
+     *
+     * @param  list<string>  $employeeIds
+     * @return list<string>
+     */
+    public function withoutCurp(array $employeeIds): array;
+
+    /**
+     * The CURP a document's text carries, uppercased and with its check digit right: RENAPO's constancia, read from its PDF.
+     * Null when it carries none, or two different ones (a birth certificate also has the parents'): nothing is guessed.
+     */
+    public function curpIn(string $text): ?string;
 }

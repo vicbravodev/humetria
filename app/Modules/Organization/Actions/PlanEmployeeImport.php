@@ -15,6 +15,7 @@ use App\Modules\Organization\Models\Employee;
 use App\Modules\Organization\Models\JobGrade;
 use App\Modules\Organization\Support\EmployeeCsv;
 use App\Modules\Organization\Support\ImportChanges;
+use App\Modules\Organization\Support\ImportCurps;
 use App\Modules\Organization\Support\ImportManagers;
 use App\Modules\Tenancy\Contracts\Companies;
 use App\Modules\Tenancy\Contracts\WorkCenters;
@@ -60,6 +61,9 @@ final class PlanEmployeeImport
 
     /** The center a row without one goes to; the caller has checked it is one of the company's active centers. */
     private ?string $defaultCenterId = null;
+
+    /** The «curp» column, checked against the file and the company's people. */
+    private ImportCurps $curps;
 
     public function __construct(private readonly WorkCenters $workCenters, private readonly Companies $companies) {}
 
@@ -115,7 +119,7 @@ final class PlanEmployeeImport
         foreach ($valid as $line => $row) {
             $manager = $resolved['managers'][$line] ?? null;
             $managerLine = $manager !== null && str_starts_with($manager, 'row:') ? (int) substr($manager, 4) : null;
-            $valid[$line] = new EmployeeImportRow($row->data, $row->existingId, $row->absent, $managerLine === null ? $manager : null, $managerLine === null ? null : ($places[$managerLine] ?? null), $row->changes, $row->warnings, $row->inactive);
+            $valid[$line] = new EmployeeImportRow($row->data, $row->existingId, $row->absent, $managerLine === null ? $manager : null, $managerLine === null ? null : ($places[$managerLine] ?? null), $row->changes, $row->warnings, $row->inactive, $row->curpChange);
         }
 
         foreach ($resolved['errors'] as $line => $message) {
@@ -130,6 +134,7 @@ final class PlanEmployeeImport
     private function load(): void
     {
         $this->union = $this->companies->current()->isUnion();
+        $this->curps = new ImportCurps(config()->string('app.key'));
 
         foreach ($this->workCenters->all() as $center) {
             $this->centerNames[$center->id] = $center->name;
@@ -148,8 +153,9 @@ final class PlanEmployeeImport
             'area_name' => Area::query()->select('name')->whereColumn('areas.id', 'employees.area_id'),
             'grade_category' => JobGrade::query()->select('category')->whereColumn('job_grades.id', 'employees.job_grade_id'),
             'grade_level' => JobGrade::query()->select('level')->whereColumn('job_grades.id', 'employees.job_grade_id'),
-        ])->get(['id', 'email', 'employee_number', 'manager_id', 'deactivated_at', 'name', 'mobile', 'gender', 'work_center_id', 'area_id', 'job_title', 'hired_on', 'staff_group', 'job_grade_id']) as $employee) {
+        ])->get(['id', 'email', 'employee_number', 'manager_id', 'deactivated_at', 'name', 'mobile', 'gender', 'work_center_id', 'area_id', 'job_title', 'hired_on', 'staff_group', 'job_grade_id', 'curp_hash']) as $employee) {
             $this->people[$employee->id] = $employee;
+            $this->curps->know($employee->id, $employee->curp_hash);
             $this->existing[$employee->id] = ['number' => $employee->employee_number, 'email' => $employee->email, 'manager' => $employee->manager_id, 'active' => $employee->deactivated_at === null];
 
             if ($employee->email !== null) {
@@ -197,7 +203,8 @@ final class PlanEmployeeImport
         $email = is_string($input['email'] ?? null) ? $input['email'] : null;
         $number = is_string($input['employee_number'] ?? null) ? $input['employee_number'] : null;
         $existingId = $number !== null ? ($this->byNumber[mb_strtolower($number)] ?? null) : ($email !== null ? ($this->byEmail[$email] ?? null) : null);
-        $messages = [...$messages, ...$this->repeated($email, $number, $line), ...$this->taken($email, $existingId)];
+        $curp = $this->curps->check($row['curp'] ?? '', $existingId, $line);
+        $messages = [...$messages, ...$this->repeated($email, $number, $line), ...$this->taken($email, $existingId), ...$curp['messages']];
 
         if ($messages !== [] || $gender === null || $centerId === null) {
             return [null, $messages];
@@ -217,10 +224,11 @@ final class PlanEmployeeImport
             hiredOn: $payScale['hiredOn'],
             staffGroup: $payScale['group'],
             state: self::text($payScale['input'], 'state') ?: null,
+            curp: $curp['curp'],
         );
         $absent = [...$payScale['absent'], ...(array_key_exists('jefe', $row) ? [] : ['manager_id'])];
 
-        return [new EmployeeImportRow($data, $existingId, $absent, changes: $this->changesOf($existingId, $data, $absent), warnings: $this->warningsOf($existingId, $data, $absent), inactive: $this->inactive($existingId)), []];
+        return [new EmployeeImportRow($data, $existingId, $absent, changes: $this->changesOf($existingId, $data, $absent), warnings: $this->warningsOf($existingId, $data, $absent), inactive: $this->inactive($existingId), curpChange: $curp['change']), []];
     }
 
     /**

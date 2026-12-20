@@ -5,7 +5,7 @@ import DocumentViewer from '@/components/onboarding/document-viewer';
 import { Button } from '@/components/ui/button';
 import { useTenantSlug } from '@/hooks/use-tenant-slug';
 import { accept } from '@/routes/tenant/onboarding/documents';
-import type { OnboardingDocumentRow } from '@/types';
+import type { CurpReading, OnboardingDocumentRow } from '@/types';
 
 /** What is open over the file; a rejection asked for in the window goes back to it when it is given up. */
 type Panel = 'closed' | 'viewer' | 'reject' | 'reject-from-viewer';
@@ -14,9 +14,11 @@ type Panel = 'closed' | 'viewer' | 'reject' | 'reject-from-viewer';
 export default function DocumentRowActions({
     document,
     person,
+    reading,
 }: {
     document: OnboardingDocumentRow;
     person: string;
+    reading: CurpReading | null;
 }) {
     const tenantSlug = useTenantSlug();
     const [panel, setPanel] = useState<Panel>('closed');
@@ -80,6 +82,7 @@ export default function DocumentRowActions({
                 <DocumentViewer
                     document={document}
                     person={person}
+                    reading={reading}
                     open={panel === 'viewer'}
                     onOpenChange={(open) =>
                         setPanel(open ? 'viewer' : 'closed')

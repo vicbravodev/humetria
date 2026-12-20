@@ -36,6 +36,12 @@
             .meta { display: grid; grid-template-columns: auto auto; gap: 1pt 10pt; text-align: right; font-size: 8pt; margin: 0; }
             .meta dt { color: #56635f; }
             .meta dd { margin: 0; font-weight: 600; }
+            .identity { display: grid; grid-template-columns: repeat(3, 1fr); border: 0.75pt solid #dce5e2; border-radius: 5pt; margin-top: 10pt; }
+            .identity div { padding: 5pt 10pt; border-left: 0.75pt solid #dce5e2; }
+            .identity div:first-child { border-left: 0; }
+            .identity span { display: block; font-size: 7.5pt; }
+            .identity b { display: block; font-size: 9.5pt; }
+            .missing { color: #b3261e; }
             .facts { display: grid; grid-template-columns: repeat(4, 1fr); border: 0.75pt solid #dce5e2; border-radius: 5pt; margin-top: 10pt; }
             .facts div { padding: 5pt 10pt; border-left: 0.75pt solid #dce5e2; }
             .facts div:first-child { border-left: 0; }
@@ -91,7 +97,7 @@
                     <div class="muted">{{ $company }} · {{ $center }}</div>
                     <h1>{{ $title }}</h1>
                     {{-- One person's post goes under the title: in a card a long one would make the row of figures taller. --}}
-                    <div class="muted">Registro electrónico de jornada · LFT art. 132, fr. XXXIV{{ $individual && $report['people'] !== [] ? ' · '.$report['people'][0]['jobTitle'] : '' }}</div>
+                    <div class="muted">Registro electrónico de jornada · LFT art. 132, fr. XXXIV{{ $individual && $report['people'] !== [] ? ' · '.$report['people'][0]['jobTitle'].' · CURP '.($report['people'][0]['curp'] === '' ? 'sin registrar' : $report['people'][0]['curp']) : '' }}</div>
                 </div>
                 <dl class="meta">
                     <dt>Folio</dt><dd>{{ $folio }}</dd>
@@ -100,6 +106,12 @@
                     <dt>Zona</dt><dd>{{ $timezone }}</dd>
                 </dl>
             </header>
+            {{-- Who the employer is (Disposiciones de la STPS, Cuarta II): with the RFC it is enough; without a registration it says so. --}}
+            <section class="identity">
+                <div><span class="muted">Patrón · razón social</span><b>{{ $employer->legalName }}</b></div>
+                <div><span class="muted">RFC · registro patronal del IMSS</span><b>{{ $employer->rfc }} · {{ $registration }}</b></div>
+                <div><span class="muted">Centro de trabajo</span><b>{{ $employer->name }}</b><small>{{ $employer->address }}</small></div>
+            </section>
             <section class="facts">
                 @if ($individual && $report['people'] !== [])
                     <div><span class="muted">Días con registro</span><b>{{ $report['totals']['days'] }}</b><small>En el periodo</small></div>
@@ -131,7 +143,7 @@
                         <tbody>
                             @unless ($individual)
                                 <tr class="person">
-                                    <td colspan="3"><b>{{ $person['name'] }}</b> · {{ $person['jobTitle'] }}</td>
+                                    <td colspan="3"><b>{{ $person['name'] }}</b> · CURP @if ($person['curp'] === '')<span class="missing">Sin registrar</span>@else{{ $person['curp'] }}@endif · {{ $person['jobTitle'] }}</td>
                                     @if ($person['onlyAway'])
                                         <td colspan="6"><b>Sin días con registro</b> · {{ $person['totals']['away'] }}</td>
                                     @else

@@ -280,7 +280,9 @@ return [
         $left = [
             'tenant.attendance.places' => 'answers the address the page sends (a 422 bare)',
             'tenant.attendance.report.export' => 'exports the center and dates the page sends (a 422 bare)',
+            'tenant.attendance.report.json' => 'exports the center and dates the page sends (a 422 bare)',
             'tenant.attendance.report.print' => 'prints the center and dates the page sends (bare, back to the report)',
+            'tenant.attendance.report.pdf.download' => 'downloads a PDF the demo never asks to prepare',
             'tenant.compensation.scenarios.compare' => 'compares the proposals the page sends (a 422 bare)',
             'tenant.compensation.quick.compare' => 'compares the proposals the page sends (a 422 bare)',
             // The demo costs its contract on its roster: it has no scenario of an average payroll, and the roster ones are sent to their own pages.

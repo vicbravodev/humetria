@@ -11,6 +11,7 @@ use App\Modules\Attendance\Exceptions\WeekRejected;
 use App\Modules\Attendance\Models\WeeklyConfirmation;
 use App\Modules\Attendance\Support\MarkLock;
 use App\Modules\Attendance\Support\PersonTimezone;
+use App\Modules\Attendance\Support\WeekAnswerHistory;
 use App\Modules\Attendance\Support\WeekDigest;
 use App\Modules\Attendance\Support\WeekPeriod;
 use App\Modules\Tenancy\Contracts\CurrentTenant;
@@ -32,7 +33,7 @@ final readonly class DisputeWeek
 
     public const int MAX_REASON = 1000; // @pest-mutate-ignore: DecrementInteger,IncrementInteger
 
-    public function __construct(private CurrentTenant $tenant, private RecordAudit $audit, private PersonTimezone $timezones) {}
+    public function __construct(private CurrentTenant $tenant, private RecordAudit $audit, private PersonTimezone $timezones, private WeekAnswerHistory $answers) {}
 
     /**
      * `$credentialId` is the key that signed, `$badgeId` the badge and PIN at the center's tablet, or `$signatureId` the acta of
@@ -70,6 +71,7 @@ final readonly class DisputeWeek
             }
 
             $confirmation->update(['status' => WeekStatus::Disputed, 'confirmed_at' => null, 'disputed_at' => CarbonImmutable::now()->utc(), 'reason' => $reason, ...$signer['columns'], 'digest' => $digest, ...WeeklyConfirmation::NO_RESOLUTION]);
+            $this->answers->disputed($confirmation);
             $ids = ['employee_id' => $employeeId, 'week_start' => $week->start()->toDateString(), ...$signer['ids']];
             $this->audit->handle('attendance.week_disputed', $confirmation, [...$ids, 'digest' => $digest]);
             Log::info('attendance.week_disputed', ['confirmation_id' => $confirmation->id, ...$ids]);

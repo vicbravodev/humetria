@@ -295,3 +295,36 @@ it('marks only a document that is no longer asked for, with no column that says 
         ->assertScript('() => [...document.querySelectorAll("[data-slot=badge]")].some((badge) => badge.textContent === "Se pide")', false)
         ->assertScript('() => [...document.querySelectorAll("th")].map((th) => th.textContent.trim()).includes("Estado")', false);
 });
+
+it('shows the CURP read from the PDF in the window of the «CURP» document, and saves it as the person\'s with a click', function (bool $dark, bool $mobile): void {
+    $url = onboardingBrowserSetup($this);
+    $curp = OnboardingDocumentFactory::new()->uploaded()->createOne(['tenant_id' => $this->file->tenant_id, 'onboarding_file_id' => $this->file->id, 'name' => 'CURP', 'position' => 2, 'original_name' => 'curp.pdf', 'read_curp' => 'HEGG560427MVZRRL04']);
+    Storage::disk(config()->string('filesystems.onboarding_files'))->put((string) $curp->path, (string) file_get_contents(base_path('tests/Fixtures/onboarding/curp.pdf')));
+
+    $page = visitPage('onboarding/file', "{$url}/onboarding/files/{$this->file->id}", $dark, $mobile)
+        ->click('[aria-label="Ver CURP"]')
+        ->assertSeeIn('[data-test="curp-reading"]', 'CURP leída del PDF')
+        ->assertSeeIn('[data-test="curp-reading"]', 'Sin CURP registrada')
+        ->assertSeeIn('[data-test="curp-reading"]', 'HEGG560427MVZRRL04');
+    pageIsHealthy($page, $mobile);
+
+    $page->click('Guardar como su CURP')
+        ->assertSee('CURP guardada en su ficha.')
+        ->assertSeeIn('[data-test="curp-reading"]', 'Coincide con la registrada')
+        ->assertDontSee('Guardar como su CURP');
+
+    expect(Employee::query()->whereKey($this->file->employee_id)->sole()->curp)->toBe('HEGG560427MVZRRL04');
+})->with($looks);
+
+it('says in the window of a photo of the CURP that only a PDF with text is read', function (): void {
+    $url = onboardingBrowserSetup($this);
+    $curp = OnboardingDocumentFactory::new()->uploaded()->createOne(['tenant_id' => $this->file->tenant_id, 'onboarding_file_id' => $this->file->id, 'name' => 'CURP', 'position' => 2]);
+    handedIn($curp, 'image/png');
+
+    visitPage('onboarding/file', "{$url}/onboarding/files/{$this->file->id}")
+        ->click('[aria-label="Ver CURP"]')
+        ->assertSeeIn('[data-test="curp-reading"]', 'No se leyó la CURP')
+        ->assertSeeIn('[data-test="curp-reading"]', 'Es una foto')
+        ->assertSeeIn('[data-test="curp-reading"]', 'Solo se lee la CURP de un PDF con texto')
+        ->assertNotPresent('[data-test="curp-reading"] button');
+});

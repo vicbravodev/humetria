@@ -15,6 +15,8 @@ use App\Modules\Attendance\Models\WeeklyConfirmation;
 use App\Modules\Attendance\Support\AuthorityCsv;
 use App\Modules\Leave\Models\LeaveRequest;
 use App\Modules\Leave\Models\LeaveType;
+use App\Modules\Organization\Contracts\IdentityDocuments;
+use App\Modules\Organization\Data\IdentityDocumentsData;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\Tenant;
@@ -30,13 +32,13 @@ use Tests\Support\OfflineDeliveries;
 mutates(ReportController::class, AuthorityCsv::class);
 
 /** The CSV's header row, as a spreadsheet reads it. */
-const AUTHORITY_CSV_HEADER = 'Persona,Puesto,Fecha,Inicio,Fin,Fecha de fin,Zona horaria,Pausas (min),Trabajado (min),Trabajado (h:mm),Ordinarias (min),Ordinarias (h:mm),'
+const AUTHORITY_CSV_HEADER = 'Razón social,RFC del patrón,Registro patronal,Persona,CURP,Puesto,Fecha,Inicio,Fin,Fecha de fin,Zona horaria,Pausas (min),Trabajado (min),Trabajado (h:mm),Ordinarias (min),Ordinarias (h:mm),'
     .'Extra doble (min),Extra doble (h:mm),Extra triple (min),Extra triple (h:mm),Día de descanso (min),Día de descanso (h:mm),'
     .'Evidencia,Correcciones,Detalle de correcciones,Conformidad,Huella de la semana confirmada,Avisos,Ausencia,Revisión sin conexión,Revisó,Revisada el,Autorización de extra';
 
 beforeEach(function (): void {
     $this->travelTo(CarbonImmutable::parse('2027-02-01 18:00:00', 'UTC'));
-    $this->tenant = Tenant::factory()->create(['slug' => 'acme']);
+    $this->tenant = Tenant::factory()->create(['slug' => 'acme', 'legal_name' => 'Autopartes Acme, S.A. de C.V.', 'rfc' => 'AAC010101AB1']);
     workIn($this->tenant);
     $this->plant = WorkCenter::factory()->for($this->tenant)->create(['name' => 'Planta Norte']);
     $this->ana = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'name' => 'Ana López', 'job_title' => 'Operadora']);
@@ -88,8 +90,22 @@ describe('the file', function (): void {
         $response = $this->get(exportUrl(plantWeek($this)))->assertOk();
 
         expect($response->streamedContent())->toBe("\u{FEFF}".AUTHORITY_CSV_HEADER."\n"
-            .'Ana López,Operadora,2027-01-06,23:50,08:20,2027-01-07,UTC−06:00 · America/Mexico_City,30,480,8:00,480,8:00,0,0:00,0,0:00,0,0:00,Fuerte,0,,objetada,,,,,,,'."\n"
-            .'Ana López,Operadora,2027-01-08,08:00,,,UTC−06:00 · America/Mexico_City,0,0,0:00,0,0:00,0,0:00,0,0:00,0,0:00,Corregida,1,"hora corregida de 08:15 a 08:00 (por RH): Llegó a las 8, el lector falló.",objetada,,Sin marca de fin,,,,,'."\n");
+            .'"Autopartes Acme, S.A. de C.V.",AAC010101AB1,,Ana López,,Operadora,2027-01-06,23:50,08:20,2027-01-07,UTC−06:00 · America/Mexico_City,30,480,8:00,480,8:00,0,0:00,0,0:00,0,0:00,Fuerte,0,,objetada,,,,,,,'."\n"
+            .'"Autopartes Acme, S.A. de C.V.",AAC010101AB1,,Ana López,,Operadora,2027-01-08,08:00,,,UTC−06:00 · America/Mexico_City,0,0,0:00,0,0:00,0,0:00,0,0:00,0,0:00,Corregida,1,"hora corregida de 08:15 a 08:00 (por RH): Llegó a las 8, el lector falló.",objetada,,Sin marca de fin,,,,,'."\n");
+    });
+
+    it('names the employer by legal name, RFC and the center\'s employer registration, and each person by their CURP (Disposiciones de la STPS, Cuarta II y III)', function (): void {
+        $this->plant->update(['employer_registration' => 'Y5412345101']);
+        resolve(IdentityDocuments::class)->record($this->ana->id, new IdentityDocumentsData('HEGG560427MVZRRL04', null, null));
+        $luis = EmployeeFactory::new()->create(['tenant_id' => $this->tenant->id, 'work_center_id' => $this->plant->id, 'name' => 'Luis Mora', 'job_title' => 'Almacenista']);
+        csvMark($this->ana, MarkType::Start, '2027-01-05 08:00');
+        csvMark($luis, MarkType::Start, '2027-01-05 08:00');
+        $this->actingAs($this->hr);
+
+        $lines = explode("\n", $this->get(exportUrl(plantWeek($this)))->streamedContent());
+
+        expect($lines[1])->toStartWith('"Autopartes Acme, S.A. de C.V.",AAC010101AB1,Y5412345101,Ana López,HEGG560427MVZRRL04,Operadora,2027-01-05,08:00,')
+            ->and($lines[2])->toStartWith('"Autopartes Acme, S.A. de C.V.",AAC010101AB1,Y5412345101,Luis Mora,,Almacenista,2027-01-05,08:00,');
     });
 
     it('says Vacaciones or Permiso on a day of an approved absence, never the type of the leave, and that the person marked in it', function (): void {
@@ -117,8 +133,8 @@ describe('the file', function (): void {
         $this->actingAs($this->hr);
 
         expect($this->get(exportUrl(plantWeek($this)))->streamedContent())->toBe("\u{FEFF}".AUTHORITY_CSV_HEADER."\n"
-            .'Ana López,Operadora,2027-01-05,,,,,0,0,0:00,0,0:00,0,0:00,0,0:00,0,0:00,,0,,,,,Vacaciones,,,,'."\n"
-            .'Ana López,Operadora,2027-01-06,,,,,0,0,0:00,0,0:00,0,0:00,0,0:00,0,0:00,,0,,,,,Permiso,,,,'."\n");
+            .'"Autopartes Acme, S.A. de C.V.",AAC010101AB1,,Ana López,,Operadora,2027-01-05,,,,,0,0,0:00,0,0:00,0,0:00,0,0:00,0,0:00,,0,,,,,Vacaciones,,,,'."\n"
+            .'"Autopartes Acme, S.A. de C.V.",AAC010101AB1,,Ana López,,Operadora,2027-01-06,,,,,0,0,0:00,0,0:00,0,0:00,0,0:00,0,0:00,,0,,,,,Permiso,,,,'."\n");
     });
 
     it('puts the marks made without a connection in the «Avisos» column, with who signed and whether RH has verified them', function (): void {
@@ -283,8 +299,8 @@ describe('the file', function (): void {
         $body = $this->get(exportUrl(plantWeek($this)))->streamedContent();
 
         // A quote first: the spreadsheet shows the text as it is and runs nothing. A reason is never first in its cell.
-        expect($body)->toContain("\n\"'\tBob\",'-2+3,2027-01-05,")
-            ->toContain("\n\"'=HYPERLINK(\"\"http://x\"\",\"\"y\"\")\",'@SUM(1+1),2027-01-05,")
+        expect($body)->toContain(",AAC010101AB1,,\"'\tBob\",,'-2+3,2027-01-05,")
+            ->toContain(",AAC010101AB1,,\"'=HYPERLINK(\"\"http://x\"\",\"\"y\"\")\",,'@SUM(1+1),2027-01-05,")
             ->toContain(',1,"marca agregada (inicio de pausa 12:00, por RH): +cmd|/C calc",')
             ->not->toContain("\n=")->not->toContain(',=')->not->toContain(',@')->not->toContain(',-2');
     });

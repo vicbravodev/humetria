@@ -1,4 +1,5 @@
 import { useForm } from '@inertiajs/react';
+import { useState } from 'react';
 import { update } from '@/routes/portal/onboarding/data';
 import type { MyContractData, MyIdentity } from '@/types';
 
@@ -29,13 +30,12 @@ function answer(confirmed: boolean | null): 'yes' | 'no' | '' {
     return confirmed ? 'yes' : 'no';
 }
 
-/** «Guardar mis datos» of «Mi ingreso»: what the person has saved, as the fields start, and how to send it. */
-export function useMyOnboardingForm(
-    slug: string,
+/** What the person has saved, as the fields start. */
+function startingData(
     identity: MyIdentity,
     contract: MyContractData,
-) {
-    const form = useForm<MyOnboardingForm>({
+): MyOnboardingForm {
+    return {
         curp: identity.curp ?? '',
         rfc: identity.rfc ?? '',
         nss: identity.nss ?? '',
@@ -50,7 +50,26 @@ export function useMyOnboardingForm(
                       ...row,
                       percent: String(row.percent),
                   })),
-    });
+    };
+}
+
+/** «Guardar mis datos» of «Mi ingreso»: what the person has saved, as the fields start, and how to send it. */
+export function useMyOnboardingForm(
+    slug: string,
+    identity: MyIdentity,
+    contract: MyContractData,
+) {
+    const form = useForm<MyOnboardingForm>(startingData(identity, contract));
+
+    // A CURP that arrives after the form started (read from the PDF they just handed in) fills the field while it is
+    // empty, once: what the person types afterwards is theirs.
+    const [known, setKnown] = useState(identity.curp);
+    if (identity.curp !== known) {
+        setKnown(identity.curp);
+        if (identity.curp !== null && form.data.curp === '') {
+            form.setData('curp', identity.curp);
+        }
+    }
 
     /**
      * Sends every field, whichever step the person saves from; `onError` hears what came back wrong, `onSuccess` that it

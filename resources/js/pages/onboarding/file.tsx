@@ -11,6 +11,7 @@ import { FILE_STATUS, firstDayText } from '@/lib/hiring/onboarding-files';
 import { onboardingTrail } from '@/lib/hiring/onboarding-trail';
 import { index } from '@/routes/tenant/onboarding';
 import type {
+    CurpReading,
     OnboardingDocumentRow,
     OnboardingFileHeader,
     OnboardingFirstDay,
@@ -24,6 +25,7 @@ export default function OnboardingFile({
     canReview,
     genderDisputed,
     contractUrl,
+    curpReading,
 }: {
     file: OnboardingFileHeader & OnboardingFirstDay;
     documents: OnboardingDocumentRow[];
@@ -32,6 +34,8 @@ export default function OnboardingFile({
     genderDisputed: boolean;
     /** The contract of art. 25, for whoever reviews the documents; null otherwise. */
     contractUrl: string | null;
+    /** What the PDF of the «CURP» document says, for whoever reviews the documents; null otherwise. */
+    curpReading: CurpReading | null;
 }) {
     const tenantSlug = useTenantSlug();
     const status = FILE_STATUS[file.status];
@@ -104,6 +108,7 @@ export default function OnboardingFile({
                             documents={documents}
                             person={file.person.name}
                             canReview={canReview}
+                            curpReading={curpReading}
                         />
                         <p className="max-w-[620px] text-sm text-muted-foreground">
                             El catálogo nunca pide certificado de no embarazo ni

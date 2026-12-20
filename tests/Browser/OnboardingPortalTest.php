@@ -137,3 +137,33 @@ it('lines the note of the steps up with their buttons when it drops below them',
     visitPage('onboarding/portal/mine', '/me/acme', false, true, intoMyOnboarding($person))
         ->assertScript('() => { const note = [...document.querySelectorAll("span")].find((span) => span.textContent === "Puede volver a cualquier paso"); const back = [...document.querySelectorAll("button")].find((button) => button.textContent.trim() === "Anterior"); return Math.round(note.getBoundingClientRect().left) === Math.round(back.getBoundingClientRect().left); }', true);
 });
+
+it('finds in the data step the CURP read from the PDF they handed in, to check it and save it', function (bool $dark, bool $mobile): void {
+    $person = myOnboardingForBrowser($this);
+    OnboardingDocumentFactory::new()->uploaded()->createOne(['tenant_id' => $this->rejected->tenant_id, 'onboarding_file_id' => $this->rejected->onboarding_file_id, 'name' => 'CURP', 'position' => 3, 'read_curp' => 'GODE561231HDFRRN00']);
+
+    $page = visitPage('onboarding/portal/mine', '/me/acme', $dark, $mobile, intoMyOnboarding($person))
+        ->click('Siguiente')
+        ->assertValue('#curp', 'GODE561231HDFRRN00')
+        ->assertSee('La tomamos del PDF de su CURP que subió en el paso 1. Revise que sea la suya antes de seguir.')
+        ->assertSee('Su CURP dice que su sexo es hombre.');
+    pageIsHealthy($page, $mobile);
+
+    // Changed by hand, it is theirs: the note about the PDF goes away.
+    $page->fill('curp', 'HEGG560427MVZRRL04')->assertDontSee('La tomamos del PDF');
+})->with($looks);
+
+it('finds the CURP written in the data step right after handing in its PDF, without reloading', function (): void {
+    $person = myOnboardingForBrowser($this);
+    // The document still owed is the CURP here.
+    $curp = OnboardingDocument::query()->where('name', 'Cuenta para nómina')->sole();
+    $curp->update(['name' => 'CURP']);
+
+    visitPage('onboarding/portal/mine', '/me/acme', false, true, intoMyOnboarding($person))
+        ->attach("[data-testid=\"document-{$curp->id}\"]", __DIR__.'/../Fixtures/onboarding/curp.pdf')
+        ->assertSee('Recibimos su documento. Recursos Humanos lo revisará.')
+        ->click('Siguiente')
+        ->assertValue('#curp', 'HEGG560427MVZRRL04')
+        ->assertSee('La tomamos del PDF de su CURP')
+        ->assertNoJavaScriptErrors();
+});

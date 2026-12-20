@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\Organization\Actions;
 
+use App\Modules\Organization\Contracts\IdentityDocuments;
 use App\Modules\Organization\Data\EmployeeData;
+use App\Modules\Organization\Data\IdentityDocumentsData;
 use App\Modules\Organization\Events\EmployeeCreated;
 use App\Modules\Organization\Models\Employee;
 use App\Modules\Organization\Support\EmployeeAttributes;
@@ -16,7 +18,7 @@ use Illuminate\Validation\ValidationException;
 
 final readonly class CreateEmployee
 {
-    public function __construct(private CurrentTenant $currentTenant, private FindOrCreateArea $findOrCreateArea, private FindOrCreateJobGrade $findOrCreateJobGrade, private SetManager $setManager, private CompanyLimits $limits) {}
+    public function __construct(private CurrentTenant $currentTenant, private FindOrCreateArea $findOrCreateArea, private FindOrCreateJobGrade $findOrCreateJobGrade, private SetManager $setManager, private IdentityDocuments $identity, private CompanyLimits $limits) {}
 
     /**
      * @throws ValidationException when the plan has no seat left.
@@ -42,6 +44,11 @@ final readonly class CreateEmployee
 
             // Only the id: a person's name and contact data stay out of logs.
             Log::info('employee.created', ['employee_id' => $employee->id]);
+
+            // Encrypted with its hash, with its own log (Disposiciones de la STPS, Cuarta III).
+            if ($data->curp !== null) {
+                $this->identity->record($employee->id, new IdentityDocumentsData($data->curp, null, null));
+            }
 
             // Apart from the rest, so the manager is in the audit trail from the first day.
             $this->setManager->handle($employee, $data->managerId);

@@ -55,5 +55,7 @@ final readonly class AuthorityRow
         public ?string $overtimeApproval = null,
         /** @var list<array{change: string, requested: bool, reason: string}> the parts of each of `corrections`, in the same order, for the screen: never in the CSV */
         public array $changes = [],
+        /** The person's CURP (Disposiciones de la STPS, Cuarta III); empty while the company has not recorded it. */
+        public string $curp = '',
     ) {}
 }

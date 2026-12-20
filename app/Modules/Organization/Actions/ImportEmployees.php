@@ -42,16 +42,20 @@ final readonly class ImportEmployees
             $areas = [];
             $grades = [];
             $employees = [];
+            $curps = 0;
 
             foreach ($plan->rows as $place => $row) {
                 $area = $row->data->area === null ? null : ($areas[mb_strtolower($row->data->area)] ??= $this->findOrCreateArea->handle($row->data->area));
                 $attributes = [
                     ...EmployeeAttributes::from($row->data, $area, $row->absent),
                     ...EmployeeAttributes::payScale($row->data, $this->grade($row->data, $grades), $row->absent),
+                    // Encrypted with its hash, as the form keeps it; no CURP in the row leaves the one on file.
+                    ...($row->data->curp === null ? [] : ['curp' => $row->data->curp, 'curp_hash' => hash_hmac('sha256', $row->data->curp, config()->string('app.key'))]),
                 ];
+                $curps += (int) ($row->data->curp !== null);
 
                 if ($row->existingId === null) {
-                    $employee = Employee::query()->create(['tenant_id' => $this->currentTenant->id(), ...$attributes]);
+                    $employee = Employee::query()->forceCreate(['tenant_id' => $this->currentTenant->id(), ...$attributes]);
 
                     if ($row->data->workCenterId !== null) {
                         event(new EmployeeCreated($employee->tenant_id, $employee->id, $row->data->workCenterId));
@@ -59,7 +63,7 @@ final readonly class ImportEmployees
                 } else {
                     $employee = Employee::query()->findOrFail($row->existingId);
                     $from = $employee->work_center_id;
-                    $employee->update($attributes);
+                    $employee->forceFill($attributes)->save();
                     Placement::announceStartDate($employee);
 
                     // As moving them by hand: an open evaluation of the old work center lets them go (criterio C-24).
@@ -82,6 +86,7 @@ final readonly class ImportEmployees
             Log::info('employees.imported', [
                 'created' => $counts['created'], 'updated' => $counts['updated'],
                 ...($counts['reactivated'] === 0 ? [] : ['reactivated' => $counts['reactivated']]),
+                ...($curps === 0 ? [] : ['curps' => $curps]),
                 ...($managers === null ? [] : ['managers_changed' => $managers]),
             ]);
 

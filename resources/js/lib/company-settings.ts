@@ -1,5 +1,6 @@
 import {
     IdCard,
+    Landmark,
     Layers,
     LogIn,
     MessageCircle,
@@ -12,6 +13,7 @@ import { plan } from '@/routes/tenant';
 import { edit as brand } from '@/routes/tenant/brand';
 import { edit as channels } from '@/routes/tenant/channels';
 import { index as members } from '@/routes/tenant/members';
+import { edit as legal } from '@/routes/tenant/legal';
 import { edit as privacy } from '@/routes/tenant/privacy';
 import { index as roles } from '@/routes/tenant/roles';
 import { tools } from '@/routes/tenant/settings';
@@ -53,6 +55,10 @@ export const companySettingsItems = (tenant: NavTenant | null): NavItem[] => {
                 href: privacy(slug),
                 icon: ShieldCheck,
             },
+        ],
+        [
+            company,
+            { title: 'Datos legales', href: legal(slug), icon: Landmark },
         ],
         [true, { title: 'Plan y uso', href: plan(slug), icon: Layers }],
         [

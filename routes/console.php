@@ -7,6 +7,7 @@ use App\Modules\Attendance\Actions\CloseDays;
 use App\Modules\Attendance\Actions\DispatchCloseDays;
 use App\Modules\Attendance\Actions\DispatchOvertimeSync;
 use App\Modules\Attendance\Actions\ForgetMarkPositions;
+use App\Modules\Attendance\Actions\PurgeReportPdfs;
 use App\Modules\Billing\Actions\ExpireUsageReservations;
 use App\Modules\Billing\Actions\MeasureStorage;
 use App\Modules\Billing\Actions\ReconcileWhatsApp;
@@ -168,6 +169,10 @@ Artisan::command('attendance:dispatch-overtime-sync', function (DispatchOvertime
     $this->info('Empresas encoladas: '.$dispatch->handle());
 })->purpose('Queue the sync of the last five weeks of days with overtime of each company where the company or a center asks to authorize it');
 
+Artisan::command('attendance:purge-report-pdfs', function (PurgeReportPdfs $purge): void {
+    $this->info('PDF del reporte borrados: '.$purge->handle());
+})->purpose('Delete the PDFs of the report for the authority past their 24 hours, and those that failed or did not finish within a day');
+
 Artisan::command('attendance:forget-positions', function (ForgetMarkPositions $forget): void {
     $this->info('Ubicaciones borradas: '.$forget->handle());
 })->purpose('Clear the position of every mark older than its company keeps it (retention_months); the time, type and method stay as evidence');
@@ -283,6 +288,8 @@ Schedule::command('complaints:purge')->dailyAt('03:15')->timezone(config()->stri
 Schedule::command('attendance:forget-positions')->dailyAt('03:35')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();
 // Each center shortly after its own midnight (design of time zones §4, phase 3): every 15 minutes the dispatcher queues the
 // centers whose clock passed 00:15, once per local day (local_runs); a tick missed is made up by the next one.
+// The PDFs of the report for the authority live 24 hours (Séptima V): each hour, off the hour.
+Schedule::command('attendance:purge-report-pdfs')->hourlyAt(17)->onOneServer()->withoutOverlapping();
 Schedule::command('attendance:dispatch-close-days')->everyFifteenMinutes()->onOneServer()->withoutOverlapping();
 // The days with overtime to authorize follow the marks added live too (criterio 2.10): the last five weeks, every night.
 Schedule::command('attendance:dispatch-overtime-sync')->dailyAt('04:00')->timezone(config()->string('app.display_timezone'))->onOneServer()->withoutOverlapping();

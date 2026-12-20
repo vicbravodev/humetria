@@ -9,10 +9,14 @@ Copias de las fuentes en que se basan los [criterios](../criterios.md), descarga
 
 Cotejado con la versión de SIDOF (<https://sidof.segob.gob.mx/notas/docFuente/5786537>), que da los mismos artículos y transitorios.
 
-## Pendiente (no existe todavía)
+## Disposiciones de la STPS (publicadas)
 
-Las **disposiciones de carácter general de la STPS** a que se refiere el art. 132-XXXIV (ámbito de aplicación y
-excepciones; entran en vigor el 1 de enero de 2027, transitorio quinto). Al **2026-11-07** no hay evidencia de que estén
-publicadas en el DOF. Las notas de prensa hablan del 15 de noviembre o de la primera quincena de diciembre, y el titular
-de la Unidad de Trabajo Digno de la STPS dijo que se normarán a lo largo de cuatro años, empezando por grandes y medianas
-empresas (fuente secundaria). **Cuando salgan: se copian aquí y se revisan los criterios.**
+| Archivo | Qué es | Origen |
+|---|---|---|
+| `stps-disposiciones-registro-jornada-2026-12-16.txt` | «Disposiciones de carácter general que determinan el ámbito de aplicación y excepción del Registro Electrónico de la Jornada Laboral», STPS, DOF 16/12/2026, edición matutina (nota 5807804), firmadas el 8-dic-2026. Texto plano tomado de SIDOF. SHA-256 `2a3cde48c88e68216c913f3a01a10221631ea285dd584b82d8742c554d5fdcd9`. | <https://sidof.segob.gob.mx/notas/docFuente/5807804> |
+
+Descargado el **2026-12-16**, el día de la publicación. La nota está en el índice del DOF de ese día
+(<https://dof.gob.mx/index_111.php?year=2026&month=12&day=16>), pero la página de detalle de dof.gob.mx no abrió al
+descargarla (503) y no se cotejó con el PDF de imagen: **el texto de SIDOF es la base, y manda ante cualquier diferencia el
+DOF cuando se pueda cotejar.** La lectura la hicieron dos revisores por separado y coinciden con el texto. Los criterios las
+trazan en `../criterios.md`, sección 9.

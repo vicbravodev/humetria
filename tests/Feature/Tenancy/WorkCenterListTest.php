@@ -59,10 +59,25 @@ it('lists the active work centers of the company by name, with their address in 
                 'archived_on' => null,
                 'employees' => 0,
                 'guides' => [],
+                // Its own registration with the IMSS; null uses the company's (Disposiciones de la STPS, Cuarta II).
+                'employer_registration' => null,
                 'areas' => [],
                 'more_areas' => 0,
                 'evaluation' => null,
             ]));
+});
+
+it('sends each center\'s own employer registration and the company\'s, for the center\'s form to offer it', function (): void {
+    $tenant = Tenant::factory()->create(['employer_registration' => 'Y5412345101']);
+    WorkCenter::factory()->for($tenant)->create(['name' => 'A', 'employer_registration' => 'Y5467890103']);
+    WorkCenter::factory()->for($tenant)->create(['name' => 'B']);
+
+    $this->actingAs(ownerOf($tenant))
+        ->get(route('tenant.work-centers.index', $tenant))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('companyEmployerRegistration', 'Y5412345101')
+            ->where('workCenters.data.0.employer_registration', 'Y5467890103')
+            ->where('workCenters.data.1.employer_registration', null));
 });
 
 it('keeps archived work centers out of the list and counts both', function (): void {

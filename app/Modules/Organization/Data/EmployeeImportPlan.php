@@ -100,7 +100,19 @@ final readonly class EmployeeImportPlan
     }
 
     /**
-     * @return array{inactive?: list<array{row: int, id: string, name: string}>, warnings?: list<array{row: int, messages: list<string>}>, changes?: list<array{row: int, name: string, changes: list<array{label: string, before: string, after: string}>}>, status: string, rows: int, created: int, updated: int, errors: list<array{row: int, messages: list<string>}>}
+     * How many people the file gives a CURP they lacked, and how many it gives one in place of theirs.
+     *
+     * @return array{added: int, replaced: int}
+     */
+    private function curps(): array
+    {
+        $changes = array_count_values(array_filter(array_map(fn (EmployeeImportRow $row): ?string => $row->curpChange, $this->rows), is_string(...)));
+
+        return ['added' => $changes['added'] ?? 0, 'replaced' => $changes['replaced'] ?? 0];
+    }
+
+    /**
+     * @return array{curp?: array{added: int, replaced: int}, inactive?: list<array{row: int, id: string, name: string}>, warnings?: list<array{row: int, messages: list<string>}>, changes?: list<array{row: int, name: string, changes: list<array{label: string, before: string, after: string}>}>, status: string, rows: int, created: int, updated: int, errors: list<array{row: int, messages: list<string>}>}
      */
     public function summary(): array
     {
@@ -110,8 +122,11 @@ final readonly class EmployeeImportPlan
         $warnings = $this->isValid() ? $this->warnings() : [];
         // Every one of them: HR picks there whom to bring back, and the import updates them all the same.
         $inactive = $this->isValid() ? $this->inactive() : [];
+        // Counts only: the CURP itself never travels to the page.
+        $curps = $this->curps();
 
         return [
+            ...($this->isValid() && $curps !== ['added' => 0, 'replaced' => 0] ? ['curp' => $curps] : []),
             ...($inactive === [] ? [] : ['inactive' => $inactive]),
             ...($changes === [] ? [] : ['changes' => $changes]),
             ...($warnings === [] ? [] : ['warnings' => $warnings]),

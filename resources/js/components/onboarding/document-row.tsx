@@ -6,7 +6,7 @@ import {
     rejectionText,
     uploadedText,
 } from '@/lib/hiring/onboarding-files';
-import type { OnboardingDocumentRow } from '@/types';
+import type { CurpReading, OnboardingDocumentRow } from '@/types';
 
 /** What is said under a document's name: the file handed in and when, RH's reason, or what is still owed. */
 function detail(document: OnboardingDocumentRow): string {
@@ -30,10 +30,13 @@ export default function DocumentRow({
     document,
     person,
     canReview,
+    reading,
 }: {
     document: OnboardingDocumentRow;
     person: string;
     canReview: boolean;
+    /** What its PDF says of the CURP, when it is the «CURP» document. */
+    reading: CurpReading | null;
 }) {
     const status = DOCUMENT_STATUS[document.status];
 
@@ -56,6 +59,7 @@ export default function DocumentRow({
                         <DocumentRowActions
                             document={document}
                             person={person}
+                            reading={reading}
                         />
                     )}
                 </span>

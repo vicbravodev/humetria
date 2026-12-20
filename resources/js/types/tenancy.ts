@@ -140,6 +140,8 @@ export type WorkCenterRow = {
     employees: number;
     /** The NOM-035 guides that apply by that number: none with nobody, I up to 15, I and II up to 50, I and III above. */
     guides: ('I' | 'II' | 'III')[];
+    /** Its own employer registration with the IMSS, a letter and ten digits; null uses the company's. */
+    employer_registration: string | null;
     /** Its five largest areas, with their active people. */
     areas: { name: string; employees: number }[];
     /** How many other areas it has. */
@@ -277,4 +279,19 @@ export type TimezoneRules = {
     /** By state code, the municipalities (lower case, no accents) whose zone is not their state's. */
     municipalities: Record<string, Record<string, string>>;
     fallback: string;
+};
+
+/** The legal name, RFC and trade name of the company («Datos legales»). */
+export type CompanyLegalData = {
+    legalName: string;
+    rfc: string;
+    tradeName: string;
+};
+
+/** A center in use and the employer registration its report names: its own, the company's (`fromCompany`), or none. */
+export type LegalCenterRow = {
+    id: string;
+    name: string;
+    registration: string | null;
+    fromCompany: boolean;
 };

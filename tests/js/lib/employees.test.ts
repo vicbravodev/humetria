@@ -23,6 +23,7 @@ const none = {
     area: null,
     status: 'active' as const,
     without_email: false,
+    without_curp: false,
 };
 
 describe('employeeQuery', () => {
@@ -39,6 +40,7 @@ describe('employeeQuery', () => {
                 area: { value: 'a1', label: 'Ventas' },
                 status: 'inactive',
                 without_email: true,
+                without_curp: true,
             }),
         ).toEqual({
             q: 'ana',
@@ -46,6 +48,7 @@ describe('employeeQuery', () => {
             area: 'a1',
             status: 'inactive',
             without_email: '1',
+            without_curp: '1',
         });
     });
 });

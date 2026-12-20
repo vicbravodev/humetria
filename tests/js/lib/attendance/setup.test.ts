@@ -25,6 +25,13 @@ const base: AttendanceSetup = {
     schedules: { done: 4, total: 6, pending: ['Bob Díaz', 'Elena Vega'] },
     devices: { done: 2, total: 6 },
     policy: { done: 0, total: 1 },
+    identity: {
+        done: 258,
+        total: 320,
+        pending: ['Ana López', 'Bruno Salas', 'Elena Vega'],
+        due: '2027-05-01',
+        daysToDue: 136,
+    },
     findings: [],
 };
 
@@ -34,6 +41,13 @@ const done: AttendanceSetup = {
     schedules: { done: 6, total: 6, pending: [] },
     devices: { done: 6, total: 6 },
     policy: { done: 1, total: 1 },
+    identity: {
+        done: 6,
+        total: 6,
+        pending: [],
+        due: '2027-05-01',
+        daysToDue: 136,
+    },
 };
 
 describe('joinNames', () => {
@@ -54,16 +68,16 @@ describe('deadlineText', () => {
 });
 
 describe('setupProgress', () => {
-    it('counts the steps that are complete, out of four', () => {
-        expect(setupProgress(base)).toEqual({ done: 0, total: 4 });
+    it('counts the steps that are complete, out of five', () => {
+        expect(setupProgress(base)).toEqual({ done: 0, total: 5 });
         expect(
             setupProgress({
                 ...base,
                 devices: { done: 6, total: 6 },
                 policy: { done: 1, total: 1 },
             }),
-        ).toEqual({ done: 2, total: 4 });
-        expect(setupProgress(done)).toEqual({ done: 4, total: 4 });
+        ).toEqual({ done: 2, total: 5 });
+        expect(setupProgress(done)).toEqual({ done: 5, total: 5 });
     });
 
     it('counts a step with nobody to count as complete: there is nothing left to do', () => {
@@ -72,8 +86,9 @@ describe('setupProgress', () => {
                 ...done,
                 schedules: { done: 0, total: 0, pending: [] },
                 devices: { done: 0, total: 0 },
+                identity: { ...done.identity, done: 0, total: 0 },
             }),
-        ).toEqual({ done: 4, total: 4 });
+        ).toEqual({ done: 5, total: 5 });
     });
 });
 
@@ -150,24 +165,17 @@ describe('setupSteps', () => {
     it('says a step is done, with no action', () => {
         const steps = setupSteps(done);
 
-        expect(steps.map((step) => step.complete)).toEqual([
-            true,
-            true,
-            true,
-            true,
-        ]);
-        expect(steps.map((step) => step.action)).toEqual([
-            null,
-            null,
-            null,
-            null,
-        ]);
+        expect(steps).toHaveLength(5);
+        expect(steps.every((step) => step.complete)).toBe(true);
+        expect(steps.every((step) => step.action === null)).toBe(true);
         expect(steps[0]?.text).toBe('Todos tus centros pueden recibir marcas.');
         expect(steps[1]?.text).toBe('Todas las personas tienen horario.');
         expect(steps[2]?.text).toBe(
             'Todas las personas vincularon su teléfono.',
         );
         expect(steps[3]?.text).toBe('Ya revisaste tu política.');
+        expect(steps[4]?.text).toBe('Todas las personas tienen CURP.');
+        expect(steps[4]?.due).toBeNull();
     });
 
     it('adds how many more lack a schedule when only some are named', () => {
@@ -199,6 +207,9 @@ describe('setupHref', () => {
         );
         expect(setupHref('acme', { page: 'policy' })).toBe(
             '/admin/acme/attendance/policy',
+        );
+        expect(setupHref('acme', { page: 'employees' })).toBe(
+            '/admin/acme/employees?without_curp=1',
         );
     });
 });
@@ -252,6 +263,10 @@ describe('setupReview', () => {
         expect(setupReview('acme', 'policy')).toEqual({
             label: 'Ver la política',
             href: '/admin/acme/attendance/policy',
+        });
+        expect(setupReview('acme', 'identity')).toEqual({
+            label: 'Ver empleados',
+            href: '/admin/acme/employees',
         });
     });
 });

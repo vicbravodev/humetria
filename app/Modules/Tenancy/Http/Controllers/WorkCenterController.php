@@ -45,7 +45,7 @@ final class WorkCenterController extends Controller
         private readonly CurrentTenant $currentTenant,
     ) {}
 
-    public function index(Request $request, ListWorkCenters $listWorkCenters): Response
+    public function index(Request $request, Tenant $tenant, ListWorkCenters $listWorkCenters): Response
     {
         $headcount = $this->headcount->byWorkCenter();
 
@@ -76,6 +76,8 @@ final class WorkCenterController extends Controller
                 ->all(),
             'timezones' => MexicanTimezones::options(CarbonImmutable::now()),
             'timezoneRules' => MexicanTimezones::rules(),
+            // The one a center without its own uses (Datos legales), for its form to say so.
+            'companyEmployerRegistration' => $tenant->employer_registration,
         ]);
     }
 
@@ -188,6 +190,7 @@ final class WorkCenterController extends Controller
             'archived_on' => $workCenter->archived_at === null ? null : DisplayDate::day($workCenter->archived_at),
             'employees' => $employees,
             'guides' => $this->guides->for($employees, $workCenter->id),
+            'employer_registration' => $workCenter->employer_registration,
         ];
     }
 }

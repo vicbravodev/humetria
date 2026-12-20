@@ -43,6 +43,20 @@ final class WorkCenterRequest extends FormRequest
             'main_activity' => ['required', 'string', 'max:200', TenantRules::SINGLE_LINE],
             // Empty: the zone the state and the municipality suggest (MexicanTimezones).
             'timezone' => ['nullable', 'string', Rule::in(MexicanTimezones::all())],
+            // Without a source, or «company»: the center uses the company's registration (Datos legales).
+            'employer_registration_source' => ['nullable', 'string', Rule::in(['company', 'own'])],
+            'employer_registration' => ['nullable', 'required_if:employer_registration_source,own', 'string', EmployerRegistrationField::FORMAT],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'employer_registration.required_if' => 'Escribe el registro patronal de este centro.',
+            'employer_registration.regex' => EmployerRegistrationField::FORMAT_MESSAGE,
         ];
     }
 
@@ -61,7 +75,13 @@ final class WorkCenterRequest extends FormRequest
             state: MexicanState::from($this->string('state')->toString()),
             mainActivity: $this->string('main_activity')->toString(),
             timezone: $this->filled('timezone') ? $this->string('timezone')->toString() : null,
+            employerRegistration: $this->input('employer_registration_source') === 'own' ? $this->string('employer_registration')->toString() : null,
         );
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $this->merge(['employer_registration' => EmployerRegistrationField::normalize($this->input('employer_registration'))]);
     }
 
     /**

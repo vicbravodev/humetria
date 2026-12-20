@@ -6,6 +6,7 @@ use App\Modules\Sso\Http\Middleware\RequireSsoWhenEnforced;
 use App\Modules\Tenancy\Http\Controllers\CompanyBrandController;
 use App\Modules\Tenancy\Http\Controllers\CompanyChannelsController;
 use App\Modules\Tenancy\Http\Controllers\GroupMinimumController;
+use App\Modules\Tenancy\Http\Controllers\LegalDataController;
 use App\Modules\Tenancy\Http\Controllers\MemberController;
 use App\Modules\Tenancy\Http\Controllers\NoAccessController;
 use App\Modules\Tenancy\Http\Controllers\Nom035DossierController;
@@ -94,6 +95,9 @@ Route::middleware(['auth', 'verified', ResolveTenant::class, RequireSsoWhenEnfor
     // «Privacidad de los resultados»: the owner's minimum of people per group (criterio C-23), for every anonymous tool.
     Route::get('admin/{tenant:slug}/privacy', [GroupMinimumController::class, 'edit'])->where('tenant', $notReserved)->name('tenant.privacy.edit');
     Route::put('admin/{tenant:slug}/privacy', [GroupMinimumController::class, 'update'])->where('tenant', $notReserved)->name('tenant.privacy.update');
+    // «Datos legales»: the legal name, RFC and employer registration the record of the working day names (STPS, Cuarta II).
+    Route::get('admin/{tenant:slug}/legal', [LegalDataController::class, 'edit'])->where('tenant', $notReserved)->name('tenant.legal.edit');
+    Route::put('admin/{tenant:slug}/legal', [LegalDataController::class, 'update'])->where('tenant', $notReserved)->name('tenant.legal.update');
 
     // «Marca»: the owner's logo and accent (decision of 2026-11-29), for a company and for a union; basic brand in every plan.
     Route::get('admin/{tenant:slug}/brand', [CompanyBrandController::class, 'edit'])->where('tenant', $notReserved)->name('tenant.brand.edit');

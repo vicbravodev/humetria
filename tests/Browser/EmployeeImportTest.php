@@ -129,3 +129,33 @@ it('names who the file finds dado de baja and brings back whom HR marks, as it i
 
     expect($luis->fresh()?->deactivated_at)->toBeNull();
 })->with(['light desktop' => [false, false], 'dark mobile' => [true, true]]);
+
+it('says how many people the file gives a CURP and how many it changes one, and names the column', function (bool $dark, bool $mobile): void {
+    $center = WorkCenter::query()->withoutGlobalScopes()->where('name', 'Planta Norte')->sole();
+    Employee::factory()->create(['tenant_id' => $center->tenant_id, 'work_center_id' => $center->id, 'name' => 'Alma Torres', 'email' => 'alma@acme.mx', 'mobile' => null, 'gender' => 'female', 'employee_number' => 'A-1'])
+        ->forceFill(['curp' => 'MAGA850704MNERRN06', 'curp_hash' => hash_hmac('sha256', 'MAGA850704MNERRN06', config()->string('app.key'))])->save();
+    $path = csvOnDisk("nombre,correo,genero,centro_de_trabajo,area,puesto,numero_de_empleado,curp\nAlma Torres,alma@acme.mx,Mujer,Planta Norte,Producción,Operadora,A-1,HEGG560427MVZRRL04\nBeto Ruiz,beto@acme.mx,Hombre,Planta Norte,Producción,Operador,A-2,GODE561231HDFRRN00\nCaro Díaz,caro@acme.mx,Mujer,Planta Norte,Producción,Operadora,A-3,PEXA010101XNLRRNA7\n");
+
+    visitPage('organization/employee-import', '/admin/acme/employees/import', $dark, $mobile, fn ($page) => $page
+        ->assertScript('() => [...document.querySelectorAll(\'[data-test="import-instructions"] li\')].some((item) => item.textContent.trim() === "CURPNuevacurp")', true)
+        ->assertSeeIn('[data-test="import-instructions"]', 'Disposición Cuarta, fr. III')
+        ->attach('file', $path)
+        ->press('Revisar archivo')
+        ->assertSeeIn('[data-test="import-curp"]', 'CURP: se agrega a quien no la tenía')
+        ->assertSeeIn('[data-test="import-curp"]', '2 personas')
+        ->assertSeeIn('[data-test="import-curp"]', 'CURP: el archivo trae otra distinta a la registrada, y la reemplaza')
+        ->assertSeeIn('[data-test="import-curp"]', '1 persona')
+        ->assertSeeIn('[data-test="import-curp"]', 'la CURP registrada no se toca')
+        ->assertDontSee('HEGG560427MVZRRL04'));
+})->with($looks);
+
+it('keeps quiet about CURPs when the file changes none', function (): void {
+    $path = csvOnDisk("nombre,correo,genero,centro_de_trabajo,area,puesto,numero_de_empleado\nBeto Ruiz,beto@acme.mx,Hombre,Planta Norte,Producción,Operador,A-2\n");
+
+    visit('/admin/acme/employees/import')
+        ->attach('file', $path)
+        ->press('Revisar archivo')
+        ->assertSee('Importar 1 empleado')
+        ->assertMissing('[data-test="import-curp"]')
+        ->assertNoJavaScriptErrors();
+});

@@ -1,37 +1,16 @@
+import { identityStep } from '@/lib/attendance/setup-identity';
+import { joinNames, plural } from '@/lib/attendance/setup-step';
+import type { SetupStep } from '@/lib/attendance/setup-step';
 import { center, centers } from '@/routes/tenant/attendance';
 import { show as policy } from '@/routes/tenant/attendance/policy';
 import { index as schedules } from '@/routes/tenant/attendance/schedules';
+import { index as employees } from '@/routes/tenant/employees';
 import { index as access } from '@/routes/tenant/worker-access';
 import type { AttendanceSetup, SetupCenterNeed } from '@/types';
 
-/** The four things a company does before its people can mark: its centers, schedules, phones and policy. */
-export type SetupStep = {
-    key: 'centers' | 'schedules' | 'devices' | 'policy';
-    title: string;
-    done: number;
-    total: number;
-    complete: boolean;
-    text: string;
-    /** The button's label; null once the step is complete. */
-    action: string | null;
-    /** Where the button goes: a page of the registro (a center, by id), or «Accesos». */
-    target:
-        | { page: 'center'; id: string }
-        | { page: 'schedules' | 'access' | 'policy' };
-};
-
-/** «Ana», «Ana y Bob», «Ana, Bob y Carla». */
-export function joinNames(names: readonly string[]): string {
-    const last = names.at(-1);
-
-    if (last === undefined) {
-        return '';
-    }
-
-    return names.length === 1
-        ? last
-        : `${names.slice(0, -1).join(', ')} y ${last}`;
-}
+export { curpNotice } from '@/lib/attendance/setup-identity';
+export { joinNames } from '@/lib/attendance/setup-step';
+export type { SetupStep } from '@/lib/attendance/setup-step';
 
 /** What is left to 1 January 2027, the day the registro de jornada is mandatory (LFT art. 132-XXXIV). */
 export function deadlineText(daysLeft: number): string {
@@ -52,9 +31,6 @@ function needText(needs: readonly SetupCenterNeed[]): string {
         ? 'necesita activar su pantalla QR'
         : 'necesita una zona';
 }
-
-const plural = (count: number, one: string, many: string): string =>
-    count === 1 ? one : many;
 
 /** «Ana y Bob no tienen horario», «Ana, Bob, Carla y 2 más no tienen horario»; one person has no «n más». */
 function lackText(names: readonly string[], left: number): string {
@@ -85,6 +61,7 @@ function centersStep(setup: AttendanceSetup): SetupStep {
                       )
                       .join(' '),
         action: first === undefined ? null : `Terminar ${first.name}`,
+        due: null,
         target:
             first === undefined
                 ? { page: 'policy' }
@@ -110,6 +87,7 @@ function schedulesStep(setup: AttendanceSetup): SetupStep {
             left === 0
                 ? null
                 : `Fijar ${left} ${plural(left, 'horario', 'horarios')}`,
+        due: null,
         target: { page: 'schedules' },
     };
 }
@@ -132,6 +110,7 @@ function devicesStep(setup: AttendanceSetup): SetupStep {
             left === 0
                 ? null
                 : `Vincular ${left} ${plural(left, 'teléfono', 'teléfonos')}`,
+        due: null,
         target: { page: 'access' },
     };
 }
@@ -150,21 +129,23 @@ function policyStep(setup: AttendanceSetup): SetupStep {
                 ? 'Ya revisaste tu política.'
                 : 'Hoy usas los valores de inicio. Revísalos antes de que alguien marque.',
         action: done >= total ? null : 'Revisar política',
+        due: null,
         target: { page: 'policy' },
     };
 }
 
-/** The four steps with their count, what each needs and where to do it. */
+/** The five steps with their count, what each needs and where to do it. */
 export function setupSteps(setup: AttendanceSetup): SetupStep[] {
     return [
         centersStep(setup),
         schedulesStep(setup),
         devicesStep(setup),
         policyStep(setup),
+        identityStep(setup),
     ];
 }
 
-/** How many of the four steps are complete. */
+/** How many of the five steps are complete. */
 export function setupProgress(setup: AttendanceSetup): {
     done: number;
     total: number;
@@ -192,10 +173,15 @@ export function setupHref(
             return access(tenantSlug, { query: { status: 'not_invited' } }).url;
         case 'policy':
             return policy(tenantSlug).url;
+        case 'employees':
+            return employees(tenantSlug, { query: { without_curp: '1' } }).url;
     }
 }
 
-/** A step's chip: ready or how far it is, with its count («Listo · 5 de 5», «4 de 6»); a step of one, just ready or missing. */
+/**
+ * A step's chip: ready or how far it is, with its count («Listo · 5 de 5», «4 de 6»); a step of one, just ready or
+ * missing. The CURP is always «Pendiente» while someone lacks it: the authority asks for it, it is not a step half done.
+ */
 export function stepBadge(step: SetupStep): {
     label: string;
     variant: 'success' | 'warning' | 'secondary';
@@ -206,6 +192,13 @@ export function stepBadge(step: SetupStep): {
         return {
             label: count === null ? 'Listo' : `Listo · ${count}`,
             variant: 'success',
+        };
+    }
+
+    if (step.key === 'identity') {
+        return {
+            label: count === null ? 'Pendiente' : `Pendiente · ${count}`,
+            variant: 'warning',
         };
     }
 
@@ -229,5 +222,7 @@ export function setupReview(
             return { label: 'Ver accesos', href: access(tenantSlug).url };
         case 'policy':
             return { label: 'Ver la política', href: policy(tenantSlug).url };
+        case 'identity':
+            return { label: 'Ver empleados', href: employees(tenantSlug).url };
     }
 }
