@@ -45,6 +45,10 @@
             <script type="application/json" id="error-tracking-config">{!! App\Http\Analytics::errorConfiguration($errorToken) !!}</script>
         @endif
 
+        @if (($googleTagId = App\Http\GoogleTag::id(request())) !== null)
+            @include('partials.google-tag', ['googleTagId' => $googleTagId])
+        @endif
+
         @include('partials.icons', ['appIcon' => data_get($page['props']['brand'] ?? null, 'appIcon')])
         @if (request()->is('me/*') && ($page['component'] ?? '') !== 'error' && is_string($appSlug = request()->route('tenant')))
             {{-- The installable app of the company of the person's pages (WorkerAccess): only under /me/{slug}. --}}

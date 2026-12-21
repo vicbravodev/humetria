@@ -50,6 +50,8 @@ return [
     // The offline import of demo requests into Google Ads: the name must be the conversion action's, letter by letter.
     'google_ads' => [
         'conversion_name' => env('GOOGLE_ADS_CONVERSION_NAME', 'Humetría · Solicitud de demo'),
+        // The Google tag (a Tag Manager container, GTM-…) of the measured public pages, with consent (App\Http\GoogleTag). Empty: no tag.
+        'tag_id' => env('GOOGLE_TAG_ID'),
     ],
 
     'posthog' => [
