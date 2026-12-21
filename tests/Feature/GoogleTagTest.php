@@ -79,3 +79,29 @@ it('opens Google only where the tag loads: its script, its conversion pixels, re
         ->and($policy)->toMatch('/frame-src https:\/\/td\.doubleclick\.net/')
         ->and($policy)->not->toContain('unsafe-inline')->not->toContain('unsafe-eval')->not->toContain('strict-dynamic');
 });
+
+it('opens exactly the Google origins the tag uses, in each directive, and nothing else changes', function (): void {
+    taggingWith();
+
+    $response = $this->get(route('home'));
+    preg_match("/'nonce-([^']+)'/", (string) $response->headers->get('Content-Security-Policy'), $match);
+    $nonce = $match[1];
+    $sonner = "'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=' 'sha256-StEaX+se6YS7pqjzrzMIA0KaX9zF/8zAhvQXZAe5epY='";
+    $films = (string) parse_url(config()->string('app.films_url'), PHP_URL_HOST);
+    $films = $films === '' || $films === 'localhost' ? '' : ' https://'.$films;
+
+    $response->assertHeader('Content-Security-Policy', implode('; ', [
+        "default-src 'self'",
+        "script-src 'self' 'nonce-{$nonce}' https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com",
+        "style-src 'self' 'nonce-{$nonce}' {$sonner}",
+        "img-src 'self' data:{$films} https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://ad.doubleclick.net https://www.google.com https://www.google.com.mx",
+        "media-src 'self'{$films}",
+        "font-src 'self'",
+        "connect-src 'self' https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://ad.doubleclick.net https://pagead2.googlesyndication.com https://www.google.com https://www.google.com.mx https://google.com",
+        'frame-src https://td.doubleclick.net https://www.googletagmanager.com',
+        "object-src 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
+        "frame-ancestors 'none'",
+    ]));
+});

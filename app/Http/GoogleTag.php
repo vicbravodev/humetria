@@ -17,9 +17,9 @@ final class GoogleTag
     private const array SCRIPTS = ['https://www.googletagmanager.com', 'https://www.googleadservices.com', 'https://googleads.g.doubleclick.net', 'https://www.google.com'];
 
     /** The conversion pixels: Google uses its regional domain (www.google.com.mx) besides .com. */
-    private const array IMAGES = ['https://www.googletagmanager.com', 'https://www.googleadservices.com', 'https://googleads.g.doubleclick.net', 'https://www.google.com', 'https://www.google.com.mx'];
+    private const array IMAGES = ['https://www.googletagmanager.com', 'https://www.googleadservices.com', 'https://googleads.g.doubleclick.net', 'https://ad.doubleclick.net', 'https://www.google.com', 'https://www.google.com.mx'];
 
-    private const array CONNECTIONS = ['https://www.googletagmanager.com', 'https://www.googleadservices.com', 'https://googleads.g.doubleclick.net', 'https://pagead2.googlesyndication.com', 'https://www.google.com', 'https://www.google.com.mx', 'https://google.com'];
+    private const array CONNECTIONS = ['https://www.googletagmanager.com', 'https://www.googleadservices.com', 'https://googleads.g.doubleclick.net', 'https://ad.doubleclick.net', 'https://pagead2.googlesyndication.com', 'https://www.google.com', 'https://www.google.com.mx', 'https://google.com'];
 
     private const array FRAMES = ['https://td.doubleclick.net', 'https://www.googletagmanager.com'];
 
