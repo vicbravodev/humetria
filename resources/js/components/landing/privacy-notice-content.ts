@@ -66,7 +66,7 @@ const ORIGIN: PrivacySection = {
     paragraphs: [
         'Cuando llegas desde un anuncio o desde un enlace de campaña, la dirección trae etiquetas que dicen cuál fue (fuente, medio y campaña) y, en un anuncio de búsqueda, la palabra que buscaste y el anuncio que viste. Si pides una demo, guardamos esas etiquetas y el sitio desde el que llegaste junto con tu solicitud, para saber qué campañas funcionan.',
         'De la página de la que vienes guardamos solo su dominio, nunca la dirección completa.',
-        'Si llegas desde un anuncio de Google, la dirección trae además un identificador del clic. Si pides una demo, lo guardamos con tu solicitud y se lo enviamos a Google Ads, sin tu nombre, correo, teléfono ni empresa, solo para saber qué anuncios terminan en una solicitud. Solo lo guardamos mientras medimos el sitio, y lo borramos a los 90 días de tu solicitud.',
+        'Si llegas desde un anuncio de Google, la dirección trae además un identificador del clic. Si pides una demo, lo guardamos con tu solicitud y se lo enviamos a Google Ads, sin tu nombre, correo, teléfono ni empresa, solo para saber qué anuncios terminan en una solicitud. Solo lo guardamos mientras medimos el sitio, y lo borramos a los 90 días de tu solicitud. Además, la etiqueta de Google que se explica en «Analítica, anuncios y cookie de atribución» se conecta con Google desde tu navegador.',
         'Hoy esa información viene solo de tu sesión: es la primera visita con etiquetas desde que abriste el sitio, y se pierde cuando pasa un tiempo sin que lo uses. Si llegaste sin etiquetas ni otro sitio de por medio, tu solicitud queda sin dato de procedencia, y eso no significa que hayas llegado de forma directa.',
     ],
 };
@@ -75,7 +75,7 @@ const OWN_COOKIES: PrivacySection = {
     id: 'cookies-propias',
     title: 'Cookies propias',
     paragraphs: [
-        'Para que el sitio funcione usamos cookies propias, necesarias y sin fines publicitarios. Se escriben al abrir el sitio:',
+        'Para que el sitio funcione usamos cookies propias y necesarias. Ninguna de estas tiene fines publicitarios; las de medición de anuncios de Google se explican en la sección siguiente. Se escriben al abrir el sitio:',
     ],
     items: [
         'humetria-session es la cookie de sesión. Mantiene tu visita y, si entras a la plataforma, tu inicio de sesión. Va cifrada y caduca a los 120 minutos sin que uses el sitio.',
@@ -86,13 +86,15 @@ const OWN_COOKIES: PrivacySection = {
 
 const ANALYTICS: PrivacySection = {
     id: 'cookies-de-analitica',
-    title: 'Analítica y cookie de atribución',
+    title: 'Analítica, anuncios y cookie de atribución',
     paragraphs: [
         'Medimos las visitas de la página de inicio, de la página de cada herramienta y de la guía de jornada con PostHog, solo ahí y solo para quien no ha iniciado sesión: en las encuestas, el buzón de quejas, los portales de las personas trabajadoras y el panel no medimos visitas.',
         'No registramos lo que escribes y no creamos un perfil tuyo. Sí contamos qué botones y enlaces de la página tocas (por ejemplo, "Agendar demo"), qué secciones ves, hasta dónde bajas, cuánto tarda en cargar la página y en qué campo del formulario hubo un error, sin guardar nada de lo que escribiste.',
         'Como con cualquier servicio de un tercero, tu navegador se conecta con PostHog (us.i.posthog.com, en Estados Unidos) y le llegan, como mínimo, los datos técnicos de tu navegador y de tu conexión. Además, le decimos qué página abriste, con solo las etiquetas de campaña de la dirección, el sitio del que vienes si es una página nuestra y que enviaste una solicitud de demo, con el tipo de empresa y el rango de personas que elegiste. A PostHog no le enviamos tu nombre, correo, teléfono ni mensaje, ni ningún dato de la solicitud. No guardamos tu dirección IP en PostHog. PostHog no escribe cookies en tu navegador: guarda un identificador anónimo en su almacenamiento local.',
         'Para entender qué estorba al leer la página, PostHog puede guardar una grabación anónima de tu visita: los clics, el cursor, cómo bajas y cómo cambia la página. Lo que escribes en el formulario aparece oculto, y la grabación no sabe quién eres: no lleva tu nombre, tu correo ni una dirección con tus datos, no crea un perfil tuyo y no guarda nada en tu navegador salvo el mismo identificador anónimo. Las grabaciones se borran a los 30 días.',
         'También registramos los errores técnicos para poder arreglarlos. Si algo falla en tu navegador en esta página, PostHog recibe el tipo de error y el lugar del código donde ocurrió, con los correos y los números largos de su texto ocultos. Si algo falla en nuestro servidor, recibe la clase del error y la ruta del código por donde pasó, nunca su texto ni datos de ninguna persona.',
+        'En esas mismas páginas, y solo para quien no ha iniciado sesión, cargamos la etiqueta de Google (Google Tag Manager) para medir nuestros anuncios de Google Ads: saber qué anuncios terminan en una solicitud de demo. Al cargarla, tu navegador se conecta con Google (googletagmanager.com, google.com y doubleclick.net, en Estados Unidos) y le llegan tu dirección IP, los datos técnicos de tu navegador, la dirección de la página y, si llegaste desde un anuncio, el identificador de ese clic. Google puede escribir cookies de publicidad en tu navegador: _gcl_au y _gcl_aw en este sitio, hasta por 90 días, y las suyas en google.com y doubleclick.net. Cuando envías la solicitud de demo, la etiqueta le avisa a Google Ads que hubo una solicitud, sin tu nombre, correo, teléfono, empresa ni mensaje.',
+        'Google recibe esos datos como responsable por su cuenta y los trata según su propia política de privacidad (policies.google.com/privacy): puede ligarlos con tu cuenta de Google, si tienes una, y usarlos para medir y personalizar anuncios. Medir nuestros anuncios no es necesario para atender tu solicitud. Puedes negarte cuando quieras, como explica «Cómo borrar o rechazar las cookies», y te atendemos igual; si no te niegas, entendemos que aceptas que esos datos lleguen a Google.',
         'La cookie de atribución humetria_acq solo se escribe si llegas con etiquetas de campaña o desde otro sitio. Recuerda la primera y la última de esas visitas y el identificador del último clic en un anuncio, hasta por 90 días, para ligar tu solicitud con la campaña que te trajo. Va cifrada, solo se envía por conexión segura y solo la lee nuestro servidor.',
         `El texto de esta sección está ${REVIEW}.`,
     ],
@@ -160,7 +162,8 @@ const CONTROL: PrivacySection = {
     title: 'Cómo borrar o rechazar las cookies',
     paragraphs: [
         'Puedes borrar las cookies o bloquearlas desde la configuración de tu navegador, para todos los sitios o solo para este. Las cookies necesarias seguirán haciendo falta para iniciar sesión: sin ellas, la plataforma no te dejará entrar.',
-        'Si tu navegador envía una señal para no ser rastreado o bloqueas la medición, el sitio funciona igual.',
+        'Para que Google no use tu visita para medir o personalizar anuncios, puedes bloquear las cookies de terceros en tu navegador, apagar los anuncios personalizados en myadcenter.google.com (adssettings.google.com lleva al mismo lugar) o usar un bloqueador de contenido: el sitio funciona igual.',
+        'Hoy el sitio no lee la señal de «no rastrear» de tu navegador: para no ser medido, bloquea la medición como se explica arriba; el sitio funciona igual.',
     ],
 };
 
