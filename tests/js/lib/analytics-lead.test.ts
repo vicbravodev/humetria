@@ -96,3 +96,61 @@ describe('trackLead', () => {
         expect(posthog.capture).toHaveBeenCalledTimes(2);
     });
 });
+
+describe('trackLead and the Google Ads conversion', () => {
+    const CONVERSION = [
+        'event',
+        'conversion',
+        { send_to: 'AW-18581430342/fMheCJjNh9EdEMbAqJxF' },
+    ];
+
+    it("reports the conversion to Google once per request, next to PostHog's generate_lead", async () => {
+        const posthog = await started();
+        const storage = memoryStorage();
+        const gtag = vi.fn();
+
+        trackLead(storage, ID, gtag);
+        trackLead(storage, ID, gtag);
+
+        expect(gtag).toHaveBeenCalledTimes(1);
+        expect(gtag).toHaveBeenCalledWith(...CONVERSION);
+        expect(posthog.capture).toHaveBeenCalledTimes(1);
+        expect(posthog.capture).toHaveBeenCalledWith('generate_lead');
+    });
+
+    it('reports the conversion even when PostHog never started, and remembers the id', async () => {
+        await startAnalytics(documentWith(null), vi.fn());
+        const storage = memoryStorage();
+        const gtag = vi.fn();
+
+        trackLead(storage, ID, gtag);
+        trackLead(storage, ID, gtag);
+
+        expect(gtag).toHaveBeenCalledTimes(1);
+        expect([...storage.values.values()]).toEqual([ID]);
+    });
+
+    it.each([
+        ['undefined', undefined],
+        ['empty', ''],
+    ])(
+        'reports no conversion without the id of a stored request (%s)',
+        async (_name, id) => {
+            await started();
+            const gtag = vi.fn();
+
+            trackLead(memoryStorage(), id, gtag);
+
+            expect(gtag).not.toHaveBeenCalled();
+        },
+    );
+
+    it('reports no conversion for a request already reported, as after a reload', async () => {
+        await started();
+        const gtag = vi.fn();
+
+        trackLead(memoryStorage({ 'analytics.lead_id': ID }), ID, gtag);
+
+        expect(gtag).not.toHaveBeenCalled();
+    });
+});

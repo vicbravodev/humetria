@@ -120,6 +120,13 @@ declare module '@inertiajs/core' {
 }
 
 declare global {
+    /** The Google tag's command queue (resources/views/partials/google-tag.blade.php): only on pages that load it. */
+    type Gtag = (...command: unknown[]) => void;
+
+    interface Window {
+        gtag?: Gtag;
+    }
+
     // Read by get-nonce (Radix scroll lock) to sign the <style> tags it injects.
     var __webpack_nonce__: string | undefined;
 }
