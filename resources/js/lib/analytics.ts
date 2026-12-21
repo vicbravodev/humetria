@@ -228,17 +228,27 @@ export async function startAnalytics(
     active = engine;
 }
 
+/** The Google Ads conversion action of a demo request ("Humetria - Registro"): public, it travels in the page anyway. */
+const GOOGLE_ADS_CONVERSION = 'AW-18581430342/fMheCJjNh9EdEMbAqJxF';
+
+/** The gtag() of the Google tag, which the document only defines when App\Http\GoogleTag loads it (consent, no session). */
+function googleTag(): Gtag | undefined {
+    return typeof window === 'undefined' ? undefined : window.gtag;
+}
+
 /**
- * Reports the conversion of a demo request the server confirmed stored. Without PostHog started (no token or no
- * consent: today) or without the id of a stored request it does nothing; the same id never reports twice, so a reload or
- * a "back" does not repeat it. The event carries no parameters: nothing about the person.
+ * Reports the conversion of a demo request the server confirmed stored: `generate_lead` to PostHog and the Google Ads
+ * conversion to the Google tag, each only when its page started it (a token or the tag, and consent). Without the id of
+ * a stored request it does nothing; the same id never reports twice, so a reload or a "back" does not repeat it. Neither
+ * carries parameters: nothing about the person.
  */
 export function trackLead(
     storage: Pick<Storage, 'getItem' | 'setItem'>,
     id: string | undefined,
+    gtag: Gtag | undefined = googleTag(),
 ): void {
     if (
-        active === null ||
+        (active === null && gtag === undefined) ||
         id === undefined ||
         id === '' ||
         storage.getItem(LEAD_KEY) === id
@@ -246,7 +256,8 @@ export function trackLead(
         return;
     }
 
-    active.capture('generate_lead');
+    active?.capture('generate_lead');
+    gtag?.('event', 'conversion', { send_to: GOOGLE_ADS_CONVERSION });
     storage.setItem(LEAD_KEY, id);
 }
 

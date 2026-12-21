@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Http\Analytics;
+use App\Http\GoogleTag;
 use App\Http\IndexablePages;
 use App\Modules\Tenancy\Contracts\DemoCompanies;
 use Closure;
@@ -55,7 +56,7 @@ final class SecurityHeaders
         $framed = $this->framedByTheApp($request, $response);
 
         $headers = [
-            'Content-Security-Policy' => $this->policy($nonce, $devServer, $this->paintsMaps($request), $this->isHorizon($request), Analytics::connectOrigins($request), $framed),
+            'Content-Security-Policy' => $this->policy($nonce, $devServer, $this->paintsMaps($request), $this->isHorizon($request), Analytics::connectOrigins($request), GoogleTag::origins($request), $framed),
             'X-Content-Type-Options' => 'nosniff',
             'X-Frame-Options' => $framed ? 'SAMEORIGIN' : 'DENY',
             'Referrer-Policy' => 'strict-origin-when-cross-origin',
@@ -158,24 +159,29 @@ final class SecurityHeaders
      * reports of any other page) and, with the panel's recording on, where the project's replay settings come from. Only
      * connect-src: posthog-js ships in our own bundle, in its build that never loads external scripts.
      *
+     * Google's origins come from GoogleTag::origins, only while the Google tag loads (the measured public pages, with
+     * consent and without a session): the container and the conversion's scripts, pixels, requests and frame.
+     *
      * @param  list<string>  $posthog
+     * @param  array{script: list<string>, img: list<string>, connect: list<string>, frame: list<string>}  $google
      */
-    private function policy(string $nonce, string $devServer, bool $maps, bool $horizon, array $posthog, bool $framed): string
+    private function policy(string $nonce, string $devServer, bool $maps, bool $horizon, array $posthog, array $google, bool $framed): string
     {
         $eval = $horizon ? " 'unsafe-eval'" : '';
         $bunny = $horizon ? ' '.self::HORIZON_FONTS : '';
         $socket = $devServer === '' ? '' : ' '.preg_replace('/^http/', 'ws', $devServer);
         $devServer = $devServer === '' ? '' : ' '.$devServer;
-        $posthog = implode('', array_map(fn (string $origin): string => ' '.$origin, $posthog));
+        $posthog = self::spaced($posthog);
 
         return implode('; ', [
             "default-src 'self'",
-            "script-src 'self' 'nonce-{$nonce}'{$eval}{$devServer}",
+            "script-src 'self' 'nonce-{$nonce}'{$eval}".self::spaced($google['script']).$devServer,
             "style-src 'self' 'nonce-{$nonce}' ".self::SONNER_STYLES.$bunny.$devServer,
-            "img-src 'self' data:".$this->publicFiles().$this->films().($maps ? ' '.self::MAP_TILES : '').$devServer,
+            "img-src 'self' data:".$this->publicFiles().$this->films().($maps ? ' '.self::MAP_TILES : '').self::spaced($google['img']).$devServer,
             "media-src 'self'".$this->films(),
             "font-src 'self'{$bunny}{$devServer}",
-            "connect-src 'self'{$devServer}{$socket}{$posthog}",
+            "connect-src 'self'{$devServer}{$socket}{$posthog}".self::spaced($google['connect']),
+            ...($google['frame'] === [] ? [] : ['frame-src'.self::spaced($google['frame'])]),
             "object-src 'none'",
             "base-uri 'self'",
             "form-action 'self'",
@@ -213,6 +219,12 @@ final class SecurityHeaders
         $origin = self::originOf(Config::string('app.films_url'));
 
         return $origin === null || $origin === self::originOf(Config::string('app.url')) ? '' : " {$origin}";
+    }
+
+    /** @param  list<string>  $origins */
+    private static function spaced(array $origins): string
+    {
+        return implode('', array_map(fn (string $origin): string => ' '.$origin, $origins));
     }
 
     private static function originOf(string $url): ?string

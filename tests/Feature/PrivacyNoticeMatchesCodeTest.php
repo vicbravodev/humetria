@@ -191,3 +191,14 @@ it('says what the installed app takes from the phone, that the reminder\'s locat
         ->toContain('«Quitar este teléfono», en Cuenta, borra del teléfono la llave y la sesión y las da de baja en Humetría.')
         ->and(Route::has('worker.api.device.destroy'))->toBeTrue();
 });
+
+it('says the Google tag measures the ads on the measured pages, where it connects, what Google gets and how to refuse it', function (): void {
+    $text = privacyNoticeText();
+    $tag = (string) file_get_contents(dirname(__DIR__, 2).'/app/Http/GoogleTag.php');
+
+    expect($text)->toContain('etiqueta de Google')->toContain('googletagmanager.com')->toContain('doubleclick.net')
+        ->toContain('sin tu nombre, correo, teléfono, empresa ni mensaje')->toContain('_gcl_au')
+        ->toContain('myadcenter.google.com')->toContain('Medir nuestros anuncios no es necesario')
+        ->not->toContain('necesarias y sin fines publicitarios')
+        ->and($tag)->toContain('Analytics::measuredRoutes()')->toContain('Consent::analyticsAllowed');
+});
