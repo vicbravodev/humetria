@@ -251,7 +251,26 @@ de un reporte no llega a PostHog como referente (`tests/Unit/SealLinkTest.php`).
 
 ### Conversiones para Google Ads
 
-Google Ads aprende de las demos por importación de clics fuera de línea, sin etiqueta de Google en la landing:
+Google Ads aprende de las demos por dos caminos: la etiqueta de Google en la landing (abajo) y la importación de clics fuera de
+línea. Una de las dos acciones de conversión debe ser **secundaria** en Google Ads, o cada demo cuenta doble.
+
+**Etiqueta de Google** (`App\Http\GoogleTag`, `resources/views/partials/google-tag.blade.php`): con `GOOGLE_TAG_ID=GTM-…` el
+contenedor carga una vez en el `<head>` de las mismas páginas que mide PostHog (`Analytics::measuredRoutes()`), solo sin sesión y solo
+con `POSTHOG_CONSENT_DEFAULT=granted` (`App\Http\Consent`); no necesita el token de PostHog. Mientras carga, la CSP abre los
+orígenes de Google por lista (`GoogleTag::origins`: scripts, píxeles, conexiones y el marco de `td.doubleclick.net`), sin
+`strict-dynamic` ni `unsafe-inline`. La conversión «Humetria - Registro» (`AW-18581430342/…`, constante en
+`resources/js/lib/analytics.ts`) sale en `trackLead`, junto a `generate_lead`: solo cuando el servidor confirmó la solicitud
+(`flash.lead`), una vez por id, sin parámetros de la persona. En Google Ads deben seguir apagadas las conversiones mejoradas y la
+detección automática de datos del usuario: el aviso promete que a Google no le llegan nombre, correo ni teléfono. El aviso de
+privacidad lo explica (`PrivacyNoticeMatchesCodeTest`). Staging con el mismo contenedor registra conversiones reales.
+
+Para comprobarla: en la landing sin sesión, con la pestaña Network, carga `gtm.js?id=GTM-…` sin violaciones de CSP; al enviar una
+demo sale la petición de conversión (`googleadservices.com/pagead/conversion/18581430342` o `google.com/ccm/collect`). Si con el
+contenedor no sale, el contenedor no trae la etiqueta de Google Ads: se agrega en Tag Manager, o se prueba `gtag('config',
+'AW-18581430342')` en el parcial.
+
+**Importación fuera de línea:**
+
 
 1. La solicitud guarda el identificador del último clic (ver arriba); el `gclid` solo llega con el etiquetado automático de la cuenta.
 2. En la consola de demos, **Conversiones para Google Ads (CSV)** descarga todas las solicitudes con `gclid` de los últimos 90 días,
